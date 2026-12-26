@@ -1,0 +1,13 @@
+model,noise_level,noise_mult,roc_auc_mean,roc_auc_std,pr_auc_mean,brier_mean,ece_10q_mean
+logreg_platt,clean_0x,0.0,0.7837,0.0,0.4645,0.1171,0.0239
+xgb_platt,clean_0x,0.0,0.8038,0.0,0.5041,0.1132,0.0322
+lgbm_platt,clean_0x,0.0,0.8031,0.0,0.5057,0.1124,0.0123
+logreg_platt,mild_1x,1.0,0.7833,0.0012,0.4636,0.1172,0.0192
+xgb_platt,mild_1x,1.0,0.8028,0.001,0.5007,0.1136,0.0325
+lgbm_platt,mild_1x,1.0,0.8026,0.0012,0.5021,0.1127,0.0174
+logreg_platt,moderate_2x,2.0,0.779,0.0009,0.4548,0.1181,0.0144
+xgb_platt,moderate_2x,2.0,0.7983,0.001,0.4918,0.1145,0.0301
+lgbm_platt,moderate_2x,2.0,0.7981,0.0009,0.4921,0.114,0.0228
+logreg_platt,severe_3x,3.0,0.7757,0.0016,0.447,0.1188,0.0133
+xgb_platt,severe_3x,3.0,0.794,0.0017,0.4755,0.1169,0.0321
+lgbm_platt,severe_3x,3.0,0.7944,0.0023,0.4768,0.1164,0.0365

@@ -1,10 +1,12 @@
 """Download and verify 4 legal open-access public CKD clinical cohorts.
 
 Cohorts:
-  1. US CDC NHANES 2017-2018 (*_J.xpt) — Development cohort
-  2. US CDC NHANES 2021-2023 (*_L.xpt) — Temporal external validation cohort
-  3. UAE Tawam Hospital longitudinal cohort (PLOS One 2018 / Figshare 6711155, n=491)
-  4. UCI-857 Enam Medical College, Bangladesh (source dataset audit for Mumu et al. 2026)
+  1. US CDC NHANES 2013-2014 (*_H.xpt) — Multi-cycle development cohort
+  2. US CDC NHANES 2015-2016 (*_I.xpt) — Multi-cycle development cohort
+  3. US CDC NHANES 2017-2018 (*_J.xpt) — Development cohort
+  4. US CDC NHANES 2021-2023 (*_L.xpt) — Temporal external validation cohort
+  5. UAE Tawam Hospital longitudinal cohort (PLOS One 2018 / Figshare 6711155, n=491)
+  6. UCI-857 Enam Medical College, Bangladesh (source dataset audit for Mumu et al. 2026)
 
 Writes exact SHA-256 checksums, byte sizes, HTTP status, and row/column counts
 to results/data_manifest.json for independent auditability.
@@ -38,6 +40,38 @@ HEADERS = {
     "Accept": "*/*",
 }
 
+NHANES_2013_BASE = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/"
+NHANES_2013_FILES = [
+    "DEMO_H.xpt",
+    "BIOPRO_H.xpt",
+    "ALB_CR_H.xpt",
+    "CBC_H.xpt",
+    "GHB_H.xpt",
+    "BPX_H.xpt",
+    "BPQ_H.xpt",
+    "DIQ_H.xpt",
+    "BMX_H.xpt",
+    "TCHOL_H.xpt",
+    "SMQ_H.xpt",
+    "KIQ_U_H.xpt",
+]
+
+NHANES_2015_BASE = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/"
+NHANES_2015_FILES = [
+    "DEMO_I.xpt",
+    "BIOPRO_I.xpt",
+    "ALB_CR_I.xpt",
+    "CBC_I.xpt",
+    "GHB_I.xpt",
+    "BPX_I.xpt",
+    "BPQ_I.xpt",
+    "DIQ_I.xpt",
+    "BMX_I.xpt",
+    "TCHOL_I.xpt",
+    "SMQ_I.xpt",
+    "KIQ_U_I.xpt",
+]
+
 NHANES_2017_BASE = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/"
 NHANES_2017_FILES = [
     "DEMO_J.xpt",
@@ -53,6 +87,7 @@ NHANES_2017_FILES = [
     "TCHOL_J.xpt",
     "TRIGLY_J.xpt",
     "SMQ_J.xpt",
+    "KIQ_U_J.xpt",
 ]
 
 NHANES_2021_BASE = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/"
@@ -70,6 +105,7 @@ NHANES_2021_FILES = [
     ("TCHOL_L.xpt", []),
     ("TRIGLY_L.xpt", []),
     ("SMQ_L.xpt", []),
+    ("KIQ_U_L.xpt", []),
 ]
 
 TAWAM_URLS = [
@@ -225,6 +261,32 @@ def main() -> None:
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "cohorts": {},
     }
+
+    # 0a. NHANES 2013-2014
+    print("=== Downloading NHANES 2013-2014 (*_H.xpt) ===", flush=True)
+    ch = []
+    for fn in NHANES_2013_FILES:
+        try:
+            entry = download_nhanes_file(NHANES_2013_BASE, fn, RAW_DIR / "nhanes_2013_2014")
+            print(f"  [{entry['status']}] {fn:14s} | {entry['rows']:5d} x {entry['cols']:2d} | {entry['bytes']//1024:4d} KB", flush=True)
+        except Exception as exc:
+            entry = {"file": fn, "url": NHANES_2013_BASE + fn, "status": "FAIL", "error": str(exc)}
+            print(f"  [FAIL] {fn}: {exc}", flush=True)
+        ch.append(entry)
+    manifest["cohorts"]["nhanes_2013_2014"] = ch
+
+    # 0b. NHANES 2015-2016
+    print("=== Downloading NHANES 2015-2016 (*_I.xpt) ===", flush=True)
+    ci = []
+    for fn in NHANES_2015_FILES:
+        try:
+            entry = download_nhanes_file(NHANES_2015_BASE, fn, RAW_DIR / "nhanes_2015_2016")
+            print(f"  [{entry['status']}] {fn:14s} | {entry['rows']:5d} x {entry['cols']:2d} | {entry['bytes']//1024:4d} KB", flush=True)
+        except Exception as exc:
+            entry = {"file": fn, "url": NHANES_2015_BASE + fn, "status": "FAIL", "error": str(exc)}
+            print(f"  [FAIL] {fn}: {exc}", flush=True)
+        ci.append(entry)
+    manifest["cohorts"]["nhanes_2015_2016"] = ci
 
     # 1. NHANES 2017-2018
     print("=== Downloading NHANES 2017-2018 (*_J.xpt) ===", flush=True)

@@ -9,8 +9,8 @@ A fully reproducible, leak-free, zero-private-data research repository addressin
 
 | Cohort | Role | n | Target Definition | Prevalence |
 |---|---|---:|---|---:|
-| US CDC **NHANES 2017–2018** (`*_J.xpt`) | Development / Training | 5,016 | KDIGO CKD (`eGFR < 60` OR `uACR >= 30 mg/g`, CKD-EPI 2021 race-free) | 18.70% (938) |
-| US CDC **NHANES 2021–2023** (`*_L.xpt`) | Temporal External Validation (0 SEQN overlap) | 5,516 | KDIGO CKD (and Stage 3–5 `eGFR < 60`: 8.23%) | 17.17% (947) |
+| US CDC **NHANES 2013–2018** (`*_H`, `*_I`, `*_J.xpt`) | Multi-Cycle Development (Milestones 1–3) | 15,745 | KDIGO CKD (`eGFR < 60` OR `uACR >= 30 mg/g`, CKD-EPI 2021 race-free) | 17.19% (2,706) |
+| US CDC **NHANES 2021–2023** (`*_L.xpt`) | Temporal External Validation (0 SEQN overlap) | 5,516 | KDIGO CKD (Stage 3–5: 8.23%; `KIQ022` unaware: 85.62%) | 17.17% (947) |
 | **UAE Tawam Hospital** (PLOS One 2018 / Figshare) | Geographic & Clinical External Validation | 491 | Incident CKD Stage 3–5 (`EventCKD35`) | 11.41% (56) |
 | **UCI-857 Enam Medical College** (Bangladesh) | Literature Audit (Mumu et al. 2026 source set) | 200 | Discretized binary label (audit only — not used for continuous modeling) | 64.00% (128) |
 
@@ -19,20 +19,27 @@ A fully reproducible, leak-free, zero-private-data research repository addressin
 ```text
 ckd_research/
 ├── src/
-│   ├── download_data.py     # Fetches all 4 legal public cohorts + SHA-256 manifest
-│   ├── harmonize.py         # CKD-EPI 2021 eGFR, KDIGO labels, strict Tier-1 schema
-│   └── audit_gaps.py        # Empirical proof of the 4 verified research gaps
-├── tests/
-│   └── test_data_integrity.py  # Automated formula, leakage, overlap & SHA-256 checks
-├── results/
-│   ├── data_manifest.json      # Exact URLs, byte sizes, SHA-256 hashes, row counts
-│   ├── cohort_summary.json     # Prevalence, missingness, feature tier definitions
-│   ├── gap_audit_results.json  # Complete numeric audit results (uncapped, deterministic)
-│   └── gap_audit_summary.csv   # Tabular summary of Audits 2 & 3
-├── figures/                    # 5 publication-quality (300 DPI) PNG figures
+│   ├── download_data.py                  # Fetches all 6 legal public cohorts + SHA-256 manifest
+│   ├── harmonize.py                      # CKD-EPI 2021 eGFR, KDIGO labels, KIQ022 exclusion, Tier-1 schema
+│   ├── audit_gaps.py                     # Empirical proof of the 4 verified research gaps
+│   ├── exp1_calibration_benchmark.py     # Milestone 2: calibration, thresholds & DCA
+│   ├── exp2_domain_adaptation.py         # Milestone 2: NHANES -> UAE Tawam transfer (20 splits)
+│   ├── exp3_xai_and_fairness.py          # Milestone 2: SHAP/PIA stability & subgroup audit
+│   ├── exp4_multicalibration_fairness.py # Milestone 3: scaling, shrunk multicalibration & KIQ022 yield
+│   ├── exp5_conformal_uncertainty.py     # Milestone 3: Mondrian split conformal & selective referral
+│   ├── exp6_deep_tabular_and_cost_ladder.py # Milestone 3: TabResNet, FT-Transformer, stacking & cost ladder
+│   ├── exp7_stress_and_sample_efficiency.py # Milestone 3: sample efficiency, missing-lab & noise stress
+│   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
+│   └── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
+├── notebooks/
+│   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
+├── tests/                                # Automated integrity & invariant test suite (M1 + M2 + M3)
+├── results/                              # Tracked manifests, JSON/CSV experiment outputs
+├── figures/                              # 10 publication-quality (300 DPI) PNG figures
 └── docs/
     ├── MILESTONE_1_GAP_VERIFICATION.md        # Gap audit report (Bangla + English)
-    └── MILESTONE_2_METHODOLOGY_AND_RESULTS.md # Full Milestone 2 methodology & results
+    ├── MILESTONE_2_METHODOLOGY_AND_RESULTS.md # Milestone 2 methodology & results
+    └── MILESTONE_3_ADVANCED_EXTENSIONS.md     # Milestone 3 technical experiment log
 ```
 
 ## Quick Verification (For Any User or Independent Auditor Agent)
@@ -46,16 +53,30 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\download_data.py
 .\.venv\Scripts\python.exe src\harmonize.py
 
-# 3. Run Milestone 1 gap audit & Milestone 2 experiments + figures
+# 3. Run Milestone 1 gap audit, Milestone 2 & Milestone 3 experiments + figures
 .\.venv\Scripts\python.exe src\audit_gaps.py
 .\.venv\Scripts\python.exe src\exp1_calibration_benchmark.py
 .\.venv\Scripts\python.exe src\exp2_domain_adaptation.py
 .\.venv\Scripts\python.exe src\exp3_xai_and_fairness.py
 .\.venv\Scripts\python.exe src\make_figures.py
+.\.venv\Scripts\python.exe src\exp4_multicalibration_fairness.py
+.\.venv\Scripts\python.exe src\exp5_conformal_uncertainty.py
+.\.venv\Scripts\python.exe src\exp6_deep_tabular_and_cost_ladder.py
+.\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
+.\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (10 tests)
+# 4. Run full automated integrity & results test suite (17 tests)
 .\.venv\Scripts\python.exe -m pytest tests/ -v
 ```
+
+## Headline Milestone 3 Results (See `docs/MILESTONE_3_ADVANCED_EXTENSIONS.md`)
+
+- **Multi-Cycle Scaling (`21,261` US adults, 0 pairwise `SEQN` overlap):** Pooling `2013–2018` (`n=15,745`) lifts blind `NHANES 2021–2023` `LightGBM` ROC-AUC from **`0.7973 → 0.8033`** (`p_holm = 0.048`), Brier **`0.1135 → 0.1123`** (`p_holm = 0.048`), and cuts ECE by **33%** (`0.0198 → 0.0132`).
+- **Multicalibration Fairness Remediation:** Race-free modeling alone leaves **`−4.45%`** Non-Hispanic Black under-prediction; shrunk **`race_age_multical`** (race-free base + shrunk delta-Platt) cuts `Max Race |CITL|` by **55–56%** (`0.0445 → 0.0198`), `|NH Black CITL|` by **`−0.0247` (`p = 0.024`)**, and *improves* overall ECE (`0.0132 → 0.0118`). Age-stratified thresholds collapse the `65+ vs 18–44` sensitivity gap **`0.718 → 0.091`**.
+- **Undiagnosed CKD Yield (`KIQ022`):** **`85.6%`** of CKD cases (`786/918`; **`96.1%`** of albuminuria-only) are unaware. Our model flags **`77.9%`** of undiagnosed CKD at Bayes 5:1 (`NNS = 3.4` tests per new case) and **`88.3%`** at Bayes 10:1 (`NNS = 4.4`).
+- **Mondrian Split Conformal Selective Referral:** Guaranteed ≥90% CKD coverage (`0.9187–0.9271`) on blind `NHANES 2021–2023`. `lgbm__raw_platt` rules out **`31.1%`** of patients (`{0}`, `NPV = 0.956`) and sharpens set size vs `SMOTE`/`RO+TL` — while uncovering a new gap: `18–44` CKD subgroup coverage drops to **`0.5826`**.
+- **Deep Tabular, Stacking & Cost Ladder:** PyTorch `TabResNet` (`0.7982`) and `Mini-FT-Transformer` (`0.7988`) beat `LogReg` (`0.7837`); `calibrated_stack_ensemble` reaches top **PR-AUC `0.5050`**. Zero-Lab (`8` features, $0 lab) keeps **99.5%** of lipid+HbA1c AUC (`0.7987`), while `+CBC Hemoglobin` reaches **AUC `0.8054` / PR-AUC `0.5140`** (`p_holm = 0.024`).
+- **Sample Efficiency & Stress Tests:** At `n_adapt = 25` UAE Tawam patients, `regularized_stacking_transfer` beats `Mumu RO+TL` retraining by **+14.1 pp AUC** (`0.7827` vs `0.6421`) and **5× lower ECE** (`0.0470` vs `0.2374`). `xgb_mice_ind` retains **AUC `0.7986`** even at **100%** simultaneous `hba1c` + `total_chol_mmol` missingness.
 
 ## Headline Milestone 2 Results (See `docs/MILESTONE_2_METHODOLOGY_AND_RESULTS.md`)
 

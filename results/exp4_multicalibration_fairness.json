@@ -1,0 +1,1913 @@
+{
+  "seed": 42,
+  "temporal_scaling_rows": [
+    {
+      "model": "xgb",
+      "regime": "rolling",
+      "split": "H_to_I",
+      "train_n": 5480,
+      "test_n": 5249,
+      "train_prev": 0.1655,
+      "test_prev": 0.164,
+      "roc_auc": 0.7979,
+      "pr_auc": 0.4764,
+      "brier": 0.1097,
+      "ece_10q": 0.0167,
+      "cal_slope": 1.0457,
+      "cal_in_large": 0.0126,
+      "bacc_bayes5": 0.7358,
+      "sen_bayes5": 0.7282,
+      "spe_bayes5": 0.7434
+    },
+    {
+      "model": "xgb",
+      "regime": "rolling",
+      "split": "HI_to_J",
+      "train_n": 10729,
+      "test_n": 5016,
+      "train_prev": 0.1648,
+      "test_prev": 0.187,
+      "roc_auc": 0.7949,
+      "pr_auc": 0.4982,
+      "brier": 0.1216,
+      "ece_10q": 0.0092,
+      "cal_slope": 0.9804,
+      "cal_in_large": -0.0013,
+      "bacc_bayes5": 0.729,
+      "sen_bayes5": 0.7324,
+      "spe_bayes5": 0.7256
+    },
+    {
+      "model": "xgb",
+      "regime": "rolling",
+      "split": "HIJ_to_L",
+      "train_n": 15745,
+      "test_n": 5516,
+      "train_prev": 0.1719,
+      "test_prev": 0.1717,
+      "roc_auc": 0.802,
+      "pr_auc": 0.5036,
+      "brier": 0.1126,
+      "ece_10q": 0.0122,
+      "cal_slope": 1.0926,
+      "cal_in_large": 0.0101,
+      "bacc_bayes5": 0.7409,
+      "sen_bayes5": 0.7761,
+      "spe_bayes5": 0.7056
+    },
+    {
+      "model": "xgb",
+      "regime": "scaling_on_L",
+      "split": "J_only_to_L",
+      "train_n": 5016,
+      "test_n": 5516,
+      "train_prev": 0.187,
+      "test_prev": 0.1717,
+      "roc_auc": 0.7991,
+      "pr_auc": 0.493,
+      "brier": 0.1133,
+      "ece_10q": 0.0171,
+      "cal_slope": 1.1276,
+      "cal_in_large": 0.0124,
+      "bacc_bayes5": 0.7403,
+      "sen_bayes5": 0.774,
+      "spe_bayes5": 0.7065
+    },
+    {
+      "model": "xgb",
+      "regime": "scaling_on_L",
+      "split": "IJ_to_L",
+      "train_n": 10265,
+      "test_n": 5516,
+      "train_prev": 0.1753,
+      "test_prev": 0.1717,
+      "roc_auc": 0.8023,
+      "pr_auc": 0.4954,
+      "brier": 0.1129,
+      "ece_10q": 0.0164,
+      "cal_slope": 1.0901,
+      "cal_in_large": 0.0071,
+      "bacc_bayes5": 0.7445,
+      "sen_bayes5": 0.7687,
+      "spe_bayes5": 0.7203
+    },
+    {
+      "model": "xgb",
+      "regime": "scaling_on_L",
+      "split": "HIJ_to_L",
+      "train_n": 15745,
+      "test_n": 5516,
+      "train_prev": 0.1719,
+      "test_prev": 0.1717,
+      "roc_auc": 0.802,
+      "pr_auc": 0.5036,
+      "brier": 0.1126,
+      "ece_10q": 0.0122,
+      "cal_slope": 1.0926,
+      "cal_in_large": 0.0101,
+      "bacc_bayes5": 0.7409,
+      "sen_bayes5": 0.7761,
+      "spe_bayes5": 0.7056
+    },
+    {
+      "model": "lgbm",
+      "regime": "rolling",
+      "split": "H_to_I",
+      "train_n": 5480,
+      "test_n": 5249,
+      "train_prev": 0.1655,
+      "test_prev": 0.164,
+      "roc_auc": 0.7984,
+      "pr_auc": 0.4761,
+      "brier": 0.1096,
+      "ece_10q": 0.0147,
+      "cal_slope": 1.061,
+      "cal_in_large": 0.0128,
+      "bacc_bayes5": 0.7336,
+      "sen_bayes5": 0.7271,
+      "spe_bayes5": 0.7402
+    },
+    {
+      "model": "lgbm",
+      "regime": "rolling",
+      "split": "HI_to_J",
+      "train_n": 10729,
+      "test_n": 5016,
+      "train_prev": 0.1648,
+      "test_prev": 0.187,
+      "roc_auc": 0.7951,
+      "pr_auc": 0.4956,
+      "brier": 0.1218,
+      "ece_10q": 0.0076,
+      "cal_slope": 0.9929,
+      "cal_in_large": -0.002,
+      "bacc_bayes5": 0.7288,
+      "sen_bayes5": 0.7356,
+      "spe_bayes5": 0.7219
+    },
+    {
+      "model": "lgbm",
+      "regime": "rolling",
+      "split": "HIJ_to_L",
+      "train_n": 15745,
+      "test_n": 5516,
+      "train_prev": 0.1719,
+      "test_prev": 0.1717,
+      "roc_auc": 0.8033,
+      "pr_auc": 0.5041,
+      "brier": 0.1123,
+      "ece_10q": 0.0132,
+      "cal_slope": 1.1033,
+      "cal_in_large": 0.0095,
+      "bacc_bayes5": 0.742,
+      "sen_bayes5": 0.7751,
+      "spe_bayes5": 0.7089
+    },
+    {
+      "model": "lgbm",
+      "regime": "scaling_on_L",
+      "split": "J_only_to_L",
+      "train_n": 5016,
+      "test_n": 5516,
+      "train_prev": 0.187,
+      "test_prev": 0.1717,
+      "roc_auc": 0.7973,
+      "pr_auc": 0.4943,
+      "brier": 0.1135,
+      "ece_10q": 0.0198,
+      "cal_slope": 1.1383,
+      "cal_in_large": 0.0124,
+      "bacc_bayes5": 0.7387,
+      "sen_bayes5": 0.7751,
+      "spe_bayes5": 0.7023
+    },
+    {
+      "model": "lgbm",
+      "regime": "scaling_on_L",
+      "split": "IJ_to_L",
+      "train_n": 10265,
+      "test_n": 5516,
+      "train_prev": 0.1753,
+      "test_prev": 0.1717,
+      "roc_auc": 0.8003,
+      "pr_auc": 0.4974,
+      "brier": 0.1128,
+      "ece_10q": 0.0106,
+      "cal_slope": 1.0859,
+      "cal_in_large": 0.0067,
+      "bacc_bayes5": 0.7403,
+      "sen_bayes5": 0.7635,
+      "spe_bayes5": 0.7172
+    },
+    {
+      "model": "lgbm",
+      "regime": "scaling_on_L",
+      "split": "HIJ_to_L",
+      "train_n": 15745,
+      "test_n": 5516,
+      "train_prev": 0.1719,
+      "test_prev": 0.1717,
+      "roc_auc": 0.8033,
+      "pr_auc": 0.5041,
+      "brier": 0.1123,
+      "ece_10q": 0.0132,
+      "cal_slope": 1.1033,
+      "cal_in_large": 0.0095,
+      "bacc_bayes5": 0.742,
+      "sen_bayes5": 0.7751,
+      "spe_bayes5": 0.7089
+    }
+  ],
+  "scaling_paired_tests_HIJ_vs_J": [
+    {
+      "model": "xgb",
+      "compare": "HIJ_vs_J_only",
+      "metric": "roc_auc",
+      "obs_diff": 0.00286,
+      "ci_low": -0.00159,
+      "ci_high": 0.00729,
+      "p_value": 0.188,
+      "p_holm": 0.376,
+      "significant_0.05": false
+    },
+    {
+      "model": "xgb",
+      "compare": "HIJ_vs_J_only",
+      "metric": "pr_auc",
+      "obs_diff": 0.01062,
+      "ci_low": -0.00151,
+      "ci_high": 0.02263,
+      "p_value": 0.09,
+      "p_holm": 0.36,
+      "significant_0.05": false
+    },
+    {
+      "model": "xgb",
+      "compare": "HIJ_vs_J_only",
+      "metric": "brier",
+      "obs_diff": -0.00067,
+      "ci_low": -0.00166,
+      "ci_high": 0.00032,
+      "p_value": 0.19,
+      "p_holm": 0.376,
+      "significant_0.05": false
+    },
+    {
+      "model": "lgbm",
+      "compare": "HIJ_vs_J_only",
+      "metric": "roc_auc",
+      "obs_diff": 0.00594,
+      "ci_low": 0.0018,
+      "ci_high": 0.00993,
+      "p_value": 0.008,
+      "p_holm": 0.048,
+      "significant_0.05": true
+    },
+    {
+      "model": "lgbm",
+      "compare": "HIJ_vs_J_only",
+      "metric": "pr_auc",
+      "obs_diff": 0.00979,
+      "ci_low": -0.00224,
+      "ci_high": 0.02228,
+      "p_value": 0.114,
+      "p_holm": 0.36,
+      "significant_0.05": false
+    },
+    {
+      "model": "lgbm",
+      "compare": "HIJ_vs_J_only",
+      "metric": "brier",
+      "obs_diff": -0.00124,
+      "ci_low": -0.00217,
+      "ci_high": -0.00031,
+      "p_value": 0.008,
+      "p_holm": 0.048,
+      "significant_0.05": true
+    }
+  ],
+  "fairness_remediation": {
+    "xgb": {
+      "multical_params_age_sex": {
+        "global": {
+          "a0": 0.9935,
+          "b0": -0.0056
+        },
+        "strata": {
+          "18-44__F": {
+            "n_oof": 3546,
+            "pos_oof": 317,
+            "delta_a": -0.1078,
+            "delta_b": -0.1537
+          },
+          "18-44__M": {
+            "n_oof": 3303,
+            "pos_oof": 176,
+            "delta_a": 0.0734,
+            "delta_b": -0.0076
+          },
+          "45-64__F": {
+            "n_oof": 2740,
+            "pos_oof": 434,
+            "delta_a": -0.0594,
+            "delta_b": -0.091
+          },
+          "45-64__M": {
+            "n_oof": 2563,
+            "pos_oof": 392,
+            "delta_a": 0.0283,
+            "delta_b": 0.0423
+          },
+          "65+__F": {
+            "n_oof": 1819,
+            "pos_oof": 697,
+            "delta_a": 0.05,
+            "delta_b": -0.0016
+          },
+          "65+__M": {
+            "n_oof": 1774,
+            "pos_oof": 690,
+            "delta_a": -0.066,
+            "delta_b": 0.0146
+          }
+        }
+      },
+      "multical_params_race_age": {
+        "global": {
+          "a0": 0.9935,
+          "b0": -0.0056
+        },
+        "strata": {
+          "Mexican American__18-44": {
+            "n_oof": 1207,
+            "pos_oof": 99,
+            "delta_a": -0.0046,
+            "delta_b": 0.1026
+          },
+          "Mexican American__45-64": {
+            "n_oof": 827,
+            "pos_oof": 126,
+            "delta_a": -0.0519,
+            "delta_b": -0.1509
+          },
+          "Mexican American__65+": {
+            "n_oof": 416,
+            "pos_oof": 151,
+            "delta_a": 0.1532,
+            "delta_b": 0.0093
+          },
+          "Non-Hispanic Asian__18-44": {
+            "n_oof": 937,
+            "pos_oof": 61,
+            "delta_a": 0.0173,
+            "delta_b": 0.0672
+          },
+          "Non-Hispanic Asian__45-64": {
+            "n_oof": 705,
+            "pos_oof": 92,
+            "delta_a": 0.0195,
+            "delta_b": 0.0096
+          },
+          "Non-Hispanic Asian__65+": {
+            "n_oof": 307,
+            "pos_oof": 77,
+            "delta_a": 0.1342,
+            "delta_b": -0.4027
+          },
+          "Non-Hispanic Black__18-44": {
+            "n_oof": 1405,
+            "pos_oof": 108,
+            "delta_a": -0.0219,
+            "delta_b": -0.1643
+          },
+          "Non-Hispanic Black__45-64": {
+            "n_oof": 1201,
+            "pos_oof": 268,
+            "delta_a": -0.1802,
+            "delta_b": -0.0185
+          },
+          "Non-Hispanic Black__65+": {
+            "n_oof": 653,
+            "pos_oof": 308,
+            "delta_a": -0.1274,
+            "delta_b": 0.2762
+          },
+          "Non-Hispanic White__18-44": {
+            "n_oof": 2245,
+            "pos_oof": 149,
+            "delta_a": 0.0503,
+            "delta_b": 0.0681
+          },
+          "Non-Hispanic White__45-64": {
+            "n_oof": 1761,
+            "pos_oof": 223,
+            "delta_a": 0.078,
+            "delta_b": 0.0455
+          },
+          "Non-Hispanic White__65+": {
+            "n_oof": 1786,
+            "pos_oof": 721,
+            "delta_a": -0.0203,
+            "delta_b": 0.0342
+          },
+          "Other Hispanic__18-44": {
+            "n_oof": 700,
+            "pos_oof": 52,
+            "delta_a": -0.0964,
+            "delta_b": -0.1268
+          },
+          "Other Hispanic__45-64": {
+            "n_oof": 629,
+            "pos_oof": 78,
+            "delta_a": 0.0605,
+            "delta_b": -0.2576
+          },
+          "Other Hispanic__65+": {
+            "n_oof": 337,
+            "pos_oof": 94,
+            "delta_a": -0.064,
+            "delta_b": -0.351
+          },
+          "Other/Multi-Racial__18-44": {
+            "n_oof": 355,
+            "pos_oof": 24,
+            "delta_a": 0.1005,
+            "delta_b": 0.0594
+          },
+          "Other/Multi-Racial__45-64": {
+            "n_oof": 180,
+            "pos_oof": 39,
+            "delta_a": 0.0081,
+            "delta_b": 0.3187
+          },
+          "Other/Multi-Racial__65+": {
+            "n_oof": 94,
+            "pos_oof": 36,
+            "delta_a": -0.1036,
+            "delta_b": 0.0258
+          }
+        }
+      },
+      "regimes": {
+        "global_platt__global_bayes5": {
+          "roc_auc": 0.802,
+          "pr_auc": 0.5036,
+          "brier": 0.1126,
+          "ece_10q": 0.0122,
+          "net_benefit_bayes5": 0.08448,
+          "sensitivity": 0.7761,
+          "specificity": 0.7056,
+          "balanced_accuracy": 0.7409,
+          "worst_race_ece": 0.054,
+          "max_race_abs_citl": 0.0437,
+          "mean_race_ece": 0.0422,
+          "nh_black_citl": -0.0437,
+          "age_sen_gap_65_minus_18": 0.7079,
+          "age_spe_gap_18_minus_65": 0.7396,
+          "sex_sen_gap_m_minus_f": 0.0892,
+          "sex_details": {
+            "Female": {
+              "sen": 0.7332,
+              "spe": 0.7048,
+              "citl": 0.0185
+            },
+            "Male": {
+              "sen": 0.8224,
+              "spe": 0.7067,
+              "citl": 0.0001
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0539,
+              "citl": 0.02,
+              "sen": 0.6458,
+              "spe": 0.7918
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0422,
+              "citl": 0.0027,
+              "sen": 0.6957,
+              "spe": 0.7915
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.054,
+              "citl": -0.0437,
+              "sen": 0.7692,
+              "spe": 0.6957
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0219,
+              "citl": 0.0173,
+              "sen": 0.8076,
+              "spe": 0.6802
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0359,
+              "citl": 0.0292,
+              "sen": 0.6795,
+              "spe": 0.744
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.045,
+              "citl": 0.0045,
+              "sen": 0.7937,
+              "spe": 0.7168
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0165,
+              "citl": 0.0133,
+              "sen": 0.2522,
+              "spe": 0.973
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.018,
+              "citl": 0.0139,
+              "sen": 0.5977,
+              "spe": 0.7494
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.0277,
+              "citl": 0.0026,
+              "sen": 0.9601,
+              "spe": 0.2334
+            }
+          },
+          "thresholds_used": {
+            "all": 0.1667
+          }
+        },
+        "age_sex_multical__global_bayes5": {
+          "roc_auc": 0.8026,
+          "pr_auc": 0.5035,
+          "brier": 0.1125,
+          "ece_10q": 0.0137,
+          "net_benefit_bayes5": 0.08339,
+          "sensitivity": 0.7719,
+          "specificity": 0.7034,
+          "balanced_accuracy": 0.7377,
+          "worst_race_ece": 0.0529,
+          "max_race_abs_citl": 0.0434,
+          "mean_race_ece": 0.0384,
+          "nh_black_citl": -0.0434,
+          "age_sen_gap_65_minus_18": 0.7235,
+          "age_spe_gap_18_minus_65": 0.7436,
+          "sex_sen_gap_m_minus_f": 0.0931,
+          "sex_details": {
+            "Female": {
+              "sen": 0.7271,
+              "spe": 0.7096,
+              "citl": 0.0192
+            },
+            "Male": {
+              "sen": 0.8202,
+              "spe": 0.696,
+              "citl": 0.0005
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0529,
+              "citl": 0.0199,
+              "sen": 0.625,
+              "spe": 0.7918
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0293,
+              "citl": 0.0035,
+              "sen": 0.6957,
+              "spe": 0.7799
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.0496,
+              "citl": -0.0434,
+              "sen": 0.7628,
+              "spe": 0.6957
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0211,
+              "citl": 0.0181,
+              "sen": 0.804,
+              "spe": 0.6791
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0385,
+              "citl": 0.0294,
+              "sen": 0.6795,
+              "spe": 0.7419
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.039,
+              "citl": 0.0052,
+              "sen": 0.7937,
+              "spe": 0.7061
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0194,
+              "citl": 0.0131,
+              "sen": 0.2348,
+              "spe": 0.9719
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.0237,
+              "citl": 0.014,
+              "sen": 0.5938,
+              "spe": 0.7481
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.031,
+              "citl": 0.0045,
+              "sen": 0.9583,
+              "spe": 0.2283
+            }
+          },
+          "thresholds_used": {
+            "all": 0.1667
+          }
+        },
+        "race_age_multical__global_bayes5": {
+          "roc_auc": 0.8043,
+          "pr_auc": 0.5089,
+          "brier": 0.1119,
+          "ece_10q": 0.0107,
+          "net_benefit_bayes5": 0.08383,
+          "sensitivity": 0.7709,
+          "specificity": 0.7072,
+          "balanced_accuracy": 0.739,
+          "worst_race_ece": 0.0569,
+          "max_race_abs_citl": 0.0193,
+          "mean_race_ece": 0.0363,
+          "nh_black_citl": -0.0183,
+          "age_sen_gap_65_minus_18": 0.7062,
+          "age_spe_gap_18_minus_65": 0.7532,
+          "sex_sen_gap_m_minus_f": 0.0867,
+          "sex_details": {
+            "Female": {
+              "sen": 0.7291,
+              "spe": 0.7068,
+              "citl": 0.0181
+            },
+            "Male": {
+              "sen": 0.8158,
+              "spe": 0.7076,
+              "citl": 0.001
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0569,
+              "citl": 0.0193,
+              "sen": 0.5833,
+              "spe": 0.8065
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0491,
+              "citl": -0.0163,
+              "sen": 0.6087,
+              "spe": 0.8494
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.031,
+              "citl": -0.0183,
+              "sen": 0.8333,
+              "spe": 0.619
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0182,
+              "citl": 0.0172,
+              "sen": 0.8022,
+              "spe": 0.6846
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0179,
+              "citl": 0.0069,
+              "sen": 0.6026,
+              "spe": 0.8024
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.0446,
+              "citl": 0.0172,
+              "sen": 0.8095,
+              "spe": 0.6559
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0175,
+              "citl": 0.0116,
+              "sen": 0.2435,
+              "spe": 0.9747
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.019,
+              "citl": 0.0105,
+              "sen": 0.6055,
+              "spe": 0.7608
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.0341,
+              "citl": 0.0086,
+              "sen": 0.9497,
+              "spe": 0.2215
+            }
+          },
+          "thresholds_used": {
+            "all": 0.1667
+          }
+        },
+        "global_platt__age_stratified_thr": {
+          "roc_auc": 0.802,
+          "pr_auc": 0.5036,
+          "brier": 0.1126,
+          "ece_10q": 0.0122,
+          "net_benefit_bayes5": 0.05917,
+          "sensitivity": 0.6325,
+          "specificity": 0.7017,
+          "balanced_accuracy": 0.6671,
+          "worst_race_ece": 0.054,
+          "max_race_abs_citl": 0.0437,
+          "mean_race_ece": 0.0422,
+          "nh_black_citl": -0.0437,
+          "age_sen_gap_65_minus_18": 0.1171,
+          "age_spe_gap_18_minus_65": 0.0227,
+          "sex_sen_gap_m_minus_f": 0.0151,
+          "sex_details": {
+            "Female": {
+              "sen": 0.6253,
+              "spe": 0.657,
+              "citl": 0.0185
+            },
+            "Male": {
+              "sen": 0.6404,
+              "spe": 0.7562,
+              "citl": 0.0001
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0539,
+              "citl": 0.02,
+              "sen": 0.625,
+              "spe": 0.6979
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0422,
+              "citl": 0.0027,
+              "sen": 0.5652,
+              "spe": 0.7452
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.054,
+              "citl": -0.0437,
+              "sen": 0.6795,
+              "spe": 0.5714
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0219,
+              "citl": 0.0173,
+              "sen": 0.6079,
+              "spe": 0.7211
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0359,
+              "citl": 0.0292,
+              "sen": 0.6538,
+              "spe": 0.6915
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.045,
+              "citl": 0.0045,
+              "sen": 0.7619,
+              "spe": 0.7204
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0165,
+              "citl": 0.0133,
+              "sen": 0.5478,
+              "spe": 0.6854
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.018,
+              "citl": 0.0139,
+              "sen": 0.5977,
+              "spe": 0.7494
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.0277,
+              "citl": 0.0026,
+              "sen": 0.6649,
+              "spe": 0.6627
+            }
+          },
+          "thresholds_used": {
+            "18-44": 0.0703,
+            "45-64": 0.1667,
+            "65+": 0.3249
+          }
+        },
+        "age_sex_multical__age_stratified_thr": {
+          "roc_auc": 0.8026,
+          "pr_auc": 0.5035,
+          "brier": 0.1125,
+          "ece_10q": 0.0137,
+          "net_benefit_bayes5": 0.05935,
+          "sensitivity": 0.6346,
+          "specificity": 0.7006,
+          "balanced_accuracy": 0.6676,
+          "worst_race_ece": 0.0529,
+          "max_race_abs_citl": 0.0434,
+          "mean_race_ece": 0.0384,
+          "nh_black_citl": -0.0434,
+          "age_sen_gap_65_minus_18": 0.0806,
+          "age_spe_gap_18_minus_65": 0.0154,
+          "sex_sen_gap_m_minus_f": 0.011,
+          "sex_details": {
+            "Female": {
+              "sen": 0.6293,
+              "spe": 0.6327,
+              "citl": 0.0192
+            },
+            "Male": {
+              "sen": 0.6404,
+              "spe": 0.7834,
+              "citl": 0.0005
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0529,
+              "citl": 0.0199,
+              "sen": 0.6458,
+              "spe": 0.7097
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0293,
+              "citl": 0.0035,
+              "sen": 0.587,
+              "spe": 0.7413
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.0496,
+              "citl": -0.0434,
+              "sen": 0.6731,
+              "spe": 0.5756
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0211,
+              "citl": 0.0181,
+              "sen": 0.6061,
+              "spe": 0.72
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0385,
+              "citl": 0.0294,
+              "sen": 0.6667,
+              "spe": 0.6815
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.039,
+              "citl": 0.0052,
+              "sen": 0.7778,
+              "spe": 0.7133
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0194,
+              "citl": 0.0131,
+              "sen": 0.5826,
+              "spe": 0.6815
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.0237,
+              "citl": 0.014,
+              "sen": 0.5938,
+              "spe": 0.7481
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.031,
+              "citl": 0.0045,
+              "sen": 0.6632,
+              "spe": 0.6661
+            }
+          },
+          "thresholds_used": {
+            "18-44": 0.0736,
+            "45-64": 0.1667,
+            "65+": 0.3277
+          }
+        }
+      },
+      "bootstrap_delta_age_sex_vs_global": {
+        "delta_brier": {
+          "mean_diff": -6e-05,
+          "ci_low": -0.00023,
+          "ci_high": 0.00012,
+          "p_value": 0.524
+        },
+        "delta_overall_ece": {
+          "mean_diff": 0.00107,
+          "ci_low": -0.00346,
+          "ci_high": 0.00545,
+          "p_value": 0.622
+        },
+        "delta_worst_race_ece": {
+          "mean_diff": 0.00023,
+          "ci_low": -0.01624,
+          "ci_high": 0.01611,
+          "p_value": 0.93
+        },
+        "delta_max_race_abs_citl": {
+          "mean_diff": -0.00018,
+          "ci_low": -0.00103,
+          "ci_high": 0.00087,
+          "p_value": 0.628
+        },
+        "delta_nh_black_abs_citl": {
+          "mean_diff": -0.00032,
+          "ci_low": -0.00106,
+          "ci_high": 0.00051,
+          "p_value": 0.384
+        }
+      },
+      "bootstrap_delta_race_age_vs_global": {
+        "delta_brier": {
+          "mean_diff": -0.00068,
+          "ci_low": -0.0012,
+          "ci_high": -0.00015,
+          "p_value": 0.012
+        },
+        "delta_overall_ece": {
+          "mean_diff": -0.00108,
+          "ci_low": -0.00645,
+          "ci_high": 0.00408,
+          "p_value": 0.688
+        },
+        "delta_worst_race_ece": {
+          "mean_diff": 0.00251,
+          "ci_low": -0.01751,
+          "ci_high": 0.02434,
+          "p_value": 0.828
+        },
+        "delta_max_race_abs_citl": {
+          "mean_diff": -0.01223,
+          "ci_low": -0.02724,
+          "ci_high": 0.01251,
+          "p_value": 0.282
+        },
+        "delta_nh_black_abs_citl": {
+          "mean_diff": -0.02402,
+          "ci_low": -0.02807,
+          "ci_high": -0.00473,
+          "p_value": 0.032
+        }
+      }
+    },
+    "lgbm": {
+      "multical_params_age_sex": {
+        "global": {
+          "a0": 1.0117,
+          "b0": 0.0155
+        },
+        "strata": {
+          "18-44__F": {
+            "n_oof": 3546,
+            "pos_oof": 317,
+            "delta_a": -0.1291,
+            "delta_b": -0.1836
+          },
+          "18-44__M": {
+            "n_oof": 3303,
+            "pos_oof": 176,
+            "delta_a": 0.0708,
+            "delta_b": -0.0247
+          },
+          "45-64__F": {
+            "n_oof": 2740,
+            "pos_oof": 434,
+            "delta_a": -0.0707,
+            "delta_b": -0.1052
+          },
+          "45-64__M": {
+            "n_oof": 2563,
+            "pos_oof": 392,
+            "delta_a": 0.0543,
+            "delta_b": 0.0724
+          },
+          "65+__F": {
+            "n_oof": 1819,
+            "pos_oof": 697,
+            "delta_a": 0.0501,
+            "delta_b": -0.0034
+          },
+          "65+__M": {
+            "n_oof": 1774,
+            "pos_oof": 690,
+            "delta_a": -0.0395,
+            "delta_b": 0.0225
+          }
+        }
+      },
+      "multical_params_race_age": {
+        "global": {
+          "a0": 1.0117,
+          "b0": 0.0155
+        },
+        "strata": {
+          "Mexican American__18-44": {
+            "n_oof": 1207,
+            "pos_oof": 99,
+            "delta_a": -0.0219,
+            "delta_b": 0.0703
+          },
+          "Mexican American__45-64": {
+            "n_oof": 827,
+            "pos_oof": 126,
+            "delta_a": -0.0434,
+            "delta_b": -0.1496
+          },
+          "Mexican American__65+": {
+            "n_oof": 416,
+            "pos_oof": 151,
+            "delta_a": 0.1629,
+            "delta_b": 0.027
+          },
+          "Non-Hispanic Asian__18-44": {
+            "n_oof": 937,
+            "pos_oof": 61,
+            "delta_a": 0.003,
+            "delta_b": 0.0408
+          },
+          "Non-Hispanic Asian__45-64": {
+            "n_oof": 705,
+            "pos_oof": 92,
+            "delta_a": 0.0278,
+            "delta_b": 0.0064
+          },
+          "Non-Hispanic Asian__65+": {
+            "n_oof": 307,
+            "pos_oof": 77,
+            "delta_a": 0.156,
+            "delta_b": -0.4108
+          },
+          "Non-Hispanic Black__18-44": {
+            "n_oof": 1405,
+            "pos_oof": 108,
+            "delta_a": -0.0405,
+            "delta_b": -0.1951
+          },
+          "Non-Hispanic Black__45-64": {
+            "n_oof": 1201,
+            "pos_oof": 268,
+            "delta_a": -0.1766,
+            "delta_b": -0.0133
+          },
+          "Non-Hispanic Black__65+": {
+            "n_oof": 653,
+            "pos_oof": 308,
+            "delta_a": -0.1313,
+            "delta_b": 0.2781
+          },
+          "Non-Hispanic White__18-44": {
+            "n_oof": 2245,
+            "pos_oof": 149,
+            "delta_a": 0.037,
+            "delta_b": 0.0432
+          },
+          "Non-Hispanic White__45-64": {
+            "n_oof": 1761,
+            "pos_oof": 223,
+            "delta_a": 0.0764,
+            "delta_b": 0.0453
+          },
+          "Non-Hispanic White__65+": {
+            "n_oof": 1786,
+            "pos_oof": 721,
+            "delta_a": 0.0041,
+            "delta_b": 0.0373
+          },
+          "Other Hispanic__18-44": {
+            "n_oof": 700,
+            "pos_oof": 52,
+            "delta_a": -0.0771,
+            "delta_b": -0.0732
+          },
+          "Other Hispanic__45-64": {
+            "n_oof": 629,
+            "pos_oof": 78,
+            "delta_a": 0.0823,
+            "delta_b": -0.2275
+          },
+          "Other Hispanic__65+": {
+            "n_oof": 337,
+            "pos_oof": 94,
+            "delta_a": -0.0659,
+            "delta_b": -0.3521
+          },
+          "Other/Multi-Racial__18-44": {
+            "n_oof": 355,
+            "pos_oof": 24,
+            "delta_a": 0.1031,
+            "delta_b": 0.0635
+          },
+          "Other/Multi-Racial__45-64": {
+            "n_oof": 180,
+            "pos_oof": 39,
+            "delta_a": -0.0021,
+            "delta_b": 0.3102
+          },
+          "Other/Multi-Racial__65+": {
+            "n_oof": 94,
+            "pos_oof": 36,
+            "delta_a": -0.0818,
+            "delta_b": 0.0146
+          }
+        }
+      },
+      "regimes": {
+        "global_platt__global_bayes5": {
+          "roc_auc": 0.8033,
+          "pr_auc": 0.5041,
+          "brier": 0.1123,
+          "ece_10q": 0.0132,
+          "net_benefit_bayes5": 0.08484,
+          "sensitivity": 0.7751,
+          "specificity": 0.7089,
+          "balanced_accuracy": 0.742,
+          "worst_race_ece": 0.0523,
+          "max_race_abs_citl": 0.0445,
+          "mean_race_ece": 0.0375,
+          "nh_black_citl": -0.0445,
+          "age_sen_gap_65_minus_18": 0.7183,
+          "age_spe_gap_18_minus_65": 0.7379,
+          "sex_sen_gap_m_minus_f": 0.087,
+          "sex_details": {
+            "Female": {
+              "sen": 0.7332,
+              "spe": 0.7084,
+              "citl": 0.0165
+            },
+            "Male": {
+              "sen": 0.8202,
+              "spe": 0.7096,
+              "citl": 0.0011
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0385,
+              "citl": 0.0204,
+              "sen": 0.6667,
+              "spe": 0.7889
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0361,
+              "citl": 0.0019,
+              "sen": 0.7174,
+              "spe": 0.7838
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.0523,
+              "citl": -0.0445,
+              "sen": 0.7821,
+              "spe": 0.7039
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0219,
+              "citl": 0.0171,
+              "sen": 0.8004,
+              "spe": 0.6846
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0343,
+              "citl": 0.027,
+              "sen": 0.6923,
+              "spe": 0.752
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.0416,
+              "citl": 0.0025,
+              "sen": 0.7619,
+              "spe": 0.7097
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0156,
+              "citl": 0.0124,
+              "sen": 0.2435,
+              "spe": 0.973
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.0202,
+              "citl": 0.0128,
+              "sen": 0.5938,
+              "spe": 0.7576
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.0296,
+              "citl": 0.0028,
+              "sen": 0.9618,
+              "spe": 0.2351
+            }
+          },
+          "thresholds_used": {
+            "all": 0.1667
+          }
+        },
+        "age_sex_multical__global_bayes5": {
+          "roc_auc": 0.8038,
+          "pr_auc": 0.5035,
+          "brier": 0.1123,
+          "ece_10q": 0.015,
+          "net_benefit_bayes5": 0.0843,
+          "sensitivity": 0.7698,
+          "specificity": 0.7111,
+          "balanced_accuracy": 0.7404,
+          "worst_race_ece": 0.047,
+          "max_race_abs_citl": 0.0441,
+          "mean_race_ece": 0.0374,
+          "nh_black_citl": -0.0441,
+          "age_sen_gap_65_minus_18": 0.7096,
+          "age_spe_gap_18_minus_65": 0.7373,
+          "sex_sen_gap_m_minus_f": 0.1014,
+          "sex_details": {
+            "Female": {
+              "sen": 0.721,
+              "spe": 0.7159,
+              "citl": 0.0178
+            },
+            "Male": {
+              "sen": 0.8224,
+              "spe": 0.7052,
+              "citl": 0.0004
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0374,
+              "citl": 0.0205,
+              "sen": 0.6458,
+              "spe": 0.7889
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0423,
+              "citl": 0.0027,
+              "sen": 0.6957,
+              "spe": 0.7876
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.047,
+              "citl": -0.0441,
+              "sen": 0.7885,
+              "spe": 0.7101
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0217,
+              "citl": 0.0175,
+              "sen": 0.7968,
+              "spe": 0.6846
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0371,
+              "citl": 0.0272,
+              "sen": 0.6667,
+              "spe": 0.7601
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.0389,
+              "citl": 0.0032,
+              "sen": 0.7619,
+              "spe": 0.7168
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0157,
+              "citl": 0.0128,
+              "sen": 0.2435,
+              "spe": 0.9741
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.0141,
+              "citl": 0.0127,
+              "sen": 0.5938,
+              "spe": 0.7614
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.0228,
+              "citl": 0.0037,
+              "sen": 0.9531,
+              "spe": 0.2368
+            }
+          },
+          "thresholds_used": {
+            "all": 0.1667
+          }
+        },
+        "race_age_multical__global_bayes5": {
+          "roc_auc": 0.8056,
+          "pr_auc": 0.5086,
+          "brier": 0.1116,
+          "ece_10q": 0.0118,
+          "net_benefit_bayes5": 0.08379,
+          "sensitivity": 0.7677,
+          "specificity": 0.7102,
+          "balanced_accuracy": 0.739,
+          "worst_race_ece": 0.0507,
+          "max_race_abs_citl": 0.0198,
+          "mean_race_ece": 0.0371,
+          "nh_black_citl": -0.0184,
+          "age_sen_gap_65_minus_18": 0.7079,
+          "age_spe_gap_18_minus_65": 0.7439,
+          "sex_sen_gap_m_minus_f": 0.1012,
+          "sex_details": {
+            "Female": {
+              "sen": 0.7189,
+              "spe": 0.7092,
+              "citl": 0.0157
+            },
+            "Male": {
+              "sen": 0.8202,
+              "spe": 0.7115,
+              "citl": 0.0014
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0455,
+              "citl": 0.0198,
+              "sen": 0.625,
+              "spe": 0.8065
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0507,
+              "citl": -0.0182,
+              "sen": 0.587,
+              "spe": 0.8456
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.0334,
+              "citl": -0.0184,
+              "sen": 0.8333,
+              "spe": 0.6253
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0206,
+              "citl": 0.0161,
+              "sen": 0.7968,
+              "spe": 0.6887
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0268,
+              "citl": 0.0049,
+              "sen": 0.5897,
+              "spe": 0.8004
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.0459,
+              "citl": 0.014,
+              "sen": 0.8095,
+              "spe": 0.6631
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0155,
+              "citl": 0.0112,
+              "sen": 0.2435,
+              "spe": 0.9747
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.0128,
+              "citl": 0.0095,
+              "sen": 0.5898,
+              "spe": 0.7627
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.0308,
+              "citl": 0.0067,
+              "sen": 0.9514,
+              "spe": 0.2308
+            }
+          },
+          "thresholds_used": {
+            "all": 0.1667
+          }
+        },
+        "global_platt__age_stratified_thr": {
+          "roc_auc": 0.8033,
+          "pr_auc": 0.5041,
+          "brier": 0.1123,
+          "ece_10q": 0.0132,
+          "net_benefit_bayes5": 0.0591,
+          "sensitivity": 0.6283,
+          "specificity": 0.7056,
+          "balanced_accuracy": 0.667,
+          "worst_race_ece": 0.0523,
+          "max_race_abs_citl": 0.0445,
+          "mean_race_ece": 0.0375,
+          "nh_black_citl": -0.0445,
+          "age_sen_gap_65_minus_18": 0.091,
+          "age_spe_gap_18_minus_65": -0.0026,
+          "sex_sen_gap_m_minus_f": 0.0021,
+          "sex_details": {
+            "Female": {
+              "sen": 0.6273,
+              "spe": 0.6622,
+              "citl": 0.0165
+            },
+            "Male": {
+              "sen": 0.6294,
+              "spe": 0.7586,
+              "citl": 0.0011
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0385,
+              "citl": 0.0204,
+              "sen": 0.6667,
+              "spe": 0.7038
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0361,
+              "citl": 0.0019,
+              "sen": 0.587,
+              "spe": 0.722
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.0523,
+              "citl": -0.0445,
+              "sen": 0.6859,
+              "spe": 0.588
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0219,
+              "citl": 0.0171,
+              "sen": 0.6007,
+              "spe": 0.7263
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0343,
+              "citl": 0.027,
+              "sen": 0.6538,
+              "spe": 0.6875
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.0416,
+              "citl": 0.0025,
+              "sen": 0.6984,
+              "spe": 0.7276
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0156,
+              "citl": 0.0124,
+              "sen": 0.5652,
+              "spe": 0.6771
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.0202,
+              "citl": 0.0128,
+              "sen": 0.5938,
+              "spe": 0.7576
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.0296,
+              "citl": 0.0028,
+              "sen": 0.6562,
+              "spe": 0.6797
+            }
+          },
+          "thresholds_used": {
+            "18-44": 0.0679,
+            "45-64": 0.1667,
+            "65+": 0.3297
+          }
+        },
+        "age_sex_multical__age_stratified_thr": {
+          "roc_auc": 0.8038,
+          "pr_auc": 0.5035,
+          "brier": 0.1123,
+          "ece_10q": 0.015,
+          "net_benefit_bayes5": 0.0583,
+          "sensitivity": 0.6177,
+          "specificity": 0.7118,
+          "balanced_accuracy": 0.6647,
+          "worst_race_ece": 0.047,
+          "max_race_abs_citl": 0.0441,
+          "mean_race_ece": 0.0374,
+          "nh_black_citl": -0.0441,
+          "age_sen_gap_65_minus_18": 0.105,
+          "age_spe_gap_18_minus_65": 0.0193,
+          "sex_sen_gap_m_minus_f": 0.0182,
+          "sex_details": {
+            "Female": {
+              "sen": 0.609,
+              "spe": 0.643,
+              "citl": 0.0178
+            },
+            "Male": {
+              "sen": 0.6272,
+              "spe": 0.7955,
+              "citl": 0.0004
+            }
+          },
+          "race_details": {
+            "Mexican American": {
+              "n": 389,
+              "prev": 0.1234,
+              "ece_10q": 0.0374,
+              "citl": 0.0205,
+              "sen": 0.625,
+              "spe": 0.7038
+            },
+            "Non-Hispanic Asian": {
+              "n": 305,
+              "prev": 0.1508,
+              "ece_10q": 0.0423,
+              "citl": 0.0027,
+              "sen": 0.5652,
+              "spe": 0.7336
+            },
+            "Non-Hispanic Black": {
+              "n": 639,
+              "prev": 0.2441,
+              "ece_10q": 0.047,
+              "citl": -0.0441,
+              "sen": 0.6667,
+              "spe": 0.6046
+            },
+            "Non-Hispanic White": {
+              "n": 3267,
+              "prev": 0.1702,
+              "ece_10q": 0.0217,
+              "citl": 0.0175,
+              "sen": 0.5917,
+              "spe": 0.7267
+            },
+            "Other Hispanic": {
+              "n": 574,
+              "prev": 0.1359,
+              "ece_10q": 0.0371,
+              "citl": 0.0272,
+              "sen": 0.6538,
+              "spe": 0.7157
+            },
+            "Other/Multi-Racial": {
+              "n": 342,
+              "prev": 0.1842,
+              "ece_10q": 0.0389,
+              "citl": 0.0032,
+              "sen": 0.7143,
+              "spe": 0.7348
+            }
+          },
+          "age_details": {
+            "18-44": {
+              "n": 1930,
+              "prev": 0.0596,
+              "ece_10q": 0.0157,
+              "citl": 0.0128,
+              "sen": 0.5391,
+              "spe": 0.6931
+            },
+            "45-64": {
+              "n": 1836,
+              "prev": 0.1394,
+              "ece_10q": 0.0141,
+              "citl": 0.0127,
+              "sen": 0.5938,
+              "spe": 0.7614
+            },
+            "65+": {
+              "n": 1750,
+              "prev": 0.3291,
+              "ece_10q": 0.0228,
+              "citl": 0.0037,
+              "sen": 0.6441,
+              "spe": 0.6738
+            }
+          },
+          "thresholds_used": {
+            "18-44": 0.0732,
+            "45-64": 0.1667,
+            "65+": 0.3326
+          }
+        }
+      },
+      "bootstrap_delta_age_sex_vs_global": {
+        "delta_brier": {
+          "mean_diff": -3e-05,
+          "ci_low": -0.0002,
+          "ci_high": 0.00014,
+          "p_value": 0.776
+        },
+        "delta_overall_ece": {
+          "mean_diff": 0.00141,
+          "ci_low": -0.00318,
+          "ci_high": 0.00573,
+          "p_value": 0.53
+        },
+        "delta_worst_race_ece": {
+          "mean_diff": 0.0004,
+          "ci_low": -0.01523,
+          "ci_high": 0.01585,
+          "p_value": 0.958
+        },
+        "delta_max_race_abs_citl": {
+          "mean_diff": -0.00021,
+          "ci_low": -0.00111,
+          "ci_high": 0.00084,
+          "p_value": 0.604
+        },
+        "delta_nh_black_abs_citl": {
+          "mean_diff": -0.00034,
+          "ci_low": -0.00111,
+          "ci_high": 0.00052,
+          "p_value": 0.394
+        }
+      },
+      "bootstrap_delta_race_age_vs_global": {
+        "delta_brier": {
+          "mean_diff": -0.00068,
+          "ci_low": -0.0012,
+          "ci_high": -0.00016,
+          "p_value": 0.012
+        },
+        "delta_overall_ece": {
+          "mean_diff": -0.00072,
+          "ci_low": -0.00572,
+          "ci_high": 0.00442,
+          "p_value": 0.786
+        },
+        "delta_worst_race_ece": {
+          "mean_diff": 0.00276,
+          "ci_low": -0.02017,
+          "ci_high": 0.02626,
+          "p_value": 0.834
+        },
+        "delta_max_race_abs_citl": {
+          "mean_diff": -0.01258,
+          "ci_low": -0.02801,
+          "ci_high": 0.01199,
+          "p_value": 0.294
+        },
+        "delta_nh_black_abs_citl": {
+          "mean_diff": -0.02471,
+          "ci_low": -0.02877,
+          "ci_high": -0.00569,
+          "p_value": 0.024
+        }
+      }
+    }
+  },
+  "undiagnosed_ckd_yield": {
+    "model_used": "lgbm__HIJ_to_L_global_platt",
+    "n_nhanes_l_with_kiq022": 5298,
+    "phenotypes": {
+      "all_ckd_kdigo": {
+        "total_with_kiq022": 918,
+        "unaware_count": 786,
+        "aware_count": 132,
+        "unaware_pct": 85.62,
+        "thresholds": {
+          "bayes_5to1": {
+            "threshold": 0.1667,
+            "total_flagged_for_lab": 2055,
+            "pct_population_flagged": 38.79,
+            "undiagnosed_detected": 612,
+            "pct_undiagnosed_detected": 77.86,
+            "tests_per_new_case_nns": 3.36
+          },
+          "bayes_10to1": {
+            "threshold": 0.0909,
+            "total_flagged_for_lab": 3051,
+            "pct_population_flagged": 57.59,
+            "undiagnosed_detected": 694,
+            "pct_undiagnosed_detected": 88.3,
+            "tests_per_new_case_nns": 4.4
+          }
+        }
+      },
+      "stage35_egfr_lt_60": {
+        "total_with_kiq022": 451,
+        "unaware_count": 337,
+        "aware_count": 114,
+        "unaware_pct": 74.72,
+        "thresholds": {
+          "bayes_5to1": {
+            "threshold": 0.1667,
+            "total_flagged_for_lab": 2055,
+            "pct_population_flagged": 38.79,
+            "undiagnosed_detected": 295,
+            "pct_undiagnosed_detected": 87.54,
+            "tests_per_new_case_nns": 6.97
+          },
+          "bayes_10to1": {
+            "threshold": 0.0909,
+            "total_flagged_for_lab": 3051,
+            "pct_population_flagged": 57.59,
+            "undiagnosed_detected": 317,
+            "pct_undiagnosed_detected": 94.07,
+            "tests_per_new_case_nns": 9.62
+          }
+        }
+      },
+      "albuminuria_only": {
+        "total_with_kiq022": 467,
+        "unaware_count": 449,
+        "aware_count": 18,
+        "unaware_pct": 96.15,
+        "thresholds": {
+          "bayes_5to1": {
+            "threshold": 0.1667,
+            "total_flagged_for_lab": 2055,
+            "pct_population_flagged": 38.79,
+            "undiagnosed_detected": 317,
+            "pct_undiagnosed_detected": 70.6,
+            "tests_per_new_case_nns": 6.48
+          },
+          "bayes_10to1": {
+            "threshold": 0.0909,
+            "total_flagged_for_lab": 3051,
+            "pct_population_flagged": 57.59,
+            "undiagnosed_detected": 377,
+            "pct_undiagnosed_detected": 83.96,
+            "tests_per_new_case_nns": 8.09
+          }
+        }
+      }
+    }
+  }
+}

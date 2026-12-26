@@ -47,6 +47,7 @@ EXCLUDED_LEAKAGE_FEATURES = [
     "urine_albumin_ug_ml",
     "bun_mgdl",
     "time_to_event_months",
+    "ckd_awareness_kiq022",
 ]
 
 
@@ -110,17 +111,26 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     smq = rd("SMQ")[["SEQN", "SMQ020"]]
 
     if is_bpxo:
-        bpx = rd("BPXO")[["SEQN", "BPXOSY1", "BPXOSY2", "BPXOSY3", "BPXODI1", "BPXODI2", "BPXODI3"]]
-        sbp_cols = ["BPXOSY1", "BPXOSY2", "BPXOSY3"]
-        dbp_cols = ["BPXODI1", "BPXODI2", "BPXODI3"]
+        bpx_raw = rd("BPXO")
+        sbp_cols = [c for c in ["BPXOSY1", "BPXOSY2", "BPXOSY3"] if c in bpx_raw.columns]
+        dbp_cols = [c for c in ["BPXODI1", "BPXODI2", "BPXODI3"] if c in bpx_raw.columns]
+        bpx = bpx_raw[["SEQN"] + sbp_cols + dbp_cols]
     else:
-        bpx = rd("BPX")[["SEQN", "BPXSY1", "BPXSY2", "BPXSY3", "BPXSY4", "BPXDI1", "BPXDI2", "BPXDI3", "BPXDI4"]]
-        sbp_cols = ["BPXSY1", "BPXSY2", "BPXSY3", "BPXSY4"]
-        dbp_cols = ["BPXDI1", "BPXDI2", "BPXDI3", "BPXDI4"]
+        bpx_raw = rd("BPX")
+        sbp_cols = [c for c in ["BPXSY1", "BPXSY2", "BPXSY3", "BPXSY4"] if c in bpx_raw.columns]
+        dbp_cols = [c for c in ["BPXDI1", "BPXDI2", "BPXDI3", "BPXDI4"] if c in bpx_raw.columns]
+        bpx = bpx_raw[["SEQN"] + sbp_cols + dbp_cols]
 
     df = demo
     for part in [biopro, alb, cbc, ghb, bmx, tchol, bpx, bpq, diq, smq]:
         df = df.merge(part, on="SEQN", how="left")
+
+    kiq_path = folder / f"KIQ_U_{suffix}.xpt"
+    if kiq_path.exists():
+        kiq = pd.read_sas(kiq_path, format="xport")[["SEQN", "KIQ022"]]
+        df = df.merge(kiq, on="SEQN", how="left")
+    else:
+        df["KIQ022"] = np.nan
 
     # Adults >= 18 years with valid serum creatinine AND urine ACR
     # Exclude currently pregnant participants (RIDEXPRG == 1) per KDIGO screening convention
@@ -144,6 +154,8 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     out["hypertension_hx"] = _yes_no_to_binary(df["BPQ020"])
     out["smoking_hx"] = _yes_no_to_binary(df["SMQ020"])
     out["hemoglobin"] = pd.to_numeric(df["LBXHGB"], errors="coerce")
+    # Self-reported prior CKD diagnosis/awareness (STRICTLY excluded from model features!)
+    out["ckd_awareness_kiq022"] = _yes_no_to_binary(df["KIQ022"])
 
     # Renal / target-defining variables (strictly excluded from Tier-1!)
     out["serum_creatinine_mgdl"] = pd.to_numeric(df["LBXSCR"], errors="coerce")
@@ -236,7 +248,37 @@ def summarize(df: pd.DataFrame, target_col: str, features: list[str]) -> dict:
     }
 
 
+def _undiagnosed_summary(df: pd.DataFrame) -> dict:
+    sub_all = df.loc[(df["ckd_kdigo"] == 1) & (df["ckd_awareness_kiq022"].notna())]
+    sub_s35 = df.loc[(df["ckd_stage35"] == 1) & (df["ckd_awareness_kiq022"].notna())]
+    sub_alb = df.loc[(df["albuminuria"] == 1) & (df["ckd_stage35"] == 0) & (df["ckd_awareness_kiq022"].notna())]
+
+    def stats(s: pd.DataFrame) -> dict:
+        n = int(len(s))
+        unaware = int((s["ckd_awareness_kiq022"] == 0).sum())
+        return {
+            "n_with_kiq022": n,
+            "unaware_count": unaware,
+            "aware_count": n - unaware,
+            "unaware_pct": round(100.0 * unaware / n, 2) if n > 0 else float("nan"),
+        }
+
+    return {
+        "all_ckd_kdigo": stats(sub_all),
+        "stage35_egfr_lt_60": stats(sub_s35),
+        "albuminuria_only": stats(sub_alb),
+    }
+
+
 def main() -> None:
+    print("Harmonizing NHANES 2013-2014...")
+    nh_h = load_nhanes_cycle(RAW_DIR / "nhanes_2013_2014", "H", is_bpxo=False)
+    print(f"  NHANES_H: n={len(nh_h)}, ckd_kdigo={nh_h['ckd_kdigo'].sum()} ({100*nh_h['ckd_kdigo'].mean():.2f}%), ckd_stage35={nh_h['ckd_stage35'].sum()} ({100*nh_h['ckd_stage35'].mean():.2f}%)")
+
+    print("Harmonizing NHANES 2015-2016...")
+    nh_i = load_nhanes_cycle(RAW_DIR / "nhanes_2015_2016", "I", is_bpxo=False)
+    print(f"  NHANES_I: n={len(nh_i)}, ckd_kdigo={nh_i['ckd_kdigo'].sum()} ({100*nh_i['ckd_kdigo'].mean():.2f}%), ckd_stage35={nh_i['ckd_stage35'].sum()} ({100*nh_i['ckd_stage35'].mean():.2f}%)")
+
     print("Harmonizing NHANES 2017-2018...")
     nh_j = load_nhanes_cycle(RAW_DIR / "nhanes_2017_2018", "J", is_bpxo=False)
     print(f"  NHANES_J: n={len(nh_j)}, ckd_kdigo={nh_j['ckd_kdigo'].sum()} ({100*nh_j['ckd_kdigo'].mean():.2f}%), ckd_stage35={nh_j['ckd_stage35'].sum()} ({100*nh_j['ckd_stage35'].mean():.2f}%)")
@@ -245,10 +287,20 @@ def main() -> None:
     nh_l = load_nhanes_cycle(RAW_DIR / "nhanes_2021_2023", "L", is_bpxo=True)
     print(f"  NHANES_L: n={len(nh_l)}, ckd_kdigo={nh_l['ckd_kdigo'].sum()} ({100*nh_l['ckd_kdigo'].mean():.2f}%), ckd_stage35={nh_l['ckd_stage35'].sum()} ({100*nh_l['ckd_stage35'].mean():.2f}%)")
 
-    # Verify zero SEQN overlap between cycles
-    overlap = set(nh_j["patient_id"]).intersection(set(nh_l["patient_id"]))
-    assert len(overlap) == 0, f"Unexpected SEQN overlap: {len(overlap)}"
-    print("  SEQN overlap between NHANES_J and NHANES_L: 0 (confirmed)")
+    # Verify zero pairwise SEQN overlap across ALL 4 NHANES cycles
+    cycles = {"H": nh_h, "I": nh_i, "J": nh_j, "L": nh_l}
+    pairwise_overlap: dict[str, int] = {}
+    keys = list(cycles.keys())
+    for a_i in range(len(keys)):
+        for b_i in range(a_i + 1, len(keys)):
+            ka, kb = keys[a_i], keys[b_i]
+            ov = len(set(cycles[ka]["patient_id"]).intersection(set(cycles[kb]["patient_id"])))
+            pairwise_overlap[f"{ka}_vs_{kb}"] = ov
+            assert ov == 0, f"Unexpected SEQN overlap {ka} vs {kb}: {ov}"
+    print(f"  SEQN pairwise overlap across H,I,J,L: {pairwise_overlap} (all 0 confirmed)")
+
+    nh_dev = pd.concat([nh_h, nh_i, nh_j], ignore_index=True)
+    print(f"  NHANES_DEV_2013_2018: n={len(nh_dev)}, ckd_kdigo={nh_dev['ckd_kdigo'].sum()} ({100*nh_dev['ckd_kdigo'].mean():.2f}%), ckd_stage35={nh_dev['ckd_stage35'].sum()} ({100*nh_dev['ckd_stage35'].mean():.2f}%)")
 
     print("Harmonizing UAE Tawam Hospital...")
     tawam = load_tawam()
@@ -258,10 +310,16 @@ def main() -> None:
     uci, uci_audit = load_uci857_audit()
     print(f"  UCI-857: valid_rows={uci_audit['valid_rows']}, discretized_cols={uci_audit['discretized_range_cols_count']}/{uci_audit['total_cols']}, class_counts={uci_audit['class_counts']}")
 
+    nh_h.to_csv(PROC_DIR / "nhanes_2013_2014.csv", index=False)
+    nh_i.to_csv(PROC_DIR / "nhanes_2015_2016.csv", index=False)
     nh_j.to_csv(PROC_DIR / "nhanes_2017_2018.csv", index=False)
     nh_l.to_csv(PROC_DIR / "nhanes_2021_2023.csv", index=False)
+    nh_dev.to_csv(PROC_DIR / "nhanes_dev_2013_2018.csv", index=False)
     tawam.to_csv(PROC_DIR / "tawam_uae.csv", index=False)
     uci.to_csv(PROC_DIR / "uci857_enam_audit.csv", index=False)
+
+    undiag_l = _undiagnosed_summary(nh_l)
+    print(f"  NHANES_L undiagnosed CKD (KIQ022): {undiag_l['all_ckd_kdigo']['unaware_pct']}% unaware ({undiag_l['all_ckd_kdigo']['unaware_count']}/{undiag_l['all_ckd_kdigo']['n_with_kiq022']})")
 
     summary = {
         "feature_tiers": {
@@ -269,13 +327,19 @@ def main() -> None:
             "TIER1_NHANES_EXTRA": TIER1_NHANES_EXTRA,
             "EXCLUDED_LEAKAGE_FEATURES": EXCLUDED_LEAKAGE_FEATURES,
         },
+        "nhanes_2013_2014_kdigo": summarize(nh_h, "ckd_kdigo", TIER1_COMMON_FEATURES + TIER1_NHANES_EXTRA),
+        "nhanes_2015_2016_kdigo": summarize(nh_i, "ckd_kdigo", TIER1_COMMON_FEATURES + TIER1_NHANES_EXTRA),
         "nhanes_2017_2018_kdigo": summarize(nh_j, "ckd_kdigo", TIER1_COMMON_FEATURES + TIER1_NHANES_EXTRA),
         "nhanes_2017_2018_stage35": summarize(nh_j, "ckd_stage35", TIER1_COMMON_FEATURES + TIER1_NHANES_EXTRA),
+        "nhanes_dev_2013_2018_kdigo": summarize(nh_dev, "ckd_kdigo", TIER1_COMMON_FEATURES + TIER1_NHANES_EXTRA),
+        "nhanes_dev_2013_2018_stage35": summarize(nh_dev, "ckd_stage35", TIER1_COMMON_FEATURES + TIER1_NHANES_EXTRA),
         "nhanes_2021_2023_kdigo": summarize(nh_l, "ckd_kdigo", TIER1_COMMON_FEATURES + TIER1_NHANES_EXTRA),
         "nhanes_2021_2023_stage35": summarize(nh_l, "ckd_stage35", TIER1_COMMON_FEATURES + TIER1_NHANES_EXTRA),
         "tawam_uae_event_ckd35": summarize(tawam, "event_ckd35", TIER1_COMMON_FEATURES),
         "uci857_audit": uci_audit,
-        "seqn_overlap_j_l": len(overlap),
+        "seqn_overlap_j_l": pairwise_overlap["J_vs_L"],
+        "seqn_overlap_all_cycles": pairwise_overlap,
+        "undiagnosed_ckd_rate_nhanes_l": undiag_l,
     }
     (RESULTS_DIR / "cohort_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"Saved cohort_summary.json -> {RESULTS_DIR / 'cohort_summary.json'}")
