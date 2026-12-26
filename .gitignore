@@ -1,0 +1,10 @@
+﻿.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/raw/**/*.xpt
+data/raw/**/*.zip
+data/raw/**/*.xlsx
+data/raw/**/*.csv
+data/processed/*.parquet
+data/processed/*.csv
