@@ -1,0 +1,163 @@
+{
+  "feature_tiers": {
+    "TIER1_COMMON_FEATURES": [
+      "age",
+      "sex_female",
+      "bmi",
+      "sbp",
+      "dbp",
+      "hba1c",
+      "total_chol_mmol",
+      "diabetes_hx",
+      "hypertension_hx",
+      "smoking_hx"
+    ],
+    "TIER1_NHANES_EXTRA": [
+      "hemoglobin"
+    ],
+    "EXCLUDED_LEAKAGE_FEATURES": [
+      "serum_creatinine_mgdl",
+      "egfr_ckdepi2021",
+      "uacr_mg_g",
+      "urine_albumin_ug_ml",
+      "bun_mgdl",
+      "time_to_event_months"
+    ]
+  },
+  "nhanes_2017_2018_kdigo": {
+    "n_rows": 5016,
+    "target": "ckd_kdigo",
+    "pos_count": 938,
+    "neg_count": 4078,
+    "prevalence_pct": 18.7,
+    "majority_baseline_acc_pct": 81.3,
+    "missing_pct": {
+      "age": 0.0,
+      "sex_female": 0.0,
+      "bmi": 1.2,
+      "sbp": 4.37,
+      "dbp": 4.37,
+      "hba1c": 0.08,
+      "total_chol_mmol": 0.08,
+      "diabetes_hx": 0.06,
+      "hypertension_hx": 0.2,
+      "smoking_hx": 0.0,
+      "hemoglobin": 0.06
+    }
+  },
+  "nhanes_2017_2018_stage35": {
+    "n_rows": 5016,
+    "target": "ckd_stage35",
+    "pos_count": 411,
+    "neg_count": 4605,
+    "prevalence_pct": 8.19,
+    "majority_baseline_acc_pct": 91.81,
+    "missing_pct": {
+      "age": 0.0,
+      "sex_female": 0.0,
+      "bmi": 1.2,
+      "sbp": 4.37,
+      "dbp": 4.37,
+      "hba1c": 0.08,
+      "total_chol_mmol": 0.08,
+      "diabetes_hx": 0.06,
+      "hypertension_hx": 0.2,
+      "smoking_hx": 0.0,
+      "hemoglobin": 0.06
+    }
+  },
+  "nhanes_2021_2023_kdigo": {
+    "n_rows": 5516,
+    "target": "ckd_kdigo",
+    "pos_count": 947,
+    "neg_count": 4569,
+    "prevalence_pct": 17.17,
+    "majority_baseline_acc_pct": 82.83,
+    "missing_pct": {
+      "age": 0.0,
+      "sex_female": 0.0,
+      "bmi": 1.02,
+      "sbp": 2.56,
+      "dbp": 2.56,
+      "hba1c": 0.02,
+      "total_chol_mmol": 0.0,
+      "diabetes_hx": 0.02,
+      "hypertension_hx": 0.05,
+      "smoking_hx": 0.16,
+      "hemoglobin": 0.42
+    }
+  },
+  "nhanes_2021_2023_stage35": {
+    "n_rows": 5516,
+    "target": "ckd_stage35",
+    "pos_count": 454,
+    "neg_count": 5062,
+    "prevalence_pct": 8.23,
+    "majority_baseline_acc_pct": 91.77,
+    "missing_pct": {
+      "age": 0.0,
+      "sex_female": 0.0,
+      "bmi": 1.02,
+      "sbp": 2.56,
+      "dbp": 2.56,
+      "hba1c": 0.02,
+      "total_chol_mmol": 0.0,
+      "diabetes_hx": 0.02,
+      "hypertension_hx": 0.05,
+      "smoking_hx": 0.16,
+      "hemoglobin": 0.42
+    }
+  },
+  "tawam_uae_event_ckd35": {
+    "n_rows": 491,
+    "target": "event_ckd35",
+    "pos_count": 56,
+    "neg_count": 435,
+    "prevalence_pct": 11.41,
+    "majority_baseline_acc_pct": 88.59,
+    "missing_pct": {
+      "age": 0.0,
+      "sex_female": 0.0,
+      "bmi": 0.0,
+      "sbp": 0.0,
+      "dbp": 0.0,
+      "hba1c": 3.05,
+      "total_chol_mmol": 0.0,
+      "diabetes_hx": 0.0,
+      "hypertension_hx": 0.0,
+      "smoking_hx": 0.0
+    }
+  },
+  "uci857_audit": {
+    "raw_rows": 202,
+    "metadata_rows_dropped": 2,
+    "valid_rows": 200,
+    "total_cols": 29,
+    "discretized_range_cols_count": 14,
+    "discretized_range_cols": [
+      "sg",
+      "al",
+      "su",
+      "bgr",
+      "bu",
+      "sod",
+      "sc",
+      "pot",
+      "hemo",
+      "pcv",
+      "rbcc",
+      "wbcc",
+      "grf",
+      "age"
+    ],
+    "class_counts": {
+      "ckd": 128,
+      "notckd": 72
+    },
+    "affected_counts": {
+      "1": 128,
+      "0": 72
+    }
+  },
+  "seqn_overlap_j_l": 0
+}
