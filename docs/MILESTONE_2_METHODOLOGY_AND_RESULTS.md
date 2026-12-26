@@ -15,7 +15,7 @@
 
 ## ২. Experiment 1 — Temporal External Validation (`NHANES 2017–18` → `2021–23`, n=5,516)
 
-![Calibration Reliability](../../figures/fig1_calibration_reliability.png)
+![Calibration Reliability](../figures/fig1_calibration_reliability.png)
 
 *(মূল ফলাফল: `results/exp1_temporal_summary.csv` ও `results/exp1_temporal_benchmark.json`)*
 
@@ -52,13 +52,13 @@
 
 > **বড় শিক্ষা:** `SMOTE` ও `RO+TL` দিয়ে মডেল ট্রেন করে যেকোনো ক্লিনিক্যাল cost-sensitive থ্রেশহোল্ডে (`0.1667`) চালালে **specificty ধসে পড়ে (13%–28%!)**, যা হুবহু Mumu et al. (2026)-এর 5.74% specificity ব্যর্থতাকে পুনরাবৃত্তি করে! আমাদের calibrated `raw_platt` / `raw_isotonic` মডেল **72.2% sensitivity ও 76.5% specificity** একসাথে ধরে রাখে।
 
-![Decision Curve Analysis](../../figures/fig2_decision_curve_analysis.png)
+![Decision Curve Analysis](../figures/fig2_decision_curve_analysis.png)
 
 ---
 
 ## ৩. Experiment 2 — Real Cross-Cohort Domain Adaptation (`US NHANES 2017–18` → `UAE Tawam`, Stage 3–5 CKD, 20 Splits)
 
-![Cross-Cohort Adaptation](../../figures/fig3_cross_cohort_adaptation.png)
+![Cross-Cohort Adaptation](../figures/fig3_cross_cohort_adaptation.png)
 
 *(20 repeated stratified 20% adapt / 80% blind holdout splits, evaluated at Bayes 5:1 thr=0.1667)*
 
@@ -86,7 +86,7 @@
 
 ## ৪. Experiment 3 — XAI Rank Stability & Subgroup Fairness Audit
 
-![XAI Stability](../../figures/fig4_xai_stability_and_shap.png)
+![XAI Stability](../figures/fig4_xai_stability_and_shap.png)
 
 ### (ক) XAI Rank Stability (30 Bootstrap Resamples, 435 Pairs, LightGBM)
 - **`raw`:** SHAP Spearman ρ = **`0.9025 ± 0.0654`**, Top-5 Jaccard = **`0.8102`**, PIA ρ = **`0.8390`**, SHAP-vs-PIA ρ = **`0.8198`**
@@ -97,7 +97,7 @@
 
 ### (খ) Subgroup Fairness & Calibration Audit (`xgb__raw_platt`, NHANES 2021–23, thr=0.1667)
 
-![Subgroup Fairness Audit](../../figures/fig5_subgroup_fairness_audit.png)
+![Subgroup Fairness Audit](../figures/fig5_subgroup_fairness_audit.png)
 
 আমাদের অডিট **গুরুত্বপূর্ণ বাস্তব বৈষম্য** চিহ্নিত করেছে (যা ক্লিনিক্যাল ডিপ্লয়মেন্টের আগে অবশ্যই সমাধান করতে হবে):
 - **Sex:** Male (`AUC=0.824, Sen=0.785`) বনাম **Female (`AUC=0.774, Sen=0.664`, −12.1 pp!)**
