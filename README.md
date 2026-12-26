@@ -29,8 +29,10 @@ ckd_research/
 │   ├── cohort_summary.json     # Prevalence, missingness, feature tier definitions
 │   ├── gap_audit_results.json  # Complete numeric audit results (uncapped, deterministic)
 │   └── gap_audit_summary.csv   # Tabular summary of Audits 2 & 3
+├── figures/                    # 5 publication-quality (300 DPI) PNG figures
 └── docs/
-    └── MILESTONE_1_GAP_VERIFICATION.md  # Full Bangla + English gap verification report
+    ├── MILESTONE_1_GAP_VERIFICATION.md        # Gap audit report (Bangla + English)
+    └── MILESTONE_2_METHODOLOGY_AND_RESULTS.md # Full Milestone 2 methodology & results
 ```
 
 ## Quick Verification (For Any User or Independent Auditor Agent)
@@ -40,16 +42,33 @@ ckd_research/
 python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 2. Download public cohorts (raw files are gitignored; manifest is tracked)
+# 2. Download & harmonize public cohorts (raw files are gitignored; manifest is tracked)
 .\.venv\Scripts\python.exe src\download_data.py
-
-# 3. Harmonize & verify gaps
 .\.venv\Scripts\python.exe src\harmonize.py
-.\.venv\Scripts\python.exe src\audit_gaps.py
 
-# 4. Run automated integrity test suite
-.\.venv\Scripts\python.exe -m pytest tests\test_data_integrity.py -v
+# 3. Run Milestone 1 gap audit & Milestone 2 experiments + figures
+.\.venv\Scripts\python.exe src\audit_gaps.py
+.\.venv\Scripts\python.exe src\exp1_calibration_benchmark.py
+.\.venv\Scripts\python.exe src\exp2_domain_adaptation.py
+.\.venv\Scripts\python.exe src\exp3_xai_and_fairness.py
+.\.venv\Scripts\python.exe src\make_figures.py
+
+# 4. Run full automated integrity & results test suite (10 tests)
+.\.venv\Scripts\python.exe -m pytest tests/ -v
 ```
+
+## Headline Milestone 2 Results (See `docs/MILESTONE_2_METHODOLOGY_AND_RESULTS.md`)
+
+- **Experiment 1 (NHANES 2017–18 → 2021–23, n=5,516, 10 non-renal features):**
+  - `lgbm__raw_isotonic`: **ROC-AUC `0.8003`**, **PR-AUC `0.4967`**, **Brier `0.1130`**, **ECE `0.0166`**.
+  - `xgb__raw_platt` (OOF-selected): **ROC-AUC `0.7997`** vs `xgb__smote` (`0.7895`, `p_holm = 0.00000`) and `xgb__ro_tl` (`0.7956`, `p_holm = 0.02400`).
+  - At the clinical **Bayes 5:1 threshold (`p = 0.1667`)**: `xgb__raw_platt` achieves **BAcc `0.7437`** (`Sen 0.722 / Spe 0.765`), whereas uncalibrated `xgb__ro_tl` collapses to **BAcc `0.5636`** (`Sen 0.967 / Spe 0.160`).
+- **Experiment 2 (US NHANES → UAE Tawam Stage 3–5, 20 repeated 20/80 splits):**
+  - `regularized_stacking_transfer` (`lgbm`): **ROC-AUC `0.8222 ± 0.015`**, **PR-AUC `0.3628 ± 0.031`**, **Brier `0.0871`**, **ECE `0.0342`** — significantly outperforming both `zero_shot_source` (`0.7585`, `p_holm = 0.00000`) and Mumu-style `RO+TL` retraining (`0.7947`, `ECE 0.0884`, `p_holm ≤ 0.00352`).
+- **Experiment 3 (XAI Stability & Fairness Audit):**
+  - `raw` LightGBM achieves **SHAP Spearman ρ `0.9025`** & **Top-5 Jaccard `0.8102`** vs `smote` (`0.8432`, Top-5 Jaccard **`0.6877`**).
+  - Cross-cohort SHAP stability: `NHANES_J vs NHANES_L` = **`1.0000`**, `NHANES_J vs UAE Tawam` = **`0.9758`**.
+  - Fairness audit flags `Non-Hispanic Black` under-prediction (`CITL = -0.0500`, `ECE = 0.0643`) and `18–44` low sensitivity (`0.226`) under a single global threshold.
 
 ## Key Milestone 1 Results (See `docs/MILESTONE_1_GAP_VERIFICATION.md`)
 
