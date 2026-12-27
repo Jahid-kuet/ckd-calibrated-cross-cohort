@@ -102,15 +102,18 @@ def make_fig24() -> None:
     ax.set_ylim(0, max(w_all) * 1.24)
     ax.set_ylabel("Weighted Deaths / 1,000 Person-Years")
     ax.grid(axis="y", alpha=0.22)
-    lr_c = e19["conformal_safety_logrank_all_cause"]
+    hr_ref = e19["conformal_safety_cox_refer_vs_skip"]
+    hr_pri = e19["conformal_safety_cox_priority_vs_skip"]
     ax.text(
-        0.04, 0.84,
-        f"Log-rank χ² = {lr_c['chi2']:.1f}\np = {lr_c['p_value']:.2e}",
+        0.04, 0.80,
+        f"Survey-Wtd Cox vs Skip_{{0}} (Age+Sex+Cycle):\n"
+        f"Refer: aHR={hr_ref['ahr']:.2f} [{hr_ref['ci_lo']:.2f}, {hr_ref['ci_hi']:.2f}]\n"
+        f"Priority: aHR={hr_pri['ahr']:.2f} [{hr_pri['ci_lo']:.2f}, {hr_pri['ci_hi']:.2f}]",
         transform=ax.transAxes,
-        fontsize=8.0,
+        fontsize=7.1,
         bbox=dict(boxstyle="round,pad=0.3", fc="#f4f8fc", ec=PAL["blue"], lw=0.9),
     )
-    ax.legend(loc="upper left", bbox_to_anchor=(0.02, 0.78), fontsize=7.8, frameon=True)
+    ax.legend(loc="upper left", bbox_to_anchor=(0.02, 0.74), fontsize=7.8, frameon=True)
     ax.set_title("B. Conformal Triage Mortality Safety (SD-GC-MCP OOF)")
 
     # Panel C: Rolling Cycle-by-Cycle Audit — 10-Split Mean ± SD Blind ROC-AUC & ECE
@@ -244,8 +247,8 @@ def make_fig25() -> None:
                 y_top = float(r["ece_10q_p95"])
                 ax.text(
                     xp_m[j], max(0.004, float(r["ece_10q_p05"]) - 0.009),
-                    f"CV+\n{r['ckd_cov_mean']:.2f}",
-                    ha="center", va="top", fontsize=6.1, color=PAL["teal"], fontweight="bold",
+                    f"CV+\nCov1={r['ckd_cov_mean']:.2f}",
+                    ha="center", va="top", fontsize=6.0, color=PAL["teal"], fontweight="bold",
                 )
         elif m_key == "Target_Only_CV_Plus":
             for j, (_, r) in enumerate(s.iterrows()):
@@ -259,7 +262,7 @@ def make_fig25() -> None:
     ax.set_xticks(x_pos)
     ax.set_xticklabels(x_lbls, fontsize=8.4)
     ax.set_xlim(-0.45, 4.45)
-    ax.set_ylim(-0.015, 0.24)
+    ax.set_ylim(-0.015, 0.175)
     ax.set_xlabel("Local Labelled Iraqi T2DM Patients (n_local)")
     ax.set_ylabel("Holdout ECE (10 quantile bins, ↓, 5th–95th pct)")
     ax.grid(axis="y", alpha=0.22)

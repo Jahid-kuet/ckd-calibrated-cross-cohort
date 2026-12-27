@@ -109,13 +109,13 @@ def make_fig26() -> None:
     ax.legend(loc="upper right", fontsize=7.1, frameon=True)
     ax.set_title("B. NHANES 2013–2018 5-Yr All-Cause Mortality DCA (OOF)")
 
-    # Panel C: Basrah, Iraq T2DM-CKD DCA (Zero-Shot vs Local Platt CV-OOF)
+    # Panel C: Basrah, Iraq T2DM-CKD DCA (Fair Locally Recalibrated Comparators)
     ax = axes[1, 0]
     for mk, col, ls, lw, lbl in [
         ("Treat_All", "#888888", "--", 1.6, "Treat All (prev=49.0%)"),
-        ("Age_Only_USCal", PAL["purple"], ":", 1.8, "Age-Only (US-calibrated)"),
-        ("Mod_Partial_SCORED_USCal", PAL["slate"], "-.", 1.8, "Partial SCORED (US-cal.)"),
-        ("NHANES_Shared8_ZeroShot", PAL["red"], "-", 2.1, "NHANES Shared-8 Zero-Shot"),
+        ("Age_Only_Iraq_CV_OOF", PAL["purple"], ":", 1.9, "Age-Only (Local 5-fold CV)"),
+        ("Mod_Partial_SCORED_Iraq_CV_OOF", PAL["slate"], "-.", 1.9, "Partial SCORED (Local 5-fold CV)"),
+        ("NHANES_Shared8_ZeroShot", PAL["red"], "-", 2.0, "NHANES Shared-8 Zero-Shot"),
         ("NHANES_Shared8_Platt_CV_OOF", PAL["teal"], "-", 2.5, "Shared-8 + Local Platt (CV OOF)"),
     ]:
         s = df_iq[df_iq["model"] == mk].sort_values("threshold")
@@ -131,20 +131,20 @@ def make_fig26() -> None:
     ax.set_ylabel("Net Benefit (Basrah Iraq, n=1,779)")
     ax.grid(alpha=0.22)
     ax.legend(loc="upper right", fontsize=7.2, frameon=True)
-    ax.set_title("C. Basrah, Iraq T2DM-CKD: Zero-Shot vs Local Platt DCA")
+    ax.set_title("C. Basrah, Iraq T2DM-CKD: Local Recalibrated DCA")
 
     # Panel D: Forest Plot — Unweighted vs Survey-Weighted Cox vs Fine-Gray sHR (Tier 1B FP vs TN)
     ax = axes[1, 1]
     t1b = df_cr[df_cr["model"] == "Tier_1B_Common10_LGBM"].copy()
     keep_rows = [
-        ("All_Cause", "Cox_Unweighted_Sens", "Age+Sex+Cycle", "All-Cause: Unwtd Cox (a+s+c)", PAL["slate"]),
-        ("All_Cause", "Cox_SurveyWeighted", "Age+Sex+Cycle", "All-Cause: Wtd Cox (a+s+c)", PAL["blue"]),
-        ("All_Cause", "Cox_Unweighted_Sens", "Full_Cardiometabolic", "All-Cause: Unwtd Cox (FULL)", PAL["slate"]),
-        ("All_Cause", "Cox_SurveyWeighted", "Full_Cardiometabolic", "All-Cause: Wtd Cox (FULL)", PAL["blue"]),
-        ("Heart_001", "CauseSpecific_Cox_Wtd", "Age+Sex+Cycle", "Heart 001: CS-Cox Wtd (a+s+c)", PAL["orange"]),
-        ("Heart_001", "FineGray_sHR_Wtd", "Age+Sex+Cycle", "Heart 001: Fine–Gray sHR (a+s+c)", PAL["red"]),
-        ("CVD_001_005", "CauseSpecific_Cox_Wtd", "Age+Sex+Cycle", "CVD 01+05: CS-Cox Wtd (a+s+c)", PAL["teal"]),
-        ("CVD_001_005", "FineGray_sHR_Wtd", "Age+Sex+Cycle", "CVD 01+05: Fine–Gray sHR (a+s+c)", PAL["purple"]),
+        ("All_Cause", "Cox_Unweighted_Sens", "Age+Sex+Cycle", "All-Cause: Unwtd Cox (Age+Sex+Cycle)", PAL["slate"]),
+        ("All_Cause", "Cox_SurveyWeighted", "Age+Sex+Cycle", "All-Cause: Wtd Cox (Age+Sex+Cycle)", PAL["blue"]),
+        ("All_Cause", "Cox_Unweighted_Sens", "Full_Cardiometabolic", "All-Cause: Unwtd Cox (Full Cardiomet.)", PAL["slate"]),
+        ("All_Cause", "Cox_SurveyWeighted", "Full_Cardiometabolic", "All-Cause: Wtd Cox (Full Cardiomet.)", PAL["blue"]),
+        ("Heart_001", "CauseSpecific_Cox_Wtd", "Age+Sex+Cycle", "Heart 001: CS-Cox Wtd (Age+Sex+Cycle)", PAL["orange"]),
+        ("Heart_001", "FineGray_sHR_Wtd", "Age+Sex+Cycle", "Heart 001: Fine–Gray sHR (Age+Sex+Cycle)", PAL["red"]),
+        ("CVD_001_005", "CauseSpecific_Cox_Wtd", "Age+Sex+Cycle", "CVD 01+05: CS-Cox Wtd (Age+Sex+Cycle)", PAL["teal"]),
+        ("CVD_001_005", "FineGray_sHR_Wtd", "Age+Sex+Cycle", "CVD 01+05: Fine–Gray sHR (Age+Sex+Cycle)", PAL["purple"]),
     ]
     ys = np.arange(len(keep_rows))[::-1]
     labels_d = []
@@ -179,7 +179,7 @@ def make_fig26() -> None:
     fig.text(
         0.5, 0.005,
         "Panels A–B: Shaded bands show Rao–Wu PSU-cluster 95% CIs (full-design domain estimation across 45 composite cohort×stratum cells in B). "
-        "Panel C: Out-of-sample 5-fold CV local Platt recalibration matches/exceeds Zero-Shot across low & high thresholds. Panel D: Log scale, B=300.",
+        "Panel C: Unstratified bootstrap 95% CI vs fair locally recalibrated 5-fold CV Age & SCORED baselines. Panel D: Log scale, B=300 (inc. C-index B=2,000).",
         ha="center", va="bottom", fontsize=7.4, color="#444444",
     )
     fig.tight_layout(rect=[0, 0.03, 1, 0.96], pad=1.8)

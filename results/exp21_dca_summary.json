@@ -16,7 +16,10 @@
         "delta_vs_scored": 0.0,
         "delta_vs_scored_ci_lo": 0.0,
         "delta_vs_scored_ci_hi": 0.0,
-        "tests_avoided_per_100": 0.0
+        "tests_avoided_per_100": 0.0,
+        "tests_avoided_per_100_vs_all": 0.0,
+        "tests_avoided_per_100_vs_age": 0.0,
+        "tests_avoided_per_100_vs_scored": 0.0
       },
       "Age_Only_Cal": {
         "threshold": 0.1667,
@@ -31,7 +34,10 @@
         "delta_vs_scored": -0.00822,
         "delta_vs_scored_ci_lo": -0.01185,
         "delta_vs_scored_ci_hi": -0.00449,
-        "tests_avoided_per_100": 36.05
+        "tests_avoided_per_100": 36.05,
+        "tests_avoided_per_100_vs_all": 36.05,
+        "tests_avoided_per_100_vs_age": 0.0,
+        "tests_avoided_per_100_vs_scored": -4.11
       },
       "Mod_Partial_SCORED_Cal": {
         "threshold": 0.1667,
@@ -46,7 +52,10 @@
         "delta_vs_scored": 0.0,
         "delta_vs_scored_ci_lo": 0.0,
         "delta_vs_scored_ci_hi": 0.0,
-        "tests_avoided_per_100": 40.16
+        "tests_avoided_per_100": 40.16,
+        "tests_avoided_per_100_vs_all": 40.16,
+        "tests_avoided_per_100_vs_age": 4.11,
+        "tests_avoided_per_100_vs_scored": 0.0
       },
       "Tier_0_ZeroLab_LGBM": {
         "threshold": 0.1667,
@@ -61,7 +70,10 @@
         "delta_vs_scored": 0.01259,
         "delta_vs_scored_ci_lo": 0.00728,
         "delta_vs_scored_ci_hi": 0.01696,
-        "tests_avoided_per_100": 46.45
+        "tests_avoided_per_100": 46.45,
+        "tests_avoided_per_100_vs_all": 46.45,
+        "tests_avoided_per_100_vs_age": 10.4,
+        "tests_avoided_per_100_vs_scored": 6.29
       },
       "Tier_1B_Common10_LGBM": {
         "threshold": 0.1667,
@@ -76,7 +88,10 @@
         "delta_vs_scored": 0.01418,
         "delta_vs_scored_ci_lo": 0.00762,
         "delta_vs_scored_ci_hi": 0.019,
-        "tests_avoided_per_100": 47.25
+        "tests_avoided_per_100": 47.25,
+        "tests_avoided_per_100_vs_all": 47.25,
+        "tests_avoided_per_100_vs_age": 11.2,
+        "tests_avoided_per_100_vs_scored": 7.09
       }
     },
     "n_test": 5516,
@@ -151,7 +166,8 @@
       }
     },
     "n_eligible": 15697,
-    "n_boot_psu": 300
+    "n_boot_psu": 300,
+    "clinical_action_note": "Exploratory hard-outcome utility check at pt = 0.05 without a single standardized clinical action for a CKD-trained score; Tier_1B alone and Tier_0 alone include zero vs Age_Only, while only Cox(Age + Tier_1B) excludes zero."
   },
   "iraq_basrah": {
     "pt_0_50": {
@@ -160,9 +176,15 @@
         "model": "Age_Only_USCal",
         "net_benefit": 0.00112,
         "ci_lo": 0.0,
-        "ci_hi": 0.00337,
+        "ci_hi": 0.00281,
         "delta_vs_all": 0.02192,
         "delta_vs_zeroshot": -0.10568,
+        "delta_vs_age_local": -0.07813,
+        "delta_vs_age_local_ci_lo": -0.11075,
+        "delta_vs_age_local_ci_hi": -0.04553,
+        "delta_vs_scored_local": -0.0579,
+        "delta_vs_scored_local_ci_lo": -0.09332,
+        "delta_vs_scored_local_ci_hi": -0.02191,
         "n200_holdout_mean": null,
         "n200_holdout_p05": null,
         "n200_holdout_p95": null
@@ -175,6 +197,48 @@
         "ci_hi": 0.0,
         "delta_vs_all": 0.0208,
         "delta_vs_zeroshot": -0.1068,
+        "delta_vs_age_local": -0.07926,
+        "delta_vs_age_local_ci_lo": -0.11131,
+        "delta_vs_age_local_ci_hi": -0.04664,
+        "delta_vs_scored_local": -0.05902,
+        "delta_vs_scored_local_ci_lo": -0.095,
+        "delta_vs_scored_local_ci_hi": -0.02305,
+        "n200_holdout_mean": null,
+        "n200_holdout_p05": null,
+        "n200_holdout_p95": null
+      },
+      "Age_Only_Iraq_CV_OOF": {
+        "threshold": 0.5,
+        "model": "Age_Only_Iraq_CV_OOF",
+        "net_benefit": 0.07926,
+        "ci_lo": 0.04664,
+        "ci_hi": 0.11131,
+        "delta_vs_all": 0.10006,
+        "delta_vs_zeroshot": -0.02754,
+        "delta_vs_age_local": 0.0,
+        "delta_vs_age_local_ci_lo": 0.0,
+        "delta_vs_age_local_ci_hi": 0.0,
+        "delta_vs_scored_local": 0.02024,
+        "delta_vs_scored_local_ci_lo": 0.00169,
+        "delta_vs_scored_local_ci_hi": 0.03936,
+        "n200_holdout_mean": null,
+        "n200_holdout_p05": null,
+        "n200_holdout_p95": null
+      },
+      "Mod_Partial_SCORED_Iraq_CV_OOF": {
+        "threshold": 0.5,
+        "model": "Mod_Partial_SCORED_Iraq_CV_OOF",
+        "net_benefit": 0.05902,
+        "ci_lo": 0.02305,
+        "ci_hi": 0.095,
+        "delta_vs_all": 0.07982,
+        "delta_vs_zeroshot": -0.04778,
+        "delta_vs_age_local": -0.02024,
+        "delta_vs_age_local_ci_lo": -0.03936,
+        "delta_vs_age_local_ci_hi": -0.00169,
+        "delta_vs_scored_local": 0.0,
+        "delta_vs_scored_local_ci_lo": 0.0,
+        "delta_vs_scored_local_ci_hi": 0.0,
         "n200_holdout_mean": null,
         "n200_holdout_p05": null,
         "n200_holdout_p95": null
@@ -183,10 +247,16 @@
         "threshold": 0.5,
         "model": "NHANES_Shared8_ZeroShot",
         "net_benefit": 0.1068,
-        "ci_lo": 0.08488,
-        "ci_hi": 0.1321,
+        "ci_lo": 0.07476,
+        "ci_hi": 0.13886,
         "delta_vs_all": 0.1276,
         "delta_vs_zeroshot": 0.0,
+        "delta_vs_age_local": 0.02754,
+        "delta_vs_age_local_ci_lo": -0.00337,
+        "delta_vs_age_local_ci_hi": 0.05734,
+        "delta_vs_scored_local": 0.04778,
+        "delta_vs_scored_local_ci_lo": 0.01516,
+        "delta_vs_scored_local_ci_hi": 0.07757,
         "n200_holdout_mean": null,
         "n200_holdout_p05": null,
         "n200_holdout_p95": null
@@ -195,21 +265,28 @@
         "threshold": 0.5,
         "model": "NHANES_Shared8_Platt_CV_OOF",
         "net_benefit": 0.10849,
-        "ci_lo": 0.086,
-        "ci_hi": 0.1321,
+        "ci_lo": 0.07754,
+        "ci_hi": 0.13886,
         "delta_vs_all": 0.12929,
         "delta_vs_zeroshot": 0.00169,
+        "delta_vs_age_local": 0.02923,
+        "delta_vs_age_local_ci_lo": -0.00056,
+        "delta_vs_age_local_ci_hi": 0.05902,
+        "delta_vs_scored_local": 0.04947,
+        "delta_vs_scored_local_ci_lo": 0.01574,
+        "delta_vs_scored_local_ci_hi": 0.07982,
         "n200_holdout_mean": 0.10491,
         "n200_holdout_p05": 0.09797,
         "n200_holdout_p95": 0.11086
       },
       "Treat_All": {
         "net_benefit": -0.0208,
-        "ci_lo": -0.0208,
-        "ci_hi": -0.0208
+        "ci_lo": -0.06577,
+        "ci_hi": 0.02754
       }
     },
     "n_total": 1779,
-    "n_boot": 1000
+    "n_boot": 1000,
+    "bootstrap_type": "unstratified_patient_level"
   }
 }

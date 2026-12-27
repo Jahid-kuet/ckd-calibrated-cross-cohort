@@ -79,6 +79,7 @@ RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 SEED = 42
 BAYES_5TO1 = 1.0 / 6.0  # 0.1667
 N_BOOT = 300
+N_BOOT_INC = 2000
 TARGET_ALPHA = 0.10
 ROLL_SEEDS = list(range(42, 52))
 
@@ -270,6 +271,144 @@ def fine_gray_shr_domain_psu_boot(
         "p_value": round(boot_p_floor(b_arr, 0.0), 5),
         "n_valid_reps": int(len(b_arr)),
     }
+
+
+def run_incremental_beyond_age(
+    time_yr: np.ndarray,
+    mort_all: np.ndarray,
+    mort_heart: np.ndarray,
+    mort_cvd_comb: np.ndarray,
+    age_raw: np.ndarray,
+    age_5: np.ndarray,
+    age_s: np.ndarray,
+    sc_elig: np.ndarray,
+    oof_p_0: np.ndarray,
+    oof_p_1b: np.ndarray,
+    oof_p_s4: np.ndarray,
+    w_elig: np.ndarray,
+    fold_id: np.ndarray,
+    strata_comp: np.ndarray,
+    psu_all: np.ndarray,
+    n_boot_inc: int = N_BOOT_INC,
+    seed: int = SEED + 100,
+) -> list[dict]:
+    """Age-stratified C-index & 5-fold OOF incremental Cox(Age + ML) with B=n_boot_inc PSU CIs."""
+    score_map_all = {
+        "Age_Only": age_raw,
+        "Simple_AgeSexDMHTN_LogReg_OOF": oof_p_s4,
+        "Mod_Partial_SCORED_2007": sc_elig,
+        "Tier_0_ZeroLab_LGBM": oof_p_0,
+        "Tier_1B_Common10_LGBM": oof_p_1b,
+    }
+    full_psu_reps_inc = build_full_design_psu_replicates(strata_comp, psu_all, w_elig, n_boot_inc, seed)
+    inc_rows: list[dict] = []
+
+    # (1) Age-stratified C-index across 5 age strata (removes age confounding)
+    for ev_lbl, ev_arr in [
+        ("All_Cause_Mortality", mort_all),
+        ("Heart_Disease_UCOD001", mort_heart),
+        ("Combined_CVD_001_005", mort_cvd_comb),
+    ]:
+        pts_st = {mk: age_stratified_harrell_c_index(time_yr, ev_arr, rv, age_5) for mk, rv in score_map_all.items()}
+        b_st = {mk: np.empty(n_boot_inc, dtype=float) for mk in score_map_all}
+        for b, (idx_b, _) in enumerate(full_psu_reps_inc):
+            tb, eb, ab_b = time_yr[idx_b], ev_arr[idx_b], age_5[idx_b]
+            for mk, rv in score_map_all.items():
+                b_st[mk][b] = age_stratified_harrell_c_index(tb, eb, rv[idx_b], ab_b)
+        for mk in score_map_all:
+            lo, hi = ci_pct(b_st[mk])
+            if mk == "Mod_Partial_SCORED_2007":
+                ds_pt, ds_lo, ds_hi, ds_p = 0.0, 0.0, 0.0, 1.0
+            else:
+                da = b_st[mk] - b_st["Mod_Partial_SCORED_2007"]
+                ds_pt = pts_st[mk] - pts_st["Mod_Partial_SCORED_2007"]
+                ds_lo, ds_hi = ci_pct(da)
+                ds_p = boot_p_floor(da, 0.0)
+            inc_rows.append({
+                "analysis": "Age_Stratified_CIndex",
+                "outcome": ev_lbl,
+                "model": mk,
+                "c_index": round(pts_st[mk], 4),
+                "ci_lo": round(float(lo), 4),
+                "ci_hi": round(float(hi), 4),
+                "delta_vs_ref": round(float(ds_pt), 4),
+                "delta_ci_lo": round(float(ds_lo), 4),
+                "delta_ci_hi": round(float(ds_hi), 4),
+                "delta_p_raw": round(float(ds_p), 5),
+                "reference_model": "Mod_Partial_SCORED_2007",
+            })
+        print(
+            f"    Age-Stratified [{ev_lbl:21s}]: SCORED={pts_st['Mod_Partial_SCORED_2007']:.4f} "
+            f"| 4F={pts_st['Simple_AgeSexDMHTN_LogReg_OOF']:.4f} | T0={pts_st['Tier_0_ZeroLab_LGBM']:.4f} "
+            f"| T1B={pts_st['Tier_1B_Common10_LGBM']:.4f}",
+            flush=True,
+        )
+
+    # (2) Incremental 5-fold OOF survey-weighted Cox(Age + score) vs Cox(Age)
+    z_t0 = clip_logit(oof_p_0)
+    z_t1b = clip_logit(oof_p_1b)
+    z_sc = (sc_elig - float(np.mean(sc_elig))) / max(1e-6, float(np.std(sc_elig)))
+    z_t0_s = (z_t0 - float(np.mean(z_t0))) / max(1e-6, float(np.std(z_t0)))
+    z_t1b_s = (z_t1b - float(np.mean(z_t1b))) / max(1e-6, float(np.std(z_t1b)))
+    cox_specs = {
+        "Cox_Age_Only": age_s[:, None],
+        "Cox_Age_plus_SCORED": np.column_stack([age_s, z_sc]),
+        "Cox_Age_plus_Tier0_Logit": np.column_stack([age_s, z_t0_s]),
+        "Cox_Age_plus_Tier1B_Logit": np.column_stack([age_s, z_t1b_s]),
+    }
+    for ev_lbl, ev_arr in [
+        ("All_Cause_Mortality", mort_all),
+        ("Heart_Disease_UCOD001", mort_heart),
+        ("Combined_CVD_001_005", mort_cvd_comb),
+    ]:
+        oof_lp: dict[str, np.ndarray] = {k: np.empty(len(time_yr), dtype=float) for k in cox_specs}
+        for k_fold in range(5):
+            va_mk = fold_id == k_fold
+            tr_mk = ~va_mk
+            for cname, Xc in cox_specs.items():
+                mc = PenalizedCoxPH(l2=1e-4).fit(Xc[tr_mk], time_yr[tr_mk], ev_arr[tr_mk], sample_weight=w_elig[tr_mk])
+                oof_lp[cname][va_mk] = mc.predict_linear_predictor(Xc[va_mk])
+        pts_ix = {cname: harrell_c_index(time_yr, ev_arr, lp) for cname, lp in oof_lp.items()}
+        b_ix = {cname: np.empty(n_boot_inc, dtype=float) for cname in cox_specs}
+        for b, (idx_b, _) in enumerate(full_psu_reps_inc):
+            tb, eb = time_yr[idx_b], ev_arr[idx_b]
+            for cname, lp in oof_lp.items():
+                b_ix[cname][b] = harrell_c_index(tb, eb, lp[idx_b])
+        for cname in cox_specs:
+            lo, hi = ci_pct(b_ix[cname])
+            if cname == "Cox_Age_Only":
+                d_pt, d_lo, d_hi, d_p = 0.0, 0.0, 0.0, 1.0
+            else:
+                da = b_ix[cname] - b_ix["Cox_Age_Only"]
+                d_pt = pts_ix[cname] - pts_ix["Cox_Age_Only"]
+                d_lo, d_hi = ci_pct(da)
+                d_p = boot_p_floor(da, 0.0)
+            inc_rows.append({
+                "analysis": "Incremental_Cox_Beyond_Age_OOF",
+                "outcome": ev_lbl,
+                "model": cname,
+                "c_index": round(pts_ix[cname], 4),
+                "ci_lo": round(float(lo), 4),
+                "ci_hi": round(float(hi), 4),
+                "delta_vs_ref": round(float(d_pt), 4),
+                "delta_ci_lo": round(float(d_lo), 4),
+                "delta_ci_hi": round(float(d_hi), 4),
+                "delta_p_raw": round(float(d_p), 5),
+                "reference_model": "Cox_Age_Only",
+            })
+        print(
+            f"    Inc Cox OOF (B={n_boot_inc}) [{ev_lbl:21s}]: Age={pts_ix['Cox_Age_Only']:.4f} "
+            f"| +SCORED={pts_ix['Cox_Age_plus_SCORED']:.4f} | +T0={pts_ix['Cox_Age_plus_Tier0_Logit']:.4f} "
+            f"| +T1B={pts_ix['Cox_Age_plus_Tier1B_Logit']:.4f}",
+            flush=True,
+        )
+
+    # Holm-Bonferroni correction across the 9 non-reference incremental Cox comparisons
+    inc_test_idx = [i for i, r in enumerate(inc_rows) if r["analysis"] == "Incremental_Cox_Beyond_Age_OOF" and r["model"] != "Cox_Age_Only"]
+    holm_inc = {inc_test_idx[j]: float(v) for j, v in enumerate(holm_bonferroni([inc_rows[i]["delta_p_raw"] for i in inc_test_idx]))}
+    for i, r in enumerate(inc_rows):
+        r["delta_p_holm"] = round(holm_inc[i], 5) if i in holm_inc else 1.0
+    return inc_rows
 
 
 def downsample_km_curve(
@@ -638,114 +777,14 @@ def main() -> None:
         r["delta_vs_age_p_holm"] = round(holm_ag[i], 5) if i in holm_ag else 1.0
     pd.DataFrame(cindex_rows).to_csv(RESULTS_DIR / "exp19_mortality_cindex.csv", index=False)
 
-    # A.4: Age-Stratified C-Index & Incremental 5-Fold OOF Cox(Age + ML) Beyond Age
-    print("\n  [A.4] Age-Stratified & Incremental Beyond-Age Mortality C-Index...", flush=True)
-    inc_rows = []
-    # (1) Age-stratified C-index across 5 age strata (removes age confounding)
-    for ev_lbl, ev_arr in [
-        ("All_Cause_Mortality", mort_all),
-        ("Heart_Disease_UCOD001", mort_heart),
-        ("Combined_CVD_001_005", mort_cvd_comb),
-    ]:
-        pts_st = {mk: age_stratified_harrell_c_index(time_yr, ev_arr, rv, age_5) for mk, rv in score_map_all.items()}
-        b_st = {mk: np.empty(N_BOOT, dtype=float) for mk in score_map_all}
-        for b, (idx_b, _) in enumerate(full_psu_reps):
-            tb, eb, ab_b = time_yr[idx_b], ev_arr[idx_b], age_5[idx_b]
-            for mk, rv in score_map_all.items():
-                b_st[mk][b] = age_stratified_harrell_c_index(tb, eb, rv[idx_b], ab_b)
-        for mk in score_map_all:
-            lo, hi = ci_pct(b_st[mk])
-            if mk == "Mod_Partial_SCORED_2007":
-                ds_pt, ds_lo, ds_hi, ds_p = 0.0, 0.0, 0.0, 1.0
-            else:
-                da = b_st[mk] - b_st["Mod_Partial_SCORED_2007"]
-                ds_pt = pts_st[mk] - pts_st["Mod_Partial_SCORED_2007"]
-                ds_lo, ds_hi = ci_pct(da)
-                ds_p = boot_p_floor(da, 0.0)
-            inc_rows.append({
-                "analysis": "Age_Stratified_CIndex",
-                "outcome": ev_lbl,
-                "model": mk,
-                "c_index": round(pts_st[mk], 4),
-                "ci_lo": round(float(lo), 4),
-                "ci_hi": round(float(hi), 4),
-                "delta_vs_ref": round(float(ds_pt), 4),
-                "delta_ci_lo": round(float(ds_lo), 4),
-                "delta_ci_hi": round(float(ds_hi), 4),
-                "delta_p_raw": round(float(ds_p), 5),
-                "reference_model": "Mod_Partial_SCORED_2007",
-            })
-        print(
-            f"    Age-Stratified [{ev_lbl:21s}]: SCORED={pts_st['Mod_Partial_SCORED_2007']:.4f} "
-            f"| 4F={pts_st['Simple_AgeSexDMHTN_LogReg_OOF']:.4f} | T0={pts_st['Tier_0_ZeroLab_LGBM']:.4f} "
-            f"| T1B={pts_st['Tier_1B_Common10_LGBM']:.4f}",
-            flush=True,
-        )
-
-    # (2) Incremental 5-fold OOF survey-weighted Cox(Age + score) vs Cox(Age)
-    z_t0 = clip_logit(oof_p_0)
-    z_t1b = clip_logit(oof_p_1b)
-    z_sc = (sc_elig - float(np.mean(sc_elig))) / max(1e-6, float(np.std(sc_elig)))
-    z_t0_s = (z_t0 - float(np.mean(z_t0))) / max(1e-6, float(np.std(z_t0)))
-    z_t1b_s = (z_t1b - float(np.mean(z_t1b))) / max(1e-6, float(np.std(z_t1b)))
-    cox_specs = {
-        "Cox_Age_Only": age_s[:, None],
-        "Cox_Age_plus_SCORED": np.column_stack([age_s, z_sc]),
-        "Cox_Age_plus_Tier0_Logit": np.column_stack([age_s, z_t0_s]),
-        "Cox_Age_plus_Tier1B_Logit": np.column_stack([age_s, z_t1b_s]),
-    }
-    for ev_lbl, ev_arr in [
-        ("All_Cause_Mortality", mort_all),
-        ("Heart_Disease_UCOD001", mort_heart),
-        ("Combined_CVD_001_005", mort_cvd_comb),
-    ]:
-        oof_lp: dict[str, np.ndarray] = {k: np.empty(len(elig), dtype=float) for k in cox_specs}
-        for k_fold in range(5):
-            va_mk = fold_id == k_fold
-            tr_mk = ~va_mk
-            for cname, Xc in cox_specs.items():
-                mc = PenalizedCoxPH(l2=1e-4).fit(Xc[tr_mk], time_yr[tr_mk], ev_arr[tr_mk], sample_weight=w_elig[tr_mk])
-                oof_lp[cname][va_mk] = mc.predict_linear_predictor(Xc[va_mk])
-        pts_ix = {cname: harrell_c_index(time_yr, ev_arr, lp) for cname, lp in oof_lp.items()}
-        b_ix = {cname: np.empty(N_BOOT, dtype=float) for cname in cox_specs}
-        for b, (idx_b, _) in enumerate(full_psu_reps):
-            tb, eb = time_yr[idx_b], ev_arr[idx_b]
-            for cname, lp in oof_lp.items():
-                b_ix[cname][b] = harrell_c_index(tb, eb, lp[idx_b])
-        for cname in cox_specs:
-            lo, hi = ci_pct(b_ix[cname])
-            if cname == "Cox_Age_Only":
-                d_pt, d_lo, d_hi, d_p = 0.0, 0.0, 0.0, 1.0
-            else:
-                da = b_ix[cname] - b_ix["Cox_Age_Only"]
-                d_pt = pts_ix[cname] - pts_ix["Cox_Age_Only"]
-                d_lo, d_hi = ci_pct(da)
-                d_p = boot_p_floor(da, 0.0)
-            inc_rows.append({
-                "analysis": "Incremental_Cox_Beyond_Age_OOF",
-                "outcome": ev_lbl,
-                "model": cname,
-                "c_index": round(pts_ix[cname], 4),
-                "ci_lo": round(float(lo), 4),
-                "ci_hi": round(float(hi), 4),
-                "delta_vs_ref": round(float(d_pt), 4),
-                "delta_ci_lo": round(float(d_lo), 4),
-                "delta_ci_hi": round(float(d_hi), 4),
-                "delta_p_raw": round(float(d_p), 5),
-                "reference_model": "Cox_Age_Only",
-            })
-        print(
-            f"    Inc Cox OOF    [{ev_lbl:21s}]: Age={pts_ix['Cox_Age_Only']:.4f} "
-            f"| +SCORED={pts_ix['Cox_Age_plus_SCORED']:.4f} | +T0={pts_ix['Cox_Age_plus_Tier0_Logit']:.4f} "
-            f"| +T1B={pts_ix['Cox_Age_plus_Tier1B_Logit']:.4f}",
-            flush=True,
-        )
-
-    # Holm-Bonferroni correction across the 9 non-reference incremental Cox comparisons
-    inc_test_idx = [i for i, r in enumerate(inc_rows) if r["analysis"] == "Incremental_Cox_Beyond_Age_OOF" and r["model"] != "Cox_Age_Only"]
-    holm_inc = {inc_test_idx[j]: float(v) for j, v in enumerate(holm_bonferroni([inc_rows[i]["delta_p_raw"] for i in inc_test_idx]))}
-    for i, r in enumerate(inc_rows):
-        r["delta_p_holm"] = round(holm_inc[i], 5) if i in holm_inc else 1.0
+    # A.4: Age-Stratified C-Index & Incremental 5-Fold OOF Cox(Age + ML) Beyond Age (B=2000)
+    print(f"\n  [A.4] Age-Stratified & Incremental Beyond-Age Mortality C-Index (B={N_BOOT_INC})...", flush=True)
+    inc_rows = run_incremental_beyond_age(
+        time_yr, mort_all, mort_heart, mort_cvd_comb,
+        age_raw, age_5, age_s, sc_elig, oof_p_0, oof_p_1b, oof_p_s4,
+        w_elig, fold_id, strata_comp, psu_all,
+        n_boot_inc=N_BOOT_INC, seed=SEED + 100,
+    )
     pd.DataFrame(inc_rows).to_csv(RESULTS_DIR / "exp19_mortality_incremental_beyond_age.csv", index=False)
 
     # ------------------------------------------------------------------
@@ -892,6 +931,11 @@ def main() -> None:
         "zero_month_followup_clamped_count": zero_m_count,
         "n_boot": N_BOOT,
         "p_value_floor": round(2.0 / (N_BOOT + 1.0), 5),
+        "n_boot_incremental": N_BOOT_INC,
+        "p_value_floor_incremental": round(2.0 / (N_BOOT_INC + 1.0), 5),
+        "fine_gray_censoring_note": "Pooled censoring KM G(t) is used across NHANES H/I/J despite shorter administrative follow-up in 2017-2018 (J); cycle-stratified censoring G(t) is noted as a limitation.",
+        "unweighted_cox_sensitivity_note": "Unweighted Cox sensitivity uses Rao-Wu (m_h - 1) PSU draws without weight rescaling, yielding conservative CIs (~sqrt(2) wider).",
+        "logrank_note": "logrank_test_multigroup is unweighted and unadjusted for age; age+sex+cycle-adjusted survey-weighted Cox HRs with full-design PSU CIs are the primary conformal-safety inference.",
         "n_eligible": int(len(elig)),
         "all_cause_deaths": int(mort_all.sum()),
         "heart_disease_deaths_ucod001": int(mort_heart.sum()),

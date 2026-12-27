@@ -384,7 +384,7 @@ def write_milestone10_doc(e19: dict, e20: dict) -> None:
         )
     md += [
         "",
-        f"*(Honest interpretation: even after full cardiometabolic adjustment [`+DM, HTN, smoking, BMI`], screen-positive non-CKD adults show survey-weighted all-cause `aHR = {cox_t1b['all_cause_full_cardiometabolic']['ahr']:.3f} [{cox_t1b['all_cause_full_cardiometabolic']['ci_lo']:.3f}, {cox_t1b['all_cause_full_cardiometabolic']['ci_hi']:.3f}]` — a **cardiometabolic risk-enriched group**, NOT a CKD-specific causal effect. `UCOD 007` [`15`] and `009` [`12`] remain descriptive counts only due to sparse events.)*",
+        f"*(Honest interpretation: even after full cardiometabolic adjustment [`+DM, HTN, smoking, BMI`], screen-positive non-CKD adults show survey-weighted all-cause `aHR = {cox_t1b['all_cause_full_cardiometabolic']['ahr']:.3f} [{cox_t1b['all_cause_full_cardiometabolic']['ci_lo']:.3f}, {cox_t1b['all_cause_full_cardiometabolic']['ci_hi']:.3f}]` — a **cardiometabolic risk-enriched group**, NOT a CKD-specific causal effect. `UCOD 007` [`15`] and `009` [`12`] remain descriptive counts only due to sparse events. Caveats: Fine–Gray uses pooled censoring KM `G(t)` across H/I/J despite shorter `J` follow-up; unweighted Cox sensitivity draws Rao–Wu PSUs without weight rescaling [`~√2` conservative CI].)*",
         "",
         "### 1.3 Real-World Mortality Safety of Conformal `{0}` Skip-Lab Triage (`SD-GC-MCP` OOF)",
         "",
@@ -398,9 +398,9 @@ def write_milestone10_doc(e19: dict, e20: dict) -> None:
         )
     md += [
         "",
-        f"- **Exact Mantel–Haenszel log-rank:** `χ² = {e19['conformal_safety_logrank_all_cause']['chi2']:.2f}` (`p = {e19['conformal_safety_logrank_all_cause']['p_value']:.2e}`). "
-        f"Survey-weighted age+sex+cycle-adjusted Cox HR vs `Skip_{{0}}` (full-design PSU CIs): **`Refer_{{0,1}}` `aHR = {hr_ref['ahr']:.3f} [{hr_ref['ci_lo']:.3f}, {hr_ref['ci_hi']:.3f}]`**, **`Priority_{{1}}` `aHR = {hr_pri['ahr']:.3f} [{hr_pri['ci_lo']:.3f}, {hr_pri['ci_hi']:.3f}]`** "
-        f"(Heart `001` Fine–Gray **`sHR = {fg_ref_h['shr']:.3f} [{fg_ref_h['ci_lo']:.3f}, {fg_ref_h['ci_hi']:.3f}]`** / **`{fg_pri_h['shr']:.3f} [{fg_pri_h['ci_lo']:.3f}, {fg_pri_h['ci_hi']:.3f}]`**).",
+        f"- **Primary conformal-safety inference (survey-weighted age+sex+cycle-adjusted Cox HR vs `Skip_{{0}}`, full-design PSU 95% CIs):** **`Refer_{{0,1}}` `aHR = {hr_ref['ahr']:.3f} [{hr_ref['ci_lo']:.3f}, {hr_ref['ci_hi']:.3f}]`**, **`Priority_{{1}}` `aHR = {hr_pri['ahr']:.3f} [{hr_pri['ci_lo']:.3f}, {hr_pri['ci_hi']:.3f}]`** "
+        f"(Heart `001` Fine–Gray **`sHR = {fg_ref_h['shr']:.3f} [{fg_ref_h['ci_lo']:.3f}, {fg_ref_h['ci_hi']:.3f}]`** / **`{fg_pri_h['shr']:.3f} [{fg_pri_h['ci_lo']:.3f}, {fg_pri_h['ci_hi']:.3f}]`**). "
+        f"*(Note: unweighted Mantel–Haenszel log-rank `χ² = {e19['conformal_safety_logrank_all_cause']['chi2']:.2f}` ignores survey weights and age confounding — not used as primary evidence.)*",
         "",
         "### 1.4 Hard-Outcome Mortality Discrimination (Full-Design PSU CIs + Holm Correction)",
         "",
@@ -419,7 +419,7 @@ def write_milestone10_doc(e19: dict, e20: dict) -> None:
 
     md += [
         "",
-        "### 1.5 Age-Stratified & Incremental 5-Fold OOF `Cox(Age + ML)` Beyond Age",
+        "### 1.5 Age-Stratified & Incremental 5-Fold OOF `Cox(Age + ML)` Beyond Age (`B = 2,000` Full-Design PSU CIs)",
         "",
         "| Analysis | Outcome | Model | C-Index [95% PSU CI] | `ΔC` vs Ref [95% CI] | `p_holm` |",
         "|---|---|---|---:|---:|---:|",
@@ -479,7 +479,7 @@ def write_milestone10_doc(e19: dict, e20: dict) -> None:
         "",
         "### 3.2 Label-Efficient Local Recalibration & 90% Cross-Conformal / CV+ (`NHANES_Shared8_LGBM_ZeroShot`, 20 Splits)",
         "",
-        "Summarized as **20-split mean ± SD [5th–95th pct]** (descriptive spread, NOT formal inference CIs). **`Platt_CV_Plus` & `Target_Only_CV_Plus`** apply **5-fold Cross-Conformal / CV+** strictly inside `loc_idx`, eliminating same-`loc_idx` non-exchangeability. Note honestly that **`Platt_Recal` helps on average, but at `n_local ≤ 100` its 95th-percentile ECE can exceed zero-shot ECE (`0.0656`) in ~5% of small splits**. Intercept & Platt split-quantile sets are identical (monotone rank-invariance).",
+        "Summarized as **20-split mean ± SD [5th–95th pct]** (descriptive spread, NOT formal inference CIs). **`Platt_CV_Plus` & `Target_Only_CV_Plus`** apply **5-fold Cross-Conformal / CV+** strictly inside `loc_idx`, eliminating same-`loc_idx` non-exchangeability. **Theoretical guarantee note:** CV+ (Barber et al., 2021) has a proven worst-case coverage bound of **`1 − 2α` (`80%` at `α = 0.10`)**, not `1 − α`, though empirically it achieves `~90%` (`0.902–0.906`) here. Note honestly that **`Platt_Recal` helps on average, but at `n_local ≤ 100` its 95th-percentile ECE can exceed zero-shot ECE (`0.0656`) in ~5% of small splits**. Intercept & Platt split-quantile sets are identical (monotone rank-invariance).",
         "",
         "| Method | `n_local` | AUC | ECE [5th–95th pct] | Brier [5th–95th pct] | CITL | 90% CKD Cov [p05–p95] | Avg Size |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",

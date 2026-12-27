@@ -225,10 +225,10 @@ def make_fig23() -> None:
         for j, (_, r) in enumerate(sub.iterrows()):
             if m_key == "Tier_0_ZeroLab_LGBM":
                 x_off, ha_pos = -11.0, "right"
-                y_off = 12.0 if j == 0 else (-28.0 if j == 2 else (14.0 if j == 1 else -16.0))
+                y_off = 12.0 if j == 0 else (-28.0 if j == 2 else (14.0 if j == 1 else -34.0))
             else:
                 x_off, ha_pos = 11.0, "left"
-                y_off = -12.0 if j == 0 else (24.0 if j == 2 else (-16.0 if j == 1 else 16.0))
+                y_off = -12.0 if j == 0 else (24.0 if j == 2 else (18.0 if j == 1 else 16.0))
             ax.annotate(
                 f"{pts[j]:+.1f}\n(Δ{r['delta_w_sensitivity_mean']:+.3f})",
                 (x_pos[j] + off, float(pts[j])),
@@ -239,7 +239,6 @@ def make_fig23() -> None:
                 fontsize=6.8,
                 fontweight="bold",
                 color=col,
-                bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.90),
             )
     ax.axhline(0.0, color="#111", ls="--", lw=1.1)
     ax.set_xticks(x_pos)

@@ -92,13 +92,56 @@ def logrank_test_multigroup(time: np.ndarray, event: np.ndarray, groups: np.ndar
 
 
 def harrell_c_index(time: np.ndarray, event: np.ndarray, risk_score: np.ndarray) -> float:
-    """Exact Harrell's C-index (higher risk_score should correspond to shorter time)."""
+    """Exact Harrell's C-index (higher risk_score should correspond to shorter time).
+
+    Uses an exact rank-histogram sweep when unique event times <= 250 (e.g., NHANES
+    integer-month follow-up), matching the naive pairwise definition to floating-point precision.
+    """
     t = np.asarray(time, dtype=float)
     e = np.asarray(event, dtype=int)
     r = np.asarray(risk_score, dtype=float)
+    ev_idx = np.where(e == 1)[0]
+    if len(ev_idx) == 0:
+        return float("nan")
+
+    u_times = np.unique(t[ev_idx])
+    if len(u_times) <= 250:
+        uniq_r, inv = np.unique(r, return_inverse=True)
+        k_ranks = len(uniq_r)
+        order = np.argsort(-t)
+        t_s = t[order]
+        e_s = e[order]
+        inv_s = inv[order]
+
+        hist = np.zeros(k_ranks, dtype=np.int64)
+        tot_later = 0
+        ptr = 0
+        concordant = 0.0
+        permissible = 0.0
+
+        # Precompute slice boundaries for descending t_s
+        neg_t_s = -t_s
+        for tu in u_times[::-1]:
+            new_ptr = int(np.searchsorted(neg_t_s, -tu, side="left"))
+            if new_ptr > ptr:
+                hist += np.bincount(inv_s[ptr:new_ptr], minlength=k_ranks)
+                tot_later += new_ptr - ptr
+                ptr = new_ptr
+            if tot_later == 0:
+                continue
+            ev_end = int(np.searchsorted(neg_t_s, -tu, side="right"))
+            ev_mask = e_s[ptr:ev_end] == 1
+            if np.any(ev_mask):
+                ev_ranks = inv_s[ptr:ev_end][ev_mask]
+                cum_lt = np.cumsum(hist) - hist
+                permissible += float(len(ev_ranks)) * float(tot_later)
+                concordant += float(np.sum(cum_lt[ev_ranks])) + 0.5 * float(np.sum(hist[ev_ranks]))
+        if permissible == 0.0:
+            return float("nan")
+        return float(concordant / permissible)
+
     concordant = 0.0
     permissible = 0.0
-    ev_idx = np.where(e == 1)[0]
     for i in ev_idx:
         # Compare i against all j with t[j] > t[i]
         later = t > t[i]
