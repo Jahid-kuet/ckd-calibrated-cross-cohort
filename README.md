@@ -42,13 +42,15 @@ ckd_research/
 │   ├── exp14_intersectional_conformal_and_recourse.py # Milestone 6: H-GC-MCP, Max-Envelope & counterfactual recourse
 │   ├── exp15_health_economics_and_ablation.py # Milestone 6: LMIC/US economics, Murphy Brier & full ablation
 │   ├── exp16_end_to_end_conformal_fair_net.py # Milestone 7: End-to-end differentiable CAL-CON-MT ablation
+│   ├── exp17_core5_publication_rigor.py  # Milestone 8: Core-5 SAP, 10-seed, PSU CIs, exact CP, 50-split Tawam
 │   ├── clinical_triage_engine.py         # Milestone 4: Deployable 253 KB triage engine + local SHAP
 │   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
 │   ├── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
 │   ├── make_figures_m4.py                # Milestone 4 figures (fig11–fig15)
 │   ├── make_figures_m5.py                # Milestone 5 figures (fig16–fig17)
 │   ├── make_figures_m6.py                # Milestone 6 figures (fig18–fig19)
-│   └── make_figures_m7.py                # Milestone 7 figure (fig20)
+│   ├── make_figures_m7.py                # Milestone 7 figure (fig20)
+│   └── make_figures_m8.py                # Milestone 8 figure (fig21)
 ├── web/
 │   ├── app.py                            # Zero-dependency ThreadingHTTPServer API & static host
 │   └── static/                           # Offline-capable SPA (index.html, style.css, app.js)
@@ -56,8 +58,9 @@ ckd_research/
 │   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
 ├── tests/                                # Automated integrity & invariant test suite (M1–M7 + Web)
 ├── results/                              # Tracked manifests, JSON/CSV outputs & triage engine artifact
-├── figures/                              # 20 publication-quality (300 DPI) PNG figures
+├── figures/                              # 21 publication-quality (300 DPI) PNG figures
 └── docs/
+    ├── CORE_5_PAPER_SAP_AND_TABLES.md         # Milestone 8: Auto-generated Core-5 SAP & canonical tables
     ├── MILESTONE_1_GAP_VERIFICATION.md        # Gap audit report (Bangla + English)
     ├── MILESTONE_2_METHODOLOGY_AND_RESULTS.md # Milestone 2 methodology & results
     ├── MILESTONE_3_ADVANCED_EXTENSIONS.md     # Milestone 3 technical experiment log
@@ -90,7 +93,7 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (44 tests; 39 pass + 5 skip on fresh clone without raw data)
+# 4. Run full automated integrity & results test suite (48 tests; 43 pass + 5 skip on fresh clone without raw data)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 5. Launch the interactive local web demo (zero extra packages needed)
@@ -103,10 +106,22 @@ python -m venv --system-site-packages .venv
 A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + vanilla HTML/CSS/JS, works fully offline) exposing the trained `253 KB` `CKDTriageEngine`:
 
 - **Tab 1 — Patient Triage Calculator:** 5 one-click clinical vignette presets (including **Zero-Lab Rural Clinic** missing HbA1c & Cholesterol), live **90% Age×Class GC-MCP** triage badge (`SKIP_LAB` / `REFER_LAB` / `PRIORITY_REFER`), 4 calibrated risk gauges (note: `Race×Age` recalibration is **race-aware at inference**, while the base tree model is race-free), **Modified Partial Bang SCORED (2007)** lower-bound comparison, dual-phenotype first-test routing (`Serum Creatinine / eGFR` vs `Urine ACR`), and live SVG diverging **local TreeSHAP** attributions.
-- **Tab 2 — Research Evidence & 20 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2`–`M7`), and click-to-zoom lightbox viewer for all 20 300-DPI figures.
+- **Tab 2 — Research Evidence & 21 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2`–`M8`), and click-to-zoom lightbox viewer for all 21 300-DPI figures.
 - **API Endpoints:** `GET /api/health`, `GET /api/presets`, `GET /api/evidence`, `POST /api/predict` (strict input validation + path-traversal guards on `/static/` and `/figures/`).
 
 > **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
+
+## Headline Milestone 8 Results — Core-5 Publication Rigor (See `docs/CORE_5_PAPER_SAP_AND_TABLES.md`)
+
+- **Pre-Specified 5-Hypothesis Primary Family (`p_holm` across 5 tests, auto-generated tables):**
+  - `H1` (`lgbm_j_platt` vs `lgbm_j_ro_tl`): **`ΔECE = −0.2152 [−0.2208, −0.2030]`**, **`p_holm = 0.00000`**.
+  - `H2` (`NHANES 2013–18` vs `2017–18` scaling): **`ΔROC-AUC = +0.0059 [+0.0018, +0.0099]`**, **`p_holm = 0.00800`**.
+  - `H3` (`Tier_1B_LGBM` vs `Mod_Partial_SCORED_2007`, PSU-stratified post-stratified `253.82M`): **`ΔwAUC = +0.0315 [+0.0220, +0.0407]`**, **`p_holm = 0.00000`**.
+  - `H4` (Race-free `age_class_gc_mcp` vs `class_mondrian_cp`, exact finite-sample rank): **`ΔCov_18_44 = +0.3391 [+0.2607, +0.4263]`**, **`p_holm = 0.00000`**.
+  - `H5` (50-split cross-task transfer, US prevalent → UAE 9-yr incident): **`mean ΔROC-AUC = +0.0326 [−0.0056, +0.0737]`**, Wilcoxon **`p_holm = 0.00000`** (`0.8167 ± 0.0212`, Brier `0.0875` vs `0.7841 ± 0.0317`, Brier `0.1167`).
+- **10-Seed Stability (`seeds 42..51`):** `lgbm_hij_platt` **`AUC 0.8027 ± 0.0003`, `PR 0.5035 ± 0.0010`, `ECE 0.0125 ± 0.0013`, `NB 0.0843 ± 0.0004`**.
+- **Exact Finite-Sample Conformal Quantile (10 Splits):** Fixes the legacy off-by-one rank (`n=100, α=0.10 → 91.0`); race-free `age_class_gc_mcp` achieves **`18–44 = 0.8965`**, `Size = 1.5914`, `Skip = 29.4%` (vs legacy `0.9000 / 1.6058 / 28.1%`).
+- **`DEMO_L` Post-Stratified Survey Weights (36 cells, `age × sex × race_eth`, 500 PSU-cluster reps):** Re-normalizes complete-case **`221.33M → 253.82M`** (`rel_err = 0.00e+00`); `Tier_1B_Common10_LGBM_global` **`wAUC 0.8109 [0.7944, 0.8269]`**, detecting **`21.1M [19.3, 22.5]`** undiagnosed US CKD adults (vs `Mod_Partial_SCORED_2007`: **`0.7794 [0.7633, 0.7956]`**, `20.2M [18.2, 21.8]`).
 
 ## Headline Milestone 6 Results (See `docs/MILESTONE_6_FINAL_CONTRIBUTIONS.md`)
 

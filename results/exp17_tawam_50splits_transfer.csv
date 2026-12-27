@@ -1,0 +1,4 @@
+strategy,n_splits,roc_auc_mean,roc_auc_sd,roc_auc_ci_lo,roc_auc_ci_hi,pr_auc_mean,pr_auc_sd,pr_auc_ci_lo,pr_auc_ci_hi,brier_mean,brier_sd,brier_ci_lo,brier_ci_hi,ece_10q_mean,ece_10q_sd,ece_10q_ci_lo,ece_10q_ci_hi
+zero_shot_source,50,0.7611,0.0132,0.7446,0.7909,0.2635,0.0199,0.231,0.3054,0.0952,0.0011,0.0933,0.0971,0.048,0.0042,0.0413,0.0559
+mumu_retrain_ro_tl,50,0.7841,0.0317,0.7338,0.8387,0.3134,0.0415,0.2345,0.3813,0.1167,0.0105,0.0961,0.1353,0.0928,0.0182,0.0661,0.1256
+regularized_stacking_transfer,50,0.8167,0.0212,0.7555,0.8417,0.3595,0.0316,0.3051,0.4134,0.0875,0.0022,0.0836,0.0926,0.0349,0.0077,0.0225,0.0518

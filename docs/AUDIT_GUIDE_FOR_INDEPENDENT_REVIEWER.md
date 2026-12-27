@@ -7,7 +7,7 @@
 ## 1. One-Command Verification Checklist
 
 ```powershell
-# 1. Run full automated audit suite (44 tests across Milestones 1–7 + Web Demo)
+# 1. Run full automated audit suite (48 tests across Milestones 1–8 + Web Demo)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 2. (Optional) Re-download & verify SHA-256 checksums of all 6 public cohorts
@@ -33,7 +33,7 @@
 
 ---
 
-## 2. Complete Index of Experiments (16) & Figures (20)
+## 2. Complete Index of Experiments (17) & Figures (21)
 
 | Milestone | Scripts | Primary Outputs | Figures | Doc Log |
 |---|---|---|---|---|
@@ -44,6 +44,7 @@
 | **M5** 2024–2026 Literature Parity | `exp12_*`, `exp13_*` | `exp12_*`, `exp13_*` | `fig16`–`fig17` | [LITERATURE_COMPARISON_AND_MILESTONE_5.md](LITERATURE_COMPARISON_AND_MILESTONE_5.md) |
 | **M6** Intersectional CP, Recourse, Econ & Ablation | `exp14_*`, `exp15_*` | `exp14_*`, `exp15_*` | `fig18`–`fig19` | [MILESTONE_6_FINAL_CONTRIBUTIONS.md](MILESTONE_6_FINAL_CONTRIBUTIONS.md) |
 | **M7** End-to-End `CAL-CON-MT` & Audit Polish | `exp16_end_to_end_conformal_fair_net.py` | `exp16_cal_con_mt*` | `fig20` | This guide |
+| **M8** Core-5 SAP, 10-Seed, PSU CIs & 50-Split | `exp17_core5_publication_rigor.py` | `exp17_*` | `fig21` | [CORE_5_PAPER_SAP_AND_TABLES.md](CORE_5_PAPER_SAP_AND_TABLES.md) |
 
 ---
 
@@ -74,8 +75,8 @@ Strict 80/20 split of `NHANES 2013–2018` (`fit=12,596`, `cal=3,149`) → blind
 5. **Single-seed deep learning sweeps locally:** Deterministic `seed=42` on CPU; multi-seed GPU scaling (`TabResNet` / `FT-Transformer`) is packaged cleanly in [kaggle_gpu_deep_tabular_ckd.ipynb](../notebooks/kaggle_gpu_deep_tabular_ckd.ipynb).
 6. **Research prototype only:** Explicitly not a cleared medical device or clinical diagnostic tool.
 7. **Race-aware recalibration, conformal race-conditioning & modified partial SCORED:** `race_age_multical` uses a race-free base model plus **race-aware post-hoc recalibration (requires race/ethnicity at inference)**; use `age_sex_multical` when race-free inference is required. Likewise, **`race_class_gc_mcp`, `hierarchical_eb_gc_mcp`, `max_envelope_gc_mcp`, and `Tier0_Conformal_TwoStage` select quantiles using race/ethnicity at inference** (race-conditional decisioning); use `age_class_gc_mcp` or `class_mondrian_cp` for race-free conformal inference. Model key `Mod_Partial_SCORED_2007` is a **modified partial non-renal proxy omitting proteinuria & PVD** (originally developed for `eGFR < 60`, not albuminuria-inclusive KDIGO CKD).
-8. **Fresh-clone test portability:** Tests that require gitignored `data/raw/*` or `data/processed/*.csv` are decorated with `@pytest.mark.skipif` so fresh clones pass cleanly without failing on absent raw files (39 passed, 5 skipped); running `download_data.py` + `harmonize.py` runs all 44 tests locally with 0 skips (including SEQN-overlap, schema, SHA-256, and CVD-leakage checks).
-9. **Conservative off-by-one conformal rank:** `exp5` / `exp9` use `ceil((n+1)(1-alpha))/n` followed by `method="higher"`, which is one rank more conservative than standard finite-sample conformal (e.g., rank 92 vs 91 at `n=100`).
-10. **Download-time SHA-256 checksums & un-renormalized survey weights:** `results/data_manifest.json` logs checksums computed at download time (integrity log, not pre-pinned provenance hashes). `WTMEC2YR` projections (`221.3M` US adults) sum weights over complete-case rows without renormalizing for lab/`KIQ022` exclusions.
-11. **Single seed, missing CIs, multiplicity & tautological leakage demo:** Most experiments use a single deterministic seed (`42`), several secondary metrics lack bootstrap CIs, and 16 experiments span many endpoints/models. In `audit_gaps.py`, adding creatinine to a creatinine-defined label (`0.49 → 0.74` PR-AUC) is a **tautological magnitude illustration** of circular leakage, not a hypothesis test. For a focused manuscript, concentrate on the **5 core experiments**: (`1`) `exp1` + `exp4` scaling, (`2`) `exp5`/`exp9` conformal, (`3`) `exp8` modified SCORED + survey weights, (`4`) `exp2`/`exp7` cross-task Tawam transfer, and (`5`) `exp4` race-aware fairness recalibration.
+8. **Fresh-clone test portability:** Tests that require gitignored `data/raw/*` or `data/processed/*.csv` are decorated with `@pytest.mark.skipif` so fresh clones pass cleanly without failing on absent raw files (43 passed, 5 skipped); running `download_data.py` + `harmonize.py` runs all 48 tests locally with 0 skips (including SEQN-overlap, schema, SHA-256, and CVD-leakage checks).
+9. **Conservative off-by-one conformal rank (resolved in M8):** Legacy `exp5` / `exp9` used `ceil((n+1)(1-alpha))/n` + `method="higher"` (one rank conservative, e.g., rank 92 vs 91 at `n=100`). `exp17` introduces exact `exact_conformal_quantile` (unit-tested in `test_milestone8.py`) and benchmarks exact vs legacy across 10 splits.
+10. **Download-time SHA-256 checksums & survey weight re-normalization (addressed in M8):** `results/data_manifest.json` logs checksums computed at download time (integrity log, not pre-pinned provenance hashes). `exp8` sums raw complete-case `WTMEC2YR` (`221.33M`); `exp17` adds 36-cell `DEMO_L` post-stratified weights (`253.82M`, `rel_err = 0.00`) with 500-replicate PSU-cluster (`SDMVSTRA × SDMVPSU`) 95% CIs.
+11. **Single seed, multiplicity & tautological leakage demo (Core-5 rigor added in M8):** Earlier milestones used a single seed (`42`); `exp17` adds a **pre-specified 5-hypothesis Holm-adjusted SAP**, **10-seed stability**, **1,000-rep bootstrap CIs**, and **50-split cross-task Tawam transfer**, with auto-generated tables in [CORE_5_PAPER_SAP_AND_TABLES.md](CORE_5_PAPER_SAP_AND_TABLES.md). In `audit_gaps.py`, adding creatinine to a creatinine-defined label (`0.49 → 0.74` PR-AUC) remains a **tautological magnitude illustration** of circular leakage.
 12. **Mixed economic bases & conditional routing metric:** In `exp15`, `LMIC_Bangladesh_USD` is unweighted NHANES prevalence/`KIQ022` paired with illustrative Bangladesh lab unit costs (zero Bangladeshi patient data), whereas `US_CMS_Medicare_USD` is `WTMEC2YR`-weighted; the two bases are not directly comparable. In `exp11`, first-test routing `BAcc = 71.9%` is computed strictly on exclusive true CKD positives and does not measure routing of false positives.
