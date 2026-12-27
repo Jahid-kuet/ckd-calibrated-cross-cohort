@@ -39,27 +39,30 @@ ckd_research/
 │   ├── exp13_shift_adaptive_conformal_and_readiness.py # Milestone 5: weighted CP, Online ACI & 8-criterion scorecard
 │   ├── exp14_intersectional_conformal_and_recourse.py # Milestone 6: H-GC-MCP, Max-Envelope & counterfactual recourse
 │   ├── exp15_health_economics_and_ablation.py # Milestone 6: LMIC/US economics, Murphy Brier & full ablation
+│   ├── exp16_end_to_end_conformal_fair_net.py # Milestone 7: End-to-end differentiable CAL-CON-MT ablation
 │   ├── clinical_triage_engine.py         # Milestone 4: Deployable 253 KB triage engine + local SHAP
 │   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
 │   ├── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
 │   ├── make_figures_m4.py                # Milestone 4 figures (fig11–fig15)
 │   ├── make_figures_m5.py                # Milestone 5 figures (fig16–fig17)
-│   └── make_figures_m6.py                # Milestone 6 figures (fig18–fig19)
+│   ├── make_figures_m6.py                # Milestone 6 figures (fig18–fig19)
+│   └── make_figures_m7.py                # Milestone 7 figure (fig20)
 ├── web/
 │   ├── app.py                            # Zero-dependency ThreadingHTTPServer API & static host
 │   └── static/                           # Offline-capable SPA (index.html, style.css, app.js)
 ├── notebooks/
 │   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
-├── tests/                                # Automated integrity & invariant test suite (M1–M6 + Web)
+├── tests/                                # Automated integrity & invariant test suite (M1–M7 + Web)
 ├── results/                              # Tracked manifests, JSON/CSV outputs & triage engine artifact
-├── figures/                              # 19 publication-quality (300 DPI) PNG figures
+├── figures/                              # 20 publication-quality (300 DPI) PNG figures
 └── docs/
     ├── MILESTONE_1_GAP_VERIFICATION.md        # Gap audit report (Bangla + English)
     ├── MILESTONE_2_METHODOLOGY_AND_RESULTS.md # Milestone 2 methodology & results
     ├── MILESTONE_3_ADVANCED_EXTENSIONS.md     # Milestone 3 technical experiment log
     ├── MILESTONE_4_CLINICAL_TRANSLATION.md    # Milestone 4 clinical translation log
     ├── LITERATURE_COMPARISON_AND_MILESTONE_5.md # 2023–2026 literature matrix & Milestone 5 log
-    └── MILESTONE_6_FINAL_CONTRIBUTIONS.md     # Intersectional CP, recourse, economics & ablation
+    ├── MILESTONE_6_FINAL_CONTRIBUTIONS.md     # Intersectional CP, recourse, economics & ablation
+    └── AUDIT_GUIDE_FOR_INDEPENDENT_REVIEWER.md # Start here for Claude AI / peer-review audit
 ```
 
 ## Quick Verification (For Any User or Independent Auditor Agent)
@@ -85,7 +88,7 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (37 tests)
+# 4. Run full automated integrity & results test suite (43 tests)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 5. Launch the interactive local web demo (zero extra packages needed)

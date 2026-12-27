@@ -1,0 +1,31 @@
+variant,race,n,prev,citl,ece_10q
+Base_DualHead,Mexican American,389,0.1234,0.0224,0.0451
+Base_DualHead,Non-Hispanic Asian,305,0.1508,0.0084,0.0228
+Base_DualHead,Non-Hispanic Black,639,0.2441,-0.0364,0.0442
+Base_DualHead,Non-Hispanic White,3267,0.1702,0.0232,0.025
+Base_DualHead,Other Hispanic,574,0.1359,0.0327,0.0468
+Base_DualHead,Other/Multi-Racial,342,0.1842,0.0106,0.0271
+DualHead_SubgroupCal,Mexican American,389,0.1234,0.0247,0.0545
+DualHead_SubgroupCal,Non-Hispanic Asian,305,0.1508,0.0074,0.016
+DualHead_SubgroupCal,Non-Hispanic Black,639,0.2441,-0.0359,0.0488
+DualHead_SubgroupCal,Non-Hispanic White,3267,0.1702,0.025,0.0267
+DualHead_SubgroupCal,Other Hispanic,574,0.1359,0.0339,0.0476
+DualHead_SubgroupCal,Other/Multi-Racial,342,0.1842,0.0127,0.0274
+DualHead_ConformalSharp,Mexican American,389,0.1234,0.0285,0.0615
+DualHead_ConformalSharp,Non-Hispanic Asian,305,0.1508,0.0177,0.0299
+DualHead_ConformalSharp,Non-Hispanic Black,639,0.2441,-0.0192,0.0364
+DualHead_ConformalSharp,Non-Hispanic White,3267,0.1702,0.0374,0.0435
+DualHead_ConformalSharp,Other Hispanic,574,0.1359,0.0422,0.0651
+DualHead_ConformalSharp,Other/Multi-Racial,342,0.1842,0.0224,0.0328
+CAL_CON_MT_Full,Mexican American,389,0.1234,0.0198,0.058
+CAL_CON_MT_Full,Non-Hispanic Asian,305,0.1508,0.0045,0.0251
+CAL_CON_MT_Full,Non-Hispanic Black,639,0.2441,-0.0342,0.0451
+CAL_CON_MT_Full,Non-Hispanic White,3267,0.1702,0.0281,0.035
+CAL_CON_MT_Full,Other Hispanic,574,0.1359,0.0326,0.0582
+CAL_CON_MT_Full,Other/Multi-Racial,342,0.1842,0.0123,0.0251
+Modular_LGBM_Platt,Mexican American,389,0.1234,0.023,0.0407
+Modular_LGBM_Platt,Non-Hispanic Asian,305,0.1508,0.0088,0.0275
+Modular_LGBM_Platt,Non-Hispanic Black,639,0.2441,-0.0425,0.0495
+Modular_LGBM_Platt,Non-Hispanic White,3267,0.1702,0.0186,0.0227
+Modular_LGBM_Platt,Other Hispanic,574,0.1359,0.029,0.0333
+Modular_LGBM_Platt,Other/Multi-Racial,342,0.1842,0.005,0.0401

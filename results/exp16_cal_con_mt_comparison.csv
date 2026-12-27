@@ -1,0 +1,6 @@
+variant,lam_cal,lam_conf,roc_auc_kdigo,pr_auc_kdigo,brier_kdigo,ece_kdigo,roc_auc_stage35,roc_auc_high_risk,max_race_abs_citl,nh_black_citl,gc_mcp_worst_age_cov,gc_mcp_avg_set_size,gc_mcp_pct_conf_neg,gc_mcp_pct_refer,gc_mcp_npv_neg
+Base_DualHead,0.0,0.0,0.7997,0.4946,0.1134,0.0161,0.8628,0.864,0.0364,-0.0364,0.8555,1.6195,26.56,61.95,0.9119
+DualHead_SubgroupCal,3.0,0.0,0.7996,0.4986,0.1132,0.0188,0.8637,0.8652,0.0359,-0.0359,0.8438,1.6282,25.89,62.82,0.9146
+DualHead_ConformalSharp,0.0,0.15,0.7995,0.4896,0.1155,0.0345,0.8615,0.8628,0.0422,-0.0192,0.849,1.6204,27.08,62.04,0.9116
+CAL_CON_MT_Full,3.0,0.15,0.7992,0.4968,0.1141,0.028,0.8632,0.8654,0.0342,-0.0342,0.8398,1.6198,26.5,61.98,0.9097
+Modular_LGBM_Platt,0.0,0.0,0.8024,0.5002,0.1126,0.0157,0.8599,0.8568,0.0425,-0.0425,0.8594,1.5912,30.17,59.12,0.9273

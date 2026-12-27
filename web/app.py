@@ -67,6 +67,7 @@ FIGURES_CATALOG = [
     {"file": "fig17_shift_adaptive_conformal_and_readiness.png", "milestone": "M5", "title": "Fig 17 — Online ACI Shift Recovery & 8-Criterion Readiness"},
     {"file": "fig18_intersectional_conformal_and_recourse.png", "milestone": "M6", "title": "Fig 18 — Intersectional GC-MCP & Counterfactual Recourse"},
     {"file": "fig19_health_economics_and_brier_decomp.png", "milestone": "M6", "title": "Fig 19 — Health Economics (LMIC/US) & Murphy Brier Decomp."},
+    {"file": "fig20_cal_con_mt_ablation.png", "milestone": "M7", "title": "Fig 20 — End-to-End Differentiable CAL-CON-MT Ablation"},
 ]
 
 ZERO_LAB_PRESET = {
