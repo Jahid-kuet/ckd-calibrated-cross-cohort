@@ -1,0 +1,292 @@
+{
+  "seed": 42,
+  "elapsed_seconds": 230.58,
+  "endpoint_comparison": [
+    {
+      "endpoint": "ckd_kdigo",
+      "model": "DualHeadTabResNet",
+      "roc_auc": 0.7991,
+      "roc_auc_ci_lo": 0.783,
+      "roc_auc_ci_hi": 0.8155,
+      "pr_auc": 0.5049,
+      "brier": 0.1128,
+      "ece_10q": 0.0137,
+      "sen_bayes5": 0.7645,
+      "spe_bayes5": 0.7054
+    },
+    {
+      "endpoint": "ckd_kdigo",
+      "model": "DualHead_LGBM_Union",
+      "roc_auc": 0.8028,
+      "roc_auc_ci_lo": 0.787,
+      "roc_auc_ci_hi": 0.8185,
+      "pr_auc": 0.4977,
+      "brier": 0.1128,
+      "ece_10q": 0.0145,
+      "sen_bayes5": 0.7656,
+      "spe_bayes5": 0.7122
+    },
+    {
+      "endpoint": "ckd_kdigo",
+      "model": "lgbm",
+      "roc_auc": 0.8033,
+      "roc_auc_ci_lo": 0.7875,
+      "roc_auc_ci_hi": 0.819,
+      "pr_auc": 0.5041,
+      "brier": 0.1123,
+      "ece_10q": 0.0132,
+      "sen_bayes5": 0.7751,
+      "spe_bayes5": 0.7089
+    },
+    {
+      "endpoint": "ckd_kdigo",
+      "model": "xgb",
+      "roc_auc": 0.802,
+      "roc_auc_ci_lo": 0.7863,
+      "roc_auc_ci_hi": 0.8177,
+      "pr_auc": 0.5036,
+      "brier": 0.1126,
+      "ece_10q": 0.0122,
+      "sen_bayes5": 0.7761,
+      "spe_bayes5": 0.7056
+    },
+    {
+      "endpoint": "ckd_kdigo",
+      "model": "histgb",
+      "roc_auc": 0.802,
+      "roc_auc_ci_lo": 0.7862,
+      "roc_auc_ci_hi": 0.8174,
+      "pr_auc": 0.5081,
+      "brier": 0.1124,
+      "ece_10q": 0.016,
+      "sen_bayes5": 0.7719,
+      "spe_bayes5": 0.7072
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model": "DualHeadTabResNet",
+      "roc_auc": 0.8627,
+      "roc_auc_ci_lo": 0.8475,
+      "roc_auc_ci_hi": 0.8768,
+      "pr_auc": 0.3741,
+      "brier": 0.0618,
+      "ece_10q": 0.0049,
+      "sen_bayes5": 0.6696,
+      "spe_bayes5": 0.8534
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model": "DualHead_LGBM_Union",
+      "roc_auc": 0.8591,
+      "roc_auc_ci_lo": 0.8436,
+      "roc_auc_ci_hi": 0.8737,
+      "pr_auc": 0.354,
+      "brier": 0.0625,
+      "ece_10q": 0.0079,
+      "sen_bayes5": 0.6366,
+      "spe_bayes5": 0.8645
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model": "lgbm",
+      "roc_auc": 0.8591,
+      "roc_auc_ci_lo": 0.8436,
+      "roc_auc_ci_hi": 0.8737,
+      "pr_auc": 0.354,
+      "brier": 0.0625,
+      "ece_10q": 0.0079,
+      "sen_bayes5": 0.6366,
+      "spe_bayes5": 0.8645
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model": "xgb",
+      "roc_auc": 0.8599,
+      "roc_auc_ci_lo": 0.8447,
+      "roc_auc_ci_hi": 0.8746,
+      "pr_auc": 0.3636,
+      "brier": 0.0622,
+      "ece_10q": 0.0089,
+      "sen_bayes5": 0.6432,
+      "spe_bayes5": 0.8619
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model": "histgb",
+      "roc_auc": 0.8598,
+      "roc_auc_ci_lo": 0.8446,
+      "roc_auc_ci_hi": 0.8746,
+      "pr_auc": 0.3636,
+      "brier": 0.0622,
+      "ece_10q": 0.0098,
+      "sen_bayes5": 0.6586,
+      "spe_bayes5": 0.8578
+    },
+    {
+      "endpoint": "ckd_albuminuria_only",
+      "model": "DualHeadTabResNet",
+      "roc_auc": 0.7346,
+      "roc_auc_ci_lo": 0.71,
+      "roc_auc_ci_hi": 0.7598,
+      "pr_auc": 0.2604,
+      "brier": 0.0747,
+      "ece_10q": 0.0139,
+      "sen_bayes5": 0.3286,
+      "spe_bayes5": 0.9218
+    },
+    {
+      "endpoint": "ckd_albuminuria_only",
+      "model": "DualHead_LGBM_Union",
+      "roc_auc": 0.7388,
+      "roc_auc_ci_lo": 0.7149,
+      "roc_auc_ci_hi": 0.7621,
+      "pr_auc": 0.257,
+      "brier": 0.075,
+      "ece_10q": 0.0122,
+      "sen_bayes5": 0.3225,
+      "spe_bayes5": 0.9184
+    },
+    {
+      "endpoint": "ckd_albuminuria_only",
+      "model": "lgbm",
+      "roc_auc": 0.7317,
+      "roc_auc_ci_lo": 0.7067,
+      "roc_auc_ci_hi": 0.7566,
+      "pr_auc": 0.2582,
+      "brier": 0.0749,
+      "ece_10q": 0.0115,
+      "sen_bayes5": 0.3185,
+      "spe_bayes5": 0.9124
+    },
+    {
+      "endpoint": "ckd_albuminuria_only",
+      "model": "xgb",
+      "roc_auc": 0.7331,
+      "roc_auc_ci_lo": 0.7071,
+      "roc_auc_ci_hi": 0.7578,
+      "pr_auc": 0.2562,
+      "brier": 0.075,
+      "ece_10q": 0.0111,
+      "sen_bayes5": 0.3347,
+      "spe_bayes5": 0.9112
+    },
+    {
+      "endpoint": "ckd_albuminuria_only",
+      "model": "histgb",
+      "roc_auc": 0.7289,
+      "roc_auc_ci_lo": 0.7032,
+      "roc_auc_ci_hi": 0.7529,
+      "pr_auc": 0.2615,
+      "brier": 0.0748,
+      "ece_10q": 0.0103,
+      "sen_bayes5": 0.3266,
+      "spe_bayes5": 0.9148
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model": "DualHeadTabResNet",
+      "roc_auc": 0.8656,
+      "roc_auc_ci_lo": 0.8437,
+      "roc_auc_ci_hi": 0.8852,
+      "pr_auc": 0.2563,
+      "brier": 0.0376,
+      "ece_10q": 0.0107,
+      "sen_bayes5": 0.4355,
+      "spe_bayes5": 0.9332
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model": "DualHead_LGBM_Union",
+      "roc_auc": 0.8602,
+      "roc_auc_ci_lo": 0.8387,
+      "roc_auc_ci_hi": 0.8807,
+      "pr_auc": 0.2389,
+      "brier": 0.0382,
+      "ece_10q": 0.0105,
+      "sen_bayes5": 0.4395,
+      "spe_bayes5": 0.9334
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model": "lgbm",
+      "roc_auc": 0.8616,
+      "roc_auc_ci_lo": 0.8397,
+      "roc_auc_ci_hi": 0.8827,
+      "pr_auc": 0.2698,
+      "brier": 0.0376,
+      "ece_10q": 0.0092,
+      "sen_bayes5": 0.4516,
+      "spe_bayes5": 0.9319
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model": "xgb",
+      "roc_auc": 0.8599,
+      "roc_auc_ci_lo": 0.8383,
+      "roc_auc_ci_hi": 0.8812,
+      "pr_auc": 0.251,
+      "brier": 0.0381,
+      "ece_10q": 0.0103,
+      "sen_bayes5": 0.4476,
+      "spe_bayes5": 0.9292
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model": "histgb",
+      "roc_auc": 0.859,
+      "roc_auc_ci_lo": 0.8363,
+      "roc_auc_ci_hi": 0.8807,
+      "pr_auc": 0.2638,
+      "brier": 0.0377,
+      "ece_10q": 0.0096,
+      "sen_bayes5": 0.4677,
+      "spe_bayes5": 0.9275
+    }
+  ],
+  "phenotype_routing_summary": {
+    "DualHeadTabResNet": {
+      "egfr_only_n": 311,
+      "alb_only_n": 493,
+      "egfr_only_recall": 0.8392,
+      "alb_only_recall": 0.5984,
+      "balanced_routing_accuracy": 0.7188
+    },
+    "DualHead_LGBM_Union": {
+      "egfr_only_n": 311,
+      "alb_only_n": 493,
+      "egfr_only_recall": 0.8457,
+      "alb_only_recall": 0.5619,
+      "balanced_routing_accuracy": 0.7038
+    }
+  },
+  "phenotype_routing_matrix": [
+    {
+      "model": "DualHeadTabResNet",
+      "true_phenotype": "Stage3-5 Only (eGFR<60)",
+      "routed_creatinine_egfr": 261,
+      "routed_urine_acr": 50,
+      "recall": 0.8392
+    },
+    {
+      "model": "DualHeadTabResNet",
+      "true_phenotype": "Albuminuria Only (uACR>=30)",
+      "routed_creatinine_egfr": 198,
+      "routed_urine_acr": 295,
+      "recall": 0.5984
+    },
+    {
+      "model": "DualHead_LGBM_Union",
+      "true_phenotype": "Stage3-5 Only (eGFR<60)",
+      "routed_creatinine_egfr": 263,
+      "routed_urine_acr": 48,
+      "recall": 0.8457
+    },
+    {
+      "model": "DualHead_LGBM_Union",
+      "true_phenotype": "Albuminuria Only (uACR>=30)",
+      "routed_creatinine_egfr": 216,
+      "routed_urine_acr": 277,
+      "recall": 0.5619
+    }
+  ]
+}

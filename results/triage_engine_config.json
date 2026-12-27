@@ -1,0 +1,167 @@
+{
+  "version": "4.0.0",
+  "features": [
+    "age",
+    "sex_female",
+    "bmi",
+    "sbp",
+    "dbp",
+    "hba1c",
+    "total_chol_mmol",
+    "diabetes_hx",
+    "hypertension_hx",
+    "smoking_hx"
+  ],
+  "nominal_coverage": 0.9,
+  "bayes_5to1_threshold": 0.1667,
+  "platt_params": {
+    "any_ckd": {
+      "a0": 1.01172,
+      "b0": 0.01548
+    },
+    "stage35_egfr": {
+      "a0": 0.98786,
+      "b0": -0.01588
+    },
+    "albuminuria_uacr": {
+      "a0": 1.00003,
+      "b0": 0.00479
+    },
+    "kdigo_high_risk": {
+      "a0": 0.99509,
+      "b0": -0.00464
+    }
+  },
+  "race_age_multical": {
+    "global": {
+      "a0": 1.0117,
+      "b0": 0.0155
+    },
+    "strata": {
+      "Mexican American__18-44": {
+        "n_oof": 1207,
+        "pos_oof": 99,
+        "delta_a": -0.0219,
+        "delta_b": 0.0703
+      },
+      "Mexican American__45-64": {
+        "n_oof": 827,
+        "pos_oof": 126,
+        "delta_a": -0.0434,
+        "delta_b": -0.1496
+      },
+      "Mexican American__65+": {
+        "n_oof": 416,
+        "pos_oof": 151,
+        "delta_a": 0.1629,
+        "delta_b": 0.027
+      },
+      "Non-Hispanic Asian__18-44": {
+        "n_oof": 937,
+        "pos_oof": 61,
+        "delta_a": 0.003,
+        "delta_b": 0.0408
+      },
+      "Non-Hispanic Asian__45-64": {
+        "n_oof": 705,
+        "pos_oof": 92,
+        "delta_a": 0.0278,
+        "delta_b": 0.0064
+      },
+      "Non-Hispanic Asian__65+": {
+        "n_oof": 307,
+        "pos_oof": 77,
+        "delta_a": 0.156,
+        "delta_b": -0.4108
+      },
+      "Non-Hispanic Black__18-44": {
+        "n_oof": 1405,
+        "pos_oof": 108,
+        "delta_a": -0.0405,
+        "delta_b": -0.1951
+      },
+      "Non-Hispanic Black__45-64": {
+        "n_oof": 1201,
+        "pos_oof": 268,
+        "delta_a": -0.1766,
+        "delta_b": -0.0133
+      },
+      "Non-Hispanic Black__65+": {
+        "n_oof": 653,
+        "pos_oof": 308,
+        "delta_a": -0.1313,
+        "delta_b": 0.2781
+      },
+      "Non-Hispanic White__18-44": {
+        "n_oof": 2245,
+        "pos_oof": 149,
+        "delta_a": 0.037,
+        "delta_b": 0.0432
+      },
+      "Non-Hispanic White__45-64": {
+        "n_oof": 1761,
+        "pos_oof": 223,
+        "delta_a": 0.0764,
+        "delta_b": 0.0453
+      },
+      "Non-Hispanic White__65+": {
+        "n_oof": 1786,
+        "pos_oof": 721,
+        "delta_a": 0.0041,
+        "delta_b": 0.0373
+      },
+      "Other Hispanic__18-44": {
+        "n_oof": 700,
+        "pos_oof": 52,
+        "delta_a": -0.0771,
+        "delta_b": -0.0732
+      },
+      "Other Hispanic__45-64": {
+        "n_oof": 629,
+        "pos_oof": 78,
+        "delta_a": 0.0823,
+        "delta_b": -0.2275
+      },
+      "Other Hispanic__65+": {
+        "n_oof": 337,
+        "pos_oof": 94,
+        "delta_a": -0.0659,
+        "delta_b": -0.3521
+      },
+      "Other/Multi-Racial__18-44": {
+        "n_oof": 355,
+        "pos_oof": 24,
+        "delta_a": 0.1031,
+        "delta_b": 0.0635
+      },
+      "Other/Multi-Racial__45-64": {
+        "n_oof": 180,
+        "pos_oof": 39,
+        "delta_a": -0.0021,
+        "delta_b": 0.3102
+      },
+      "Other/Multi-Racial__65+": {
+        "n_oof": 94,
+        "pos_oof": 36,
+        "delta_a": -0.0818,
+        "delta_b": 0.0146
+      }
+    }
+  },
+  "base_prevalences": {
+    "any_ckd": 0.17186,
+    "stage35_egfr": 0.07437,
+    "albuminuria_uacr": 0.12569,
+    "kdigo_high_risk": 0.0531
+  },
+  "age_class_gc_mcp_q0": {
+    "18-44": 0.10793,
+    "45-64": 0.28675,
+    "65+": 0.60115
+  },
+  "age_class_gc_mcp_q1": {
+    "18-44": 0.95557,
+    "45-64": 0.92221,
+    "65+": 0.76743
+  }
+}

@@ -1,0 +1,619 @@
+{
+  "seed": 42,
+  "baselines_comparison": [
+    {
+      "endpoint": "ckd_kdigo",
+      "model": "Bang_SCORED_2007",
+      "roc_auc": 0.7688,
+      "pr_auc": 0.41,
+      "brier": 0.1203,
+      "ece_10q": 0.0321,
+      "sen_bayes5": 0.7814,
+      "spe_bayes5": 0.6004,
+      "bacc_bayes5": 0.6909,
+      "nb_100": 0.09915,
+      "nb_167": 0.06795,
+      "nb_250": 0.04569
+    },
+    {
+      "endpoint": "ckd_kdigo",
+      "model": "Tier_0_ZeroLab_LGBM",
+      "roc_auc": 0.7978,
+      "pr_auc": 0.4842,
+      "brier": 0.114,
+      "ece_10q": 0.0176,
+      "sen_bayes5": 0.7709,
+      "spe_bayes5": 0.7006,
+      "bacc_bayes5": 0.7357,
+      "nb_100": 0.10434,
+      "nb_167": 0.08274,
+      "nb_250": 0.05856
+    },
+    {
+      "endpoint": "ckd_kdigo",
+      "model": "Tier_1B_Common10_LGBM",
+      "roc_auc": 0.8033,
+      "pr_auc": 0.5041,
+      "brier": 0.1123,
+      "ece_10q": 0.0132,
+      "sen_bayes5": 0.7751,
+      "spe_bayes5": 0.7089,
+      "bacc_bayes5": 0.742,
+      "nb_100": 0.10535,
+      "nb_167": 0.08484,
+      "nb_250": 0.06103
+    },
+    {
+      "endpoint": "ckd_kdigo",
+      "model": "Tier_1C_CBC_LGBM",
+      "roc_auc": 0.8051,
+      "pr_auc": 0.5117,
+      "brier": 0.1117,
+      "ece_10q": 0.0157,
+      "sen_bayes5": 0.7656,
+      "spe_bayes5": 0.7096,
+      "bacc_bayes5": 0.7376,
+      "nb_100": 0.10523,
+      "nb_167": 0.08332,
+      "nb_250": 0.06182
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model": "Bang_SCORED_2007",
+      "roc_auc": 0.849,
+      "pr_auc": 0.2966,
+      "brier": 0.064,
+      "ece_10q": 0.0087,
+      "sen_bayes5": 0.5815,
+      "spe_bayes5": 0.8765,
+      "bacc_bayes5": 0.729,
+      "nb_100": 0.04089,
+      "nb_167": 0.0252,
+      "nb_250": 0.01227
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model": "Tier_0_ZeroLab_LGBM",
+      "roc_auc": 0.8584,
+      "pr_auc": 0.359,
+      "brier": 0.0625,
+      "ece_10q": 0.0106,
+      "sen_bayes5": 0.6344,
+      "spe_bayes5": 0.869,
+      "bacc_bayes5": 0.7517,
+      "nb_100": 0.04117,
+      "nb_167": 0.02817,
+      "nb_250": 0.01233
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model": "Tier_1B_Common10_LGBM",
+      "roc_auc": 0.8591,
+      "pr_auc": 0.354,
+      "brier": 0.0625,
+      "ece_10q": 0.0079,
+      "sen_bayes5": 0.6366,
+      "spe_bayes5": 0.8645,
+      "bacc_bayes5": 0.7505,
+      "nb_100": 0.04301,
+      "nb_167": 0.02752,
+      "nb_250": 0.01378
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model": "Tier_1C_CBC_LGBM",
+      "roc_auc": 0.8675,
+      "pr_auc": 0.3907,
+      "brier": 0.0606,
+      "ece_10q": 0.007,
+      "sen_bayes5": 0.663,
+      "spe_bayes5": 0.8674,
+      "bacc_bayes5": 0.7652,
+      "nb_100": 0.04248,
+      "nb_167": 0.03024,
+      "nb_250": 0.01891
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model": "Bang_SCORED_2007",
+      "roc_auc": 0.8464,
+      "pr_auc": 0.205,
+      "brier": 0.0386,
+      "ece_10q": 0.0175,
+      "sen_bayes5": 0.3911,
+      "spe_bayes5": 0.9476,
+      "bacc_bayes5": 0.6694,
+      "nb_100": 0.01472,
+      "nb_167": 0.00758,
+      "nb_250": 0.00091
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model": "Tier_0_ZeroLab_LGBM",
+      "roc_auc": 0.8559,
+      "pr_auc": 0.2464,
+      "brier": 0.038,
+      "ece_10q": 0.0086,
+      "sen_bayes5": 0.4234,
+      "spe_bayes5": 0.9341,
+      "bacc_bayes5": 0.6788,
+      "nb_100": 0.0141,
+      "nb_167": 0.00645,
+      "nb_250": 0.00199
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model": "Tier_1B_Common10_LGBM",
+      "roc_auc": 0.8616,
+      "pr_auc": 0.2698,
+      "brier": 0.0376,
+      "ece_10q": 0.0092,
+      "sen_bayes5": 0.4516,
+      "spe_bayes5": 0.9319,
+      "bacc_bayes5": 0.6917,
+      "nb_100": 0.01525,
+      "nb_167": 0.00729,
+      "nb_250": 0.00357
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model": "Tier_1C_CBC_LGBM",
+      "roc_auc": 0.8701,
+      "pr_auc": 0.3087,
+      "brier": 0.0368,
+      "ece_10q": 0.0115,
+      "sen_bayes5": 0.5081,
+      "spe_bayes5": 0.932,
+      "bacc_bayes5": 0.7201,
+      "nb_100": 0.01553,
+      "nb_167": 0.00986,
+      "nb_250": 0.00405
+    }
+  ],
+  "nri_idi_delta_auc_vs_bang_scored": [
+    {
+      "endpoint": "ckd_kdigo",
+      "model_vs_scored": "Tier_0_ZeroLab_LGBM",
+      "delta_roc_auc": {
+        "obs_diff": 0.029,
+        "ci_low": 0.0192,
+        "ci_high": 0.03882,
+        "p_value": 0.0,
+        "p_holm": 0.0
+      },
+      "continuous_nri": {
+        "value": 0.2511,
+        "ci_low": 0.1817,
+        "ci_high": 0.3173,
+        "p_value": 0.0
+      },
+      "categorical_nri_at_bayes5": {
+        "value": 0.0897,
+        "ci_low": 0.0653,
+        "ci_high": 0.1149,
+        "p_value": 0.0
+      },
+      "idi": {
+        "value": 0.0273,
+        "ci_low": 0.0174,
+        "ci_high": 0.0364,
+        "p_value": 0.0
+      }
+    },
+    {
+      "endpoint": "ckd_kdigo",
+      "model_vs_scored": "Tier_1B_Common10_LGBM",
+      "delta_roc_auc": {
+        "obs_diff": 0.03448,
+        "ci_low": 0.02421,
+        "ci_high": 0.04433,
+        "p_value": 0.0,
+        "p_holm": 0.0
+      },
+      "continuous_nri": {
+        "value": 0.2514,
+        "ci_low": 0.1834,
+        "ci_high": 0.3208,
+        "p_value": 0.0
+      },
+      "categorical_nri_at_bayes5": {
+        "value": 0.1022,
+        "ci_low": 0.0766,
+        "ci_high": 0.1275,
+        "p_value": 0.0
+      },
+      "idi": {
+        "value": 0.0395,
+        "ci_low": 0.0289,
+        "ci_high": 0.0493,
+        "p_value": 0.0
+      }
+    },
+    {
+      "endpoint": "ckd_kdigo",
+      "model_vs_scored": "Tier_1C_CBC_LGBM",
+      "delta_roc_auc": {
+        "obs_diff": 0.0363,
+        "ci_low": 0.02623,
+        "ci_high": 0.04649,
+        "p_value": 0.0,
+        "p_holm": 0.0
+      },
+      "continuous_nri": {
+        "value": 0.3514,
+        "ci_low": 0.2794,
+        "ci_high": 0.419,
+        "p_value": 0.0
+      },
+      "categorical_nri_at_bayes5": {
+        "value": 0.0934,
+        "ci_low": 0.0686,
+        "ci_high": 0.1189,
+        "p_value": 0.0
+      },
+      "idi": {
+        "value": 0.0493,
+        "ci_low": 0.0392,
+        "ci_high": 0.0594,
+        "p_value": 0.0
+      }
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model_vs_scored": "Tier_0_ZeroLab_LGBM",
+      "delta_roc_auc": {
+        "obs_diff": 0.0094,
+        "ci_low": 0.00026,
+        "ci_high": 0.01818,
+        "p_value": 0.044,
+        "p_holm": 0.132
+      },
+      "continuous_nri": {
+        "value": 0.2244,
+        "ci_low": 0.1224,
+        "ci_high": 0.3098,
+        "p_value": 0.0
+      },
+      "categorical_nri_at_bayes5": {
+        "value": 0.0454,
+        "ci_low": -0.001,
+        "ci_high": 0.0888,
+        "p_value": 0.054
+      },
+      "idi": {
+        "value": -0.0032,
+        "ci_low": -0.018,
+        "ci_high": 0.0114,
+        "p_value": 0.63
+      }
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model_vs_scored": "Tier_1B_Common10_LGBM",
+      "delta_roc_auc": {
+        "obs_diff": 0.01007,
+        "ci_low": 0.0008,
+        "ci_high": 0.01909,
+        "p_value": 0.03,
+        "p_holm": 0.12
+      },
+      "continuous_nri": {
+        "value": 0.2026,
+        "ci_low": 0.1016,
+        "ci_high": 0.3046,
+        "p_value": 0.0
+      },
+      "categorical_nri_at_bayes5": {
+        "value": 0.043,
+        "ci_low": -0.0034,
+        "ci_high": 0.0865,
+        "p_value": 0.072
+      },
+      "idi": {
+        "value": -0.0022,
+        "ci_low": -0.0165,
+        "ci_high": 0.012,
+        "p_value": 0.75
+      }
+    },
+    {
+      "endpoint": "ckd_stage35",
+      "model_vs_scored": "Tier_1C_CBC_LGBM",
+      "delta_roc_auc": {
+        "obs_diff": 0.01847,
+        "ci_low": 0.00964,
+        "ci_high": 0.028,
+        "p_value": 0.0,
+        "p_holm": 0.0
+      },
+      "continuous_nri": {
+        "value": 0.3731,
+        "ci_low": 0.2767,
+        "ci_high": 0.4659,
+        "p_value": 0.0
+      },
+      "categorical_nri_at_bayes5": {
+        "value": 0.0724,
+        "ci_low": 0.0304,
+        "ci_high": 0.1161,
+        "p_value": 0.0
+      },
+      "idi": {
+        "value": 0.0296,
+        "ci_low": 0.0157,
+        "ci_high": 0.0445,
+        "p_value": 0.0
+      }
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model_vs_scored": "Tier_0_ZeroLab_LGBM",
+      "delta_roc_auc": {
+        "obs_diff": 0.00953,
+        "ci_low": -0.00463,
+        "ci_high": 0.0243,
+        "p_value": 0.24,
+        "p_holm": 0.24
+      },
+      "continuous_nri": {
+        "value": 0.0179,
+        "ci_low": -0.1107,
+        "ci_high": 0.1315,
+        "p_value": 0.8
+      },
+      "categorical_nri_at_bayes5": {
+        "value": 0.0188,
+        "ci_low": -0.0415,
+        "ci_high": 0.0841,
+        "p_value": 0.514
+      },
+      "idi": {
+        "value": -0.0058,
+        "ci_low": -0.0232,
+        "ci_high": 0.0111,
+        "p_value": 0.506
+      }
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model_vs_scored": "Tier_1B_Common10_LGBM",
+      "delta_roc_auc": {
+        "obs_diff": 0.01522,
+        "ci_low": 0.00018,
+        "ci_high": 0.0318,
+        "p_value": 0.048,
+        "p_holm": 0.132
+      },
+      "continuous_nri": {
+        "value": 0.1197,
+        "ci_low": -0.0099,
+        "ci_high": 0.2498,
+        "p_value": 0.066
+      },
+      "categorical_nri_at_bayes5": {
+        "value": 0.0447,
+        "ci_low": -0.0191,
+        "ci_high": 0.1129,
+        "p_value": 0.148
+      },
+      "idi": {
+        "value": 0.0045,
+        "ci_low": -0.0138,
+        "ci_high": 0.0239,
+        "p_value": 0.622
+      }
+    },
+    {
+      "endpoint": "ckd_kdigo_high_risk",
+      "model_vs_scored": "Tier_1C_CBC_LGBM",
+      "delta_roc_auc": {
+        "obs_diff": 0.02371,
+        "ci_low": 0.00908,
+        "ci_high": 0.03949,
+        "p_value": 0.002,
+        "p_holm": 0.01
+      },
+      "continuous_nri": {
+        "value": 0.3884,
+        "ci_low": 0.2613,
+        "ci_high": 0.521,
+        "p_value": 0.0
+      },
+      "categorical_nri_at_bayes5": {
+        "value": 0.1014,
+        "ci_low": 0.0336,
+        "ci_high": 0.1699,
+        "p_value": 0.006
+      },
+      "idi": {
+        "value": 0.0464,
+        "ci_low": 0.0258,
+        "ci_high": 0.0684,
+        "p_value": 0.0
+      }
+    }
+  ],
+  "matched_workload_undiagnosed_yield": [
+    {
+      "rule": "Bang_SCORED_ge_4",
+      "n_flagged": 2557,
+      "pct_population_flagged": 48.26,
+      "undiagnosed_detected": 611,
+      "pct_undiagnosed_detected": 77.74,
+      "nns": 4.18
+    },
+    {
+      "rule": "Tier_1B_LGBM_matched_to_SCORED_ge_4",
+      "n_flagged": 2557,
+      "pct_population_flagged": 48.26,
+      "undiagnosed_detected": 660,
+      "pct_undiagnosed_detected": 83.97,
+      "nns": 3.87
+    },
+    {
+      "rule": "KDIGO_Guideline_Rule",
+      "n_flagged": 3192,
+      "pct_population_flagged": 60.25,
+      "undiagnosed_detected": 677,
+      "pct_undiagnosed_detected": 86.13,
+      "nns": 4.71
+    },
+    {
+      "rule": "Tier_1B_LGBM_matched_to_KDIGO_Rule",
+      "n_flagged": 3192,
+      "pct_population_flagged": 60.25,
+      "undiagnosed_detected": 704,
+      "pct_undiagnosed_detected": 89.57,
+      "nns": 4.53
+    },
+    {
+      "rule": "Tier_1B_LGBM_Bayes_5to1",
+      "n_flagged": 2055,
+      "pct_population_flagged": 38.79,
+      "undiagnosed_detected": 612,
+      "pct_undiagnosed_detected": 77.86,
+      "nns": 3.36
+    },
+    {
+      "rule": "Tier_1B_LGBM_Bayes_10to1",
+      "n_flagged": 3051,
+      "pct_population_flagged": 57.59,
+      "undiagnosed_detected": 694,
+      "pct_undiagnosed_detected": 88.3,
+      "nns": 4.4
+    }
+  ],
+  "survey_weighted_metrics": [
+    {
+      "model": "Bang_SCORED_2007",
+      "n_unweighted": 5516,
+      "us_adults_represented_millions": 221.33,
+      "weighted_prevalence_pct": 13.9,
+      "weighted_roc_auc": 0.7783,
+      "weighted_pr_auc": 0.3844,
+      "weighted_brier": 0.1009,
+      "weighted_ece_10q": 0.0224,
+      "weighted_citl": 0.0202
+    },
+    {
+      "model": "Tier_0_ZeroLab_LGBM",
+      "n_unweighted": 5516,
+      "us_adults_represented_millions": 221.33,
+      "weighted_prevalence_pct": 13.9,
+      "weighted_roc_auc": 0.8054,
+      "weighted_pr_auc": 0.4537,
+      "weighted_brier": 0.0962,
+      "weighted_ece_10q": 0.0138,
+      "weighted_citl": 0.0125
+    },
+    {
+      "model": "Tier_1B_Common10_LGBM_global",
+      "n_unweighted": 5516,
+      "us_adults_represented_millions": 221.33,
+      "weighted_prevalence_pct": 13.9,
+      "weighted_roc_auc": 0.8101,
+      "weighted_pr_auc": 0.4822,
+      "weighted_brier": 0.0944,
+      "weighted_ece_10q": 0.0131,
+      "weighted_citl": 0.0129
+    },
+    {
+      "model": "Tier_1B_Common10_LGBM_race_age_mc",
+      "n_unweighted": 5516,
+      "us_adults_represented_millions": 221.33,
+      "weighted_prevalence_pct": 13.9,
+      "weighted_roc_auc": 0.8131,
+      "weighted_pr_auc": 0.4854,
+      "weighted_brier": 0.0939,
+      "weighted_ece_10q": 0.0147,
+      "weighted_citl": 0.0122
+    },
+    {
+      "model": "Tier_1C_CBC_LGBM",
+      "n_unweighted": 5516,
+      "us_adults_represented_millions": 221.33,
+      "weighted_prevalence_pct": 13.9,
+      "weighted_roc_auc": 0.8113,
+      "weighted_pr_auc": 0.4855,
+      "weighted_brier": 0.0942,
+      "weighted_ece_10q": 0.0157,
+      "weighted_citl": 0.0139
+    }
+  ],
+  "survey_weighted_race_citl": {
+    "Mexican American": {
+      "us_millions": 16.11,
+      "weighted_prev_pct": 10.39,
+      "global_platt_citl": 0.0184,
+      "race_age_mc_citl": 0.0194
+    },
+    "Non-Hispanic Asian": {
+      "us_millions": 13.81,
+      "weighted_prev_pct": 13.37,
+      "global_platt_citl": -0.0153,
+      "race_age_mc_citl": -0.0258
+    },
+    "Non-Hispanic Black": {
+      "us_millions": 22.69,
+      "weighted_prev_pct": 19.64,
+      "global_platt_citl": -0.0206,
+      "race_age_mc_citl": -0.0007
+    },
+    "Non-Hispanic White": {
+      "us_millions": 134.34,
+      "weighted_prev_pct": 13.99,
+      "global_platt_citl": 0.0184,
+      "race_age_mc_citl": 0.0164
+    },
+    "Other Hispanic": {
+      "us_millions": 21.55,
+      "weighted_prev_pct": 9.34,
+      "global_platt_citl": 0.0353,
+      "race_age_mc_citl": 0.0214
+    },
+    "Other/Multi-Racial": {
+      "us_millions": 12.84,
+      "weighted_prev_pct": 15.49,
+      "global_platt_citl": -0.0005,
+      "race_age_mc_citl": 0.0074
+    }
+  },
+  "us_national_projections_millions": {
+    "us_adults_with_kiq022_millions": 214.6,
+    "us_ckd_adults_millions": 29.98,
+    "us_unaware_ckd_adults_millions": 26.14,
+    "us_unaware_pct_weighted": 87.21,
+    "strategies_millions_detected": {
+      "Bang_SCORED_ge_4": {
+        "screened_millions": 74.34,
+        "undiagnosed_detected_millions": 17.59,
+        "pct_us_undiagnosed_detected": 67.3
+      },
+      "Tier_1B_matched_to_SCORED_ge_4": {
+        "screened_millions": 79.56,
+        "undiagnosed_detected_millions": 20.37,
+        "pct_us_undiagnosed_detected": 77.91
+      },
+      "KDIGO_Guideline_Rule": {
+        "screened_millions": 101.96,
+        "undiagnosed_detected_millions": 20.8,
+        "pct_us_undiagnosed_detected": 79.58
+      },
+      "Tier_1B_matched_to_KDIGO_Rule": {
+        "screened_millions": 105.66,
+        "undiagnosed_detected_millions": 22.05,
+        "pct_us_undiagnosed_detected": 84.34
+      },
+      "Tier_1B_Bayes_5to1": {
+        "screened_millions": 62.22,
+        "undiagnosed_detected_millions": 18.37,
+        "pct_us_undiagnosed_detected": 70.28
+      },
+      "Tier_1B_Bayes_10to1": {
+        "screened_millions": 100.0,
+        "undiagnosed_detected_millions": 21.79,
+        "pct_us_undiagnosed_detected": 83.35
+      }
+    }
+  }
+}

@@ -54,6 +54,7 @@ NHANES_2013_FILES = [
     "TCHOL_H.xpt",
     "SMQ_H.xpt",
     "KIQ_U_H.xpt",
+    "MCQ_H.xpt",
 ]
 
 NHANES_2015_BASE = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/"
@@ -70,6 +71,7 @@ NHANES_2015_FILES = [
     "TCHOL_I.xpt",
     "SMQ_I.xpt",
     "KIQ_U_I.xpt",
+    "MCQ_I.xpt",
 ]
 
 NHANES_2017_BASE = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/"
@@ -88,6 +90,7 @@ NHANES_2017_FILES = [
     "TRIGLY_J.xpt",
     "SMQ_J.xpt",
     "KIQ_U_J.xpt",
+    "MCQ_J.xpt",
 ]
 
 NHANES_2021_BASE = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/"
@@ -106,6 +109,7 @@ NHANES_2021_FILES = [
     ("TRIGLY_L.xpt", []),
     ("SMQ_L.xpt", []),
     ("KIQ_U_L.xpt", []),
+    ("MCQ_L.xpt", []),
 ]
 
 TAWAM_URLS = [

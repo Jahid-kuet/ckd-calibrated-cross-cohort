@@ -19,9 +19,11 @@ A fully reproducible, leak-free, zero-private-data research repository addressin
 ```text
 ckd_research/
 ├── src/
-│   ├── download_data.py                  # Fetches all 6 legal public cohorts + SHA-256 manifest
-│   ├── harmonize.py                      # CKD-EPI 2021 eGFR, KDIGO labels, KIQ022 exclusion, Tier-1 schema
-│   ├── audit_gaps.py                     # Empirical proof of the 4 verified research gaps
+│   ├── download_data.py                  # Fetches all 6 legal public cohorts + MCQ + SHA-256 manifest
+│   ├── harmonize.py                      # CKD-EPI 2021 eGFR, KDIGO tiers, WTMEC2YR, KIQ022/MCQ exclusions
+│   ├── metrics_utils.py                  # ECE, Platt, bootstrap CIs, Holm, DCA
+│   ├── survival_utils.py                 # Penalized Cox PH, Harrell C, KM, log-rank, IPCW AUC/Brier
+│   ├── audit_gaps.py                     # Milestone 1: Empirical proof of 4 research gaps
 │   ├── exp1_calibration_benchmark.py     # Milestone 2: calibration, thresholds & DCA
 │   ├── exp2_domain_adaptation.py         # Milestone 2: NHANES -> UAE Tawam transfer (20 splits)
 │   ├── exp3_xai_and_fairness.py          # Milestone 2: SHAP/PIA stability & subgroup audit
@@ -29,17 +31,24 @@ ckd_research/
 │   ├── exp5_conformal_uncertainty.py     # Milestone 3: Mondrian split conformal & selective referral
 │   ├── exp6_deep_tabular_and_cost_ladder.py # Milestone 3: TabResNet, FT-Transformer, stacking & cost ladder
 │   ├── exp7_stress_and_sample_efficiency.py # Milestone 3: sample efficiency, missing-lab & noise stress
+│   ├── exp8_clinical_baselines_and_survey_weights.py # Milestone 4: Bang SCORED, NRI/IDI & WTMEC2YR
+│   ├── exp9_group_conditional_conformal.py # Milestone 4: Age×Class & Race×Class GC-MCP
+│   ├── exp10_survival_transfer_tawam.py  # Milestone 4: 9-yr UAE Tawam survival transfer & KM
+│   ├── exp11_multitask_kdigo_phenotypes.py # Milestone 4: DualHeadTabResNet & lab routing
+│   ├── clinical_triage_engine.py         # Milestone 4: Deployable 253 KB triage engine + local SHAP
 │   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
-│   └── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
+│   ├── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
+│   └── make_figures_m4.py                # Milestone 4 figures (fig11–fig15)
 ├── notebooks/
 │   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
-├── tests/                                # Automated integrity & invariant test suite (M1 + M2 + M3)
-├── results/                              # Tracked manifests, JSON/CSV experiment outputs
-├── figures/                              # 10 publication-quality (300 DPI) PNG figures
+├── tests/                                # Automated integrity & invariant test suite (M1–M4)
+├── results/                              # Tracked manifests, JSON/CSV outputs & triage engine artifact
+├── figures/                              # 15 publication-quality (300 DPI) PNG figures
 └── docs/
     ├── MILESTONE_1_GAP_VERIFICATION.md        # Gap audit report (Bangla + English)
     ├── MILESTONE_2_METHODOLOGY_AND_RESULTS.md # Milestone 2 methodology & results
-    └── MILESTONE_3_ADVANCED_EXTENSIONS.md     # Milestone 3 technical experiment log
+    ├── MILESTONE_3_ADVANCED_EXTENSIONS.md     # Milestone 3 technical experiment log
+    └── MILESTONE_4_CLINICAL_TRANSLATION.md    # Milestone 4 clinical translation log
 ```
 
 ## Quick Verification (For Any User or Independent Auditor Agent)
@@ -65,9 +74,18 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (17 tests)
-.\.venv\Scripts\python.exe -m pytest tests/ -v
+# 4. Run full automated integrity & results test suite (25 tests)
+.\.venv\Scripts\pytest.exe tests/ -v
 ```
+
+## Headline Milestone 4 Results (See `docs/MILESTONE_4_CLINICAL_TRANSLATION.md`)
+
+- **Beats Published `Bang_SCORED_2007` Across 3 Endpoints (`p = 0.0000`):** On blind `NHANES 2021–2023`, `Tier_0_ZeroLab_LGBM` ($0 lab) beats `Bang_SCORED_2007` by **`+0.0290` AUC** (`0.7978` vs `0.7688`, `PR +7.42 pp`), `Tier_1B_Common10_LGBM` by **`+0.0345` AUC**, and `Tier_1C_CBC_LGBM` by **`+0.0363` AUC** (`ckd_kdigo_high_risk`: **`0.8701`**, `cNRI = +0.388`).
+- **CDC Survey-Weighted US Projections (`WTMEC2YR`, `221.3M` US adults):** **`26.1M (87.2%)`** of **`30.8M`** US CKD adults are unaware. Weighted `Tier_1B_race_age_mc` reaches **AUC `0.8131`** (`PR 0.4854`). At the exact `48.3%` workload of `SCORED >= 4`, our model detects **`660` vs `611`** undiagnosed CKD cases (**+2.8M US adults**).
+- **Group-Conditional Conformal (`age_class_gc_mcp` / `race_class_gc_mcp`):** Fixes young-adult (`18–44`) CKD under-coverage from **`0.565 → 0.904`** (LGBM) and **`0.609 → 0.913`** (XGB); `race_class_gc_mcp` lifts worst-race CKD coverage from **`0.854 → 0.912`** / **`0.872 → 0.917`**.
+- **9-Year UAE Tawam Survival Transfer (`transfer_cox_ph`):** 20-split C-index **`0.8022 ± 0.017`** (`5-yr IPCW AUC 0.8321`), beating both zero-shot (`0.7682`) and Tawam-only Cox (`0.7951`). 5-fold OOF **C-index `0.8203`**, **log-rank `χ² = 61.09`, `p = 5.42 × 10⁻¹⁴`** (Low **`0.6%`** vs High **`26.8%`**).
+- **Multi-Task Dual-Head Screening (`DualHeadTabResNet`):** Tops `ckd_stage35` (**`AUC 0.8627, PR 0.3741, ECE 0.0049`**) and `ckd_kdigo_high_risk` (**`AUC 0.8656`**), and routes first confirmatory lab test (`Creatinine/eGFR` vs `Urine ACR`) at **`BAcc = 71.9%`**.
+- **Deployable Triage Engine (`253.0 KB`):** Self-contained `CKDTriageEngine` combining calibrated risk, shrunk multicalibration, 90% GC-MCP set, phenotype routing, and local `TreeSHAP`.
 
 ## Headline Milestone 3 Results (See `docs/MILESTONE_3_ADVANCED_EXTENSIONS.md`)
 

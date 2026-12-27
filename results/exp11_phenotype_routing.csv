@@ -1,0 +1,5 @@
+model,true_phenotype,routed_creatinine_egfr,routed_urine_acr,recall
+DualHeadTabResNet,Stage3-5 Only (eGFR<60),261,50,0.8392
+DualHeadTabResNet,Albuminuria Only (uACR>=30),198,295,0.5984
+DualHead_LGBM_Union,Stage3-5 Only (eGFR<60),263,48,0.8457
+DualHead_LGBM_Union,Albuminuria Only (uACR>=30),216,277,0.5619

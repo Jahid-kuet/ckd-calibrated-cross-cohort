@@ -1,0 +1,132 @@
+[
+  {
+    "patient_label": "Case 1: Young Healthy Adult (28F)",
+    "age_band": "18-44",
+    "race_ethnicity": "Non-Hispanic White",
+    "risk_any_ckd_global_platt": 0.043,
+    "risk_any_ckd_multicalibrated": 0.0402,
+    "risk_stage35_egfr": 0.0021,
+    "risk_albuminuria_uacr": 0.0464,
+    "risk_kdigo_high_risk": 0.0064,
+    "conformal_set_90": [
+      0
+    ],
+    "conformal_thresholds": {
+      "q0": 0.1079,
+      "q1": 0.9556
+    },
+    "triage_decision": "SKIP_LAB",
+    "primary_confirmatory_test": "Urine ACR (Albuminuria)",
+    "recommendation": "Low risk (rule-out). Routine preventive follow-up; defer immediate kidney labs.",
+    "local_shap_log_odds": {
+      "age": -0.4888,
+      "sex_female": 0.1256,
+      "bmi": -0.1045,
+      "sbp": -0.2588,
+      "dbp": -0.042,
+      "hba1c": -0.1377,
+      "total_chol_mmol": 0.0225,
+      "diabetes_hx": -0.0407,
+      "hypertension_hx": -0.1993,
+      "smoking_hx": -0.0165
+    }
+  },
+  {
+    "patient_label": "Case 2: Middle-Aged Uncontrolled DM/HTN (54M, NH Black)",
+    "age_band": "45-64",
+    "race_ethnicity": "Non-Hispanic Black",
+    "risk_any_ckd_global_platt": 0.7111,
+    "risk_any_ckd_multicalibrated": 0.6754,
+    "risk_stage35_egfr": 0.0921,
+    "risk_albuminuria_uacr": 0.6533,
+    "risk_kdigo_high_risk": 0.3075,
+    "conformal_set_90": [
+      1
+    ],
+    "conformal_thresholds": {
+      "q0": 0.2868,
+      "q1": 0.9222
+    },
+    "triage_decision": "PRIORITY_REFER",
+    "primary_confirmatory_test": "Urine ACR (Albuminuria)",
+    "recommendation": "High risk (confident positive). Order confirmatory serum creatinine/eGFR + urine ACR promptly.",
+    "local_shap_log_odds": {
+      "age": -0.1137,
+      "sex_female": -0.0409,
+      "bmi": 0.0189,
+      "sbp": 0.8466,
+      "dbp": 0.2041,
+      "hba1c": 1.3037,
+      "total_chol_mmol": -0.0466,
+      "diabetes_hx": 0.3445,
+      "hypertension_hx": 0.2782,
+      "smoking_hx": 0.0215
+    }
+  },
+  {
+    "patient_label": "Case 3: Borderline Pre-Diabetic (52F, Mex. Amer.)",
+    "age_band": "45-64",
+    "race_ethnicity": "Mexican American",
+    "risk_any_ckd_global_platt": 0.125,
+    "risk_any_ckd_multicalibrated": 0.118,
+    "risk_stage35_egfr": 0.0418,
+    "risk_albuminuria_uacr": 0.1289,
+    "risk_kdigo_high_risk": 0.0251,
+    "conformal_set_90": [
+      0,
+      1
+    ],
+    "conformal_thresholds": {
+      "q0": 0.2868,
+      "q1": 0.9222
+    },
+    "triage_decision": "REFER_LAB",
+    "primary_confirmatory_test": "Urine ACR (Albuminuria)",
+    "recommendation": "Indeterminate risk. Refer for confirmatory serum creatinine/eGFR + urine ACR.",
+    "local_shap_log_odds": {
+      "age": -0.241,
+      "sex_female": 0.0575,
+      "bmi": -0.0416,
+      "sbp": -0.0133,
+      "dbp": -0.0145,
+      "hba1c": 0.0626,
+      "total_chol_mmol": -0.0721,
+      "diabetes_hx": -0.0599,
+      "hypertension_hx": 0.3575,
+      "smoking_hx": -0.0328
+    }
+  },
+  {
+    "patient_label": "Case 4: Elderly Hypertensive Smoker (74M, NH White)",
+    "age_band": "65+",
+    "race_ethnicity": "Non-Hispanic White",
+    "risk_any_ckd_global_platt": 0.3532,
+    "risk_any_ckd_multicalibrated": 0.3612,
+    "risk_stage35_egfr": 0.1827,
+    "risk_albuminuria_uacr": 0.2318,
+    "risk_kdigo_high_risk": 0.0836,
+    "conformal_set_90": [
+      0,
+      1
+    ],
+    "conformal_thresholds": {
+      "q0": 0.6011,
+      "q1": 0.7674
+    },
+    "triage_decision": "REFER_LAB",
+    "primary_confirmatory_test": "Serum Creatinine / eGFR",
+    "recommendation": "Indeterminate risk. Refer for confirmatory serum creatinine/eGFR + urine ACR.",
+    "local_shap_log_odds": {
+      "age": 0.8179,
+      "sex_female": -0.0485,
+      "bmi": -0.0866,
+      "sbp": 0.2736,
+      "dbp": -0.0628,
+      "hba1c": 0.1314,
+      "total_chol_mmol": 0.0011,
+      "diabetes_hx": -0.0753,
+      "hypertension_hx": 0.3311,
+      "smoking_hx": 0.0462
+    }
+  }
+]

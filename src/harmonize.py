@@ -99,7 +99,9 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     def rd(stem: str) -> pd.DataFrame:
         return pd.read_sas(folder / f"{stem}_{suffix}.xpt", format="xport")
 
-    demo = rd("DEMO")[["SEQN", "RIAGENDR", "RIDAGEYR", "RIDRETH3", "RIDEXPRG"]]
+    demo_raw = rd("DEMO")
+    demo_cols = [c for c in ["SEQN", "RIAGENDR", "RIDAGEYR", "RIDRETH3", "RIDEXPRG", "WTMEC2YR", "SDMVPSU", "SDMVSTRA"] if c in demo_raw.columns]
+    demo = demo_raw[demo_cols]
     biopro = rd("BIOPRO")[["SEQN", "LBXSCR", "LBXSBU"]]
     alb = rd("ALB_CR")[["SEQN", "URXUMA", "URDACT"]]
     cbc = rd("CBC")[["SEQN", "LBXHGB"]]
@@ -132,6 +134,17 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     else:
         df["KIQ022"] = np.nan
 
+    mcq_path = folder / f"MCQ_{suffix}.xpt"
+    mcq_cvd_cols = ["MCQ160C", "MCQ160D", "MCQ160E", "MCQ160F"]
+    if mcq_path.exists():
+        mcq_raw = pd.read_sas(mcq_path, format="xport")
+        keep_mcq = ["SEQN"] + [c for c in ["MCQ160B"] + mcq_cvd_cols if c in mcq_raw.columns]
+        df = df.merge(mcq_raw[keep_mcq], on="SEQN", how="left")
+    else:
+        df["MCQ160B"] = np.nan
+        for c in mcq_cvd_cols:
+            df[c] = np.nan
+
     # Adults >= 18 years with valid serum creatinine AND urine ACR
     # Exclude currently pregnant participants (RIDEXPRG == 1) per KDIGO screening convention
     df = df.loc[df["RIDAGEYR"] >= 18].copy()
@@ -157,6 +170,24 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     # Self-reported prior CKD diagnosis/awareness (STRICTLY excluded from model features!)
     out["ckd_awareness_kiq022"] = _yes_no_to_binary(df["KIQ022"])
 
+    # CDC MEC complex survey design weights (used ONLY for population-weighted inference)
+    out["wtmec2yr"] = pd.to_numeric(df["WTMEC2YR"], errors="coerce") if "WTMEC2YR" in df.columns else np.nan
+    out["sdmvpsu"] = pd.to_numeric(df["SDMVPSU"], errors="coerce") if "SDMVPSU" in df.columns else np.nan
+    out["sdmvstra"] = pd.to_numeric(df["SDMVSTRA"], errors="coerce") if "SDMVSTRA" in df.columns else np.nan
+
+    # CVD / CHF history (used ONLY for published Bang SCORED 2007 baseline — NOT in TIER1!)
+    out["chf_hx"] = _yes_no_to_binary(df["MCQ160B"]) if "MCQ160B" in df.columns else np.nan
+    present_cvd = [c for c in mcq_cvd_cols if c in df.columns]
+    if present_cvd:
+        cvd_bin = pd.DataFrame({c: _yes_no_to_binary(df[c]) for c in present_cvd}, index=df.index)
+        any_yes = (cvd_bin == 1.0).any(axis=1)
+        all_no = (cvd_bin == 0.0).all(axis=1)
+        cvd_hx = pd.Series(np.nan, index=df.index, dtype=float)
+        cvd_hx = cvd_hx.mask(all_no, 0.0).mask(any_yes, 1.0)
+        out["cvd_hx"] = cvd_hx
+    else:
+        out["cvd_hx"] = np.nan
+
     # Renal / target-defining variables (strictly excluded from Tier-1!)
     out["serum_creatinine_mgdl"] = pd.to_numeric(df["LBXSCR"], errors="coerce")
     out["bun_mgdl"] = pd.to_numeric(df["LBXSBU"], errors="coerce")
@@ -168,7 +199,14 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
 
     out["ckd_stage35"] = (out["egfr_ckdepi2021"] < 60.0).astype(int)
     out["albuminuria"] = (out["uacr_mg_g"] >= 30.0).astype(int)
+    out["ckd_albuminuria_only"] = ((out["uacr_mg_g"] >= 30.0) & (out["egfr_ckdepi2021"] >= 60.0)).astype(int)
     out["ckd_kdigo"] = ((out["egfr_ckdepi2021"] < 60.0) | (out["uacr_mg_g"] >= 30.0)).astype(int)
+    # Official KDIGO High / Very-High Risk prognosis category (eGFR < 45 OR G3a+A2/A3 OR uACR >= 300)
+    out["ckd_kdigo_high_risk"] = (
+        (out["egfr_ckdepi2021"] < 45.0)
+        | ((out["egfr_ckdepi2021"] < 60.0) & (out["uacr_mg_g"] >= 30.0))
+        | (out["uacr_mg_g"] >= 300.0)
+    ).astype(int)
 
     out = out.reset_index(drop=True)
     return out
