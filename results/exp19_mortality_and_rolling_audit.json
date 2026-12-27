@@ -1,0 +1,956 @@
+{
+  "seed": 42,
+  "race_at_inference": false,
+  "mortality_cutoff": "2019-12-31 (CDC/NCHS Public-Use Linked Mortality Files)",
+  "zero_month_followup_clamped_count": 4,
+  "n_boot": 300,
+  "p_value_floor": 0.00664,
+  "n_eligible": 15697,
+  "all_cause_deaths": 683,
+  "cvd_deaths": 184,
+  "median_followup_months": 47.0,
+  "conformal_empty_set_count": 0,
+  "false_positive_mortality": [
+    {
+      "group": "TN_NonCKD_ScreenNeg",
+      "n": 9767,
+      "all_cause_deaths": 93,
+      "cvd_deaths": 13,
+      "person_years": 39912.8,
+      "crude_all_cause_per_1000_py": 2.33,
+      "weighted_all_cause_per_1000_py": 2.34,
+      "crude_cvd_per_1000_py": 0.33,
+      "weighted_cvd_per_1000_py": 0.4,
+      "km_5yr_survival_all_cause": 0.9883,
+      "km_5yr_mortality_pct_all_cause": 1.17,
+      "km_5yr_mortality_pct_cvd": 0.2,
+      "model": "Tier_1B_Common10_LGBM",
+      "threshold": 0.1667
+    },
+    {
+      "group": "FP_NonCKD_ScreenPos",
+      "n": 3228,
+      "all_cause_deaths": 222,
+      "cvd_deaths": 40,
+      "person_years": 12219.1,
+      "crude_all_cause_per_1000_py": 18.17,
+      "weighted_all_cause_per_1000_py": 17.07,
+      "crude_cvd_per_1000_py": 3.27,
+      "weighted_cvd_per_1000_py": 3.26,
+      "km_5yr_survival_all_cause": 0.9104,
+      "km_5yr_mortality_pct_all_cause": 8.96,
+      "km_5yr_mortality_pct_cvd": 1.82,
+      "model": "Tier_1B_Common10_LGBM",
+      "threshold": 0.1667
+    },
+    {
+      "group": "FN_CKD_ScreenNeg",
+      "n": 792,
+      "all_cause_deaths": 21,
+      "cvd_deaths": 7,
+      "person_years": 3213.8,
+      "crude_all_cause_per_1000_py": 6.53,
+      "weighted_all_cause_per_1000_py": 4.63,
+      "crude_cvd_per_1000_py": 2.18,
+      "weighted_cvd_per_1000_py": 1.17,
+      "km_5yr_survival_all_cause": 0.966,
+      "km_5yr_mortality_pct_all_cause": 3.4,
+      "km_5yr_mortality_pct_cvd": 1.08,
+      "model": "Tier_1B_Common10_LGBM",
+      "threshold": 0.1667
+    },
+    {
+      "group": "TP_CKD_ScreenPos",
+      "n": 1910,
+      "all_cause_deaths": 347,
+      "cvd_deaths": 124,
+      "person_years": 6720.0,
+      "crude_all_cause_per_1000_py": 51.64,
+      "weighted_all_cause_per_1000_py": 49.05,
+      "crude_cvd_per_1000_py": 18.45,
+      "weighted_cvd_per_1000_py": 16.56,
+      "km_5yr_survival_all_cause": 0.7622,
+      "km_5yr_mortality_pct_all_cause": 23.78,
+      "km_5yr_mortality_pct_cvd": 9.56,
+      "model": "Tier_1B_Common10_LGBM",
+      "threshold": 0.1667
+    },
+    {
+      "group": "TN_NonCKD_ScreenNeg",
+      "n": 9697,
+      "all_cause_deaths": 89,
+      "cvd_deaths": 12,
+      "person_years": 39592.5,
+      "crude_all_cause_per_1000_py": 2.25,
+      "weighted_all_cause_per_1000_py": 2.33,
+      "crude_cvd_per_1000_py": 0.3,
+      "weighted_cvd_per_1000_py": 0.37,
+      "km_5yr_survival_all_cause": 0.9889,
+      "km_5yr_mortality_pct_all_cause": 1.11,
+      "km_5yr_mortality_pct_cvd": 0.19,
+      "model": "Tier_0_ZeroLab_LGBM",
+      "threshold": 0.1667
+    },
+    {
+      "group": "FP_NonCKD_ScreenPos",
+      "n": 3298,
+      "all_cause_deaths": 226,
+      "cvd_deaths": 41,
+      "person_years": 12539.5,
+      "crude_all_cause_per_1000_py": 18.02,
+      "weighted_all_cause_per_1000_py": 16.42,
+      "crude_cvd_per_1000_py": 3.27,
+      "weighted_cvd_per_1000_py": 3.26,
+      "km_5yr_survival_all_cause": 0.9107,
+      "km_5yr_mortality_pct_all_cause": 8.93,
+      "km_5yr_mortality_pct_cvd": 1.8,
+      "model": "Tier_0_ZeroLab_LGBM",
+      "threshold": 0.1667
+    },
+    {
+      "group": "FN_CKD_ScreenNeg",
+      "n": 803,
+      "all_cause_deaths": 21,
+      "cvd_deaths": 7,
+      "person_years": 3228.3,
+      "crude_all_cause_per_1000_py": 6.5,
+      "weighted_all_cause_per_1000_py": 4.74,
+      "crude_cvd_per_1000_py": 2.17,
+      "weighted_cvd_per_1000_py": 1.19,
+      "km_5yr_survival_all_cause": 0.9662,
+      "km_5yr_mortality_pct_all_cause": 3.38,
+      "km_5yr_mortality_pct_cvd": 1.07,
+      "model": "Tier_0_ZeroLab_LGBM",
+      "threshold": 0.1667
+    },
+    {
+      "group": "TP_CKD_ScreenPos",
+      "n": 1899,
+      "all_cause_deaths": 347,
+      "cvd_deaths": 124,
+      "person_years": 6705.5,
+      "crude_all_cause_per_1000_py": 51.75,
+      "weighted_all_cause_per_1000_py": 48.58,
+      "crude_cvd_per_1000_py": 18.49,
+      "weighted_cvd_per_1000_py": 16.41,
+      "km_5yr_survival_all_cause": 0.7617,
+      "km_5yr_mortality_pct_all_cause": 23.83,
+      "km_5yr_mortality_pct_cvd": 9.57,
+      "model": "Tier_0_ZeroLab_LGBM",
+      "threshold": 0.1667
+    }
+  ],
+  "false_positive_logrank": {
+    "Tier_1B_Common10_LGBM": {
+      "all4_all_cause": {
+        "chi2": 1377.7704,
+        "df": 3,
+        "p_value": 1.962434617094283e-298
+      },
+      "fp_vs_tn_all_cause": {
+        "chi2": 398.3889,
+        "df": 1,
+        "p_value": 1.234965441325275e-88
+      },
+      "fp_vs_tn_cvd": {
+        "chi2": 82.2021,
+        "df": 1,
+        "p_value": 1.2285661639933952e-19
+      }
+    },
+    "Tier_0_ZeroLab_LGBM": {
+      "all4_all_cause": {
+        "chi2": 1381.5473,
+        "df": 3,
+        "p_value": 2.973412423734753e-299
+      },
+      "fp_vs_tn_all_cause": {
+        "chi2": 401.9316,
+        "df": 1,
+        "p_value": 2.0914731570528367e-89
+      },
+      "fp_vs_tn_cvd": {
+        "chi2": 84.7379,
+        "df": 1,
+        "p_value": 3.4065970899908263e-20
+      }
+    }
+  },
+  "false_positive_cox_hr": {
+    "Tier_1B_Common10_LGBM": {
+      "all_cause_age_sex": {
+        "ahr": 2.148,
+        "ci_lo": 1.558,
+        "ci_hi": 2.881,
+        "p_value": 0.00664
+      },
+      "all_cause_age_sex_cycle": {
+        "ahr": 2.156,
+        "ci_lo": 1.648,
+        "ci_hi": 3.044,
+        "p_value": 0.00664
+      },
+      "cvd_age_sex_cycle": {
+        "ahr": 1.721,
+        "ci_lo": 0.722,
+        "ci_hi": 4.324,
+        "p_value": 0.31229
+      }
+    },
+    "Tier_0_ZeroLab_LGBM": {
+      "all_cause_age_sex": {
+        "ahr": 2.25,
+        "ci_lo": 1.555,
+        "ci_hi": 3.084,
+        "p_value": 0.00664
+      },
+      "all_cause_age_sex_cycle": {
+        "ahr": 2.257,
+        "ci_lo": 1.673,
+        "ci_hi": 3.213,
+        "p_value": 0.00664
+      },
+      "cvd_age_sex_cycle": {
+        "ahr": 1.937,
+        "ci_lo": 0.694,
+        "ci_hi": 5.731,
+        "p_value": 0.2392
+      }
+    }
+  },
+  "km_curves_tier1b": {
+    "TN_NonCKD_ScreenNeg": [
+      {
+        "t_yr": 0.0,
+        "surv": 1.0
+      },
+      {
+        "t_yr": 0.25,
+        "surv": 0.9994
+      },
+      {
+        "t_yr": 0.5,
+        "surv": 0.9991
+      },
+      {
+        "t_yr": 0.75,
+        "surv": 0.9986
+      },
+      {
+        "t_yr": 1.0,
+        "surv": 0.9978
+      },
+      {
+        "t_yr": 1.25,
+        "surv": 0.9973
+      },
+      {
+        "t_yr": 1.5,
+        "surv": 0.9969
+      },
+      {
+        "t_yr": 1.75,
+        "surv": 0.9962
+      },
+      {
+        "t_yr": 2.0,
+        "surv": 0.9956
+      },
+      {
+        "t_yr": 2.25,
+        "surv": 0.995
+      },
+      {
+        "t_yr": 2.5,
+        "surv": 0.9944
+      },
+      {
+        "t_yr": 2.75,
+        "surv": 0.994
+      },
+      {
+        "t_yr": 3.0,
+        "surv": 0.9932
+      },
+      {
+        "t_yr": 3.25,
+        "surv": 0.9925
+      },
+      {
+        "t_yr": 3.5,
+        "surv": 0.9917
+      },
+      {
+        "t_yr": 3.75,
+        "surv": 0.9913
+      },
+      {
+        "t_yr": 4.0,
+        "surv": 0.9904
+      },
+      {
+        "t_yr": 4.25,
+        "surv": 0.9896
+      },
+      {
+        "t_yr": 4.5,
+        "surv": 0.9894
+      },
+      {
+        "t_yr": 4.75,
+        "surv": 0.9889
+      },
+      {
+        "t_yr": 5.0,
+        "surv": 0.9883
+      },
+      {
+        "t_yr": 5.25,
+        "surv": 0.9874
+      },
+      {
+        "t_yr": 5.5,
+        "surv": 0.9874
+      },
+      {
+        "t_yr": 5.75,
+        "surv": 0.987
+      },
+      {
+        "t_yr": 6.0,
+        "surv": 0.9864
+      }
+    ],
+    "FP_NonCKD_ScreenPos": [
+      {
+        "t_yr": 0.0,
+        "surv": 1.0
+      },
+      {
+        "t_yr": 0.25,
+        "surv": 0.9981
+      },
+      {
+        "t_yr": 0.5,
+        "surv": 0.9947
+      },
+      {
+        "t_yr": 0.75,
+        "surv": 0.991
+      },
+      {
+        "t_yr": 1.0,
+        "surv": 0.9888
+      },
+      {
+        "t_yr": 1.25,
+        "surv": 0.9844
+      },
+      {
+        "t_yr": 1.5,
+        "surv": 0.98
+      },
+      {
+        "t_yr": 1.75,
+        "surv": 0.9776
+      },
+      {
+        "t_yr": 2.0,
+        "surv": 0.9725
+      },
+      {
+        "t_yr": 2.25,
+        "surv": 0.9698
+      },
+      {
+        "t_yr": 2.5,
+        "surv": 0.9661
+      },
+      {
+        "t_yr": 2.75,
+        "surv": 0.9618
+      },
+      {
+        "t_yr": 3.0,
+        "surv": 0.9549
+      },
+      {
+        "t_yr": 3.25,
+        "surv": 0.9506
+      },
+      {
+        "t_yr": 3.5,
+        "surv": 0.949
+      },
+      {
+        "t_yr": 3.75,
+        "surv": 0.9461
+      },
+      {
+        "t_yr": 4.0,
+        "surv": 0.9424
+      },
+      {
+        "t_yr": 4.25,
+        "surv": 0.9361
+      },
+      {
+        "t_yr": 4.5,
+        "surv": 0.9263
+      },
+      {
+        "t_yr": 4.75,
+        "surv": 0.9169
+      },
+      {
+        "t_yr": 5.0,
+        "surv": 0.9104
+      },
+      {
+        "t_yr": 5.25,
+        "surv": 0.8996
+      },
+      {
+        "t_yr": 5.5,
+        "surv": 0.8922
+      },
+      {
+        "t_yr": 5.75,
+        "surv": 0.8825
+      },
+      {
+        "t_yr": 6.0,
+        "surv": 0.8759
+      }
+    ],
+    "FN_CKD_ScreenNeg": [
+      {
+        "t_yr": 0.0,
+        "surv": 1.0
+      },
+      {
+        "t_yr": 0.25,
+        "surv": 1.0
+      },
+      {
+        "t_yr": 0.5,
+        "surv": 0.9987
+      },
+      {
+        "t_yr": 0.75,
+        "surv": 0.9962
+      },
+      {
+        "t_yr": 1.0,
+        "surv": 0.9962
+      },
+      {
+        "t_yr": 1.25,
+        "surv": 0.9949
+      },
+      {
+        "t_yr": 1.5,
+        "surv": 0.9922
+      },
+      {
+        "t_yr": 1.75,
+        "surv": 0.9908
+      },
+      {
+        "t_yr": 2.0,
+        "surv": 0.9908
+      },
+      {
+        "t_yr": 2.25,
+        "surv": 0.9908
+      },
+      {
+        "t_yr": 2.5,
+        "surv": 0.9892
+      },
+      {
+        "t_yr": 2.75,
+        "surv": 0.9824
+      },
+      {
+        "t_yr": 3.0,
+        "surv": 0.9824
+      },
+      {
+        "t_yr": 3.25,
+        "surv": 0.9805
+      },
+      {
+        "t_yr": 3.5,
+        "surv": 0.9805
+      },
+      {
+        "t_yr": 3.75,
+        "surv": 0.9785
+      },
+      {
+        "t_yr": 4.0,
+        "surv": 0.9738
+      },
+      {
+        "t_yr": 4.25,
+        "surv": 0.9689
+      },
+      {
+        "t_yr": 4.5,
+        "surv": 0.9689
+      },
+      {
+        "t_yr": 4.75,
+        "surv": 0.966
+      },
+      {
+        "t_yr": 5.0,
+        "surv": 0.966
+      },
+      {
+        "t_yr": 5.25,
+        "surv": 0.9623
+      },
+      {
+        "t_yr": 5.5,
+        "surv": 0.9623
+      },
+      {
+        "t_yr": 5.75,
+        "surv": 0.9577
+      },
+      {
+        "t_yr": 6.0,
+        "surv": 0.9577
+      }
+    ],
+    "TP_CKD_ScreenPos": [
+      {
+        "t_yr": 0.0,
+        "surv": 1.0
+      },
+      {
+        "t_yr": 0.25,
+        "surv": 0.9921
+      },
+      {
+        "t_yr": 0.5,
+        "surv": 0.9817
+      },
+      {
+        "t_yr": 0.75,
+        "surv": 0.9686
+      },
+      {
+        "t_yr": 1.0,
+        "surv": 0.9613
+      },
+      {
+        "t_yr": 1.25,
+        "surv": 0.9495
+      },
+      {
+        "t_yr": 1.5,
+        "surv": 0.9382
+      },
+      {
+        "t_yr": 1.75,
+        "surv": 0.9288
+      },
+      {
+        "t_yr": 2.0,
+        "surv": 0.9181
+      },
+      {
+        "t_yr": 2.25,
+        "surv": 0.9041
+      },
+      {
+        "t_yr": 2.5,
+        "surv": 0.8929
+      },
+      {
+        "t_yr": 2.75,
+        "surv": 0.8795
+      },
+      {
+        "t_yr": 3.0,
+        "surv": 0.8627
+      },
+      {
+        "t_yr": 3.25,
+        "surv": 0.8551
+      },
+      {
+        "t_yr": 3.5,
+        "surv": 0.84
+      },
+      {
+        "t_yr": 3.75,
+        "surv": 0.8259
+      },
+      {
+        "t_yr": 4.0,
+        "surv": 0.8146
+      },
+      {
+        "t_yr": 4.25,
+        "surv": 0.8077
+      },
+      {
+        "t_yr": 4.5,
+        "surv": 0.7897
+      },
+      {
+        "t_yr": 4.75,
+        "surv": 0.7796
+      },
+      {
+        "t_yr": 5.0,
+        "surv": 0.7622
+      },
+      {
+        "t_yr": 5.25,
+        "surv": 0.7496
+      },
+      {
+        "t_yr": 5.5,
+        "surv": 0.7396
+      },
+      {
+        "t_yr": 5.75,
+        "surv": 0.7216
+      },
+      {
+        "t_yr": 6.0,
+        "surv": 0.7077
+      }
+    ]
+  },
+  "conformal_safety_mortality": [
+    {
+      "group": "Skip_{0}",
+      "n": 2198,
+      "all_cause_deaths": 41,
+      "cvd_deaths": 4,
+      "person_years": 9177.6,
+      "crude_all_cause_per_1000_py": 4.47,
+      "weighted_all_cause_per_1000_py": 3.47,
+      "crude_cvd_per_1000_py": 0.44,
+      "weighted_cvd_per_1000_py": 0.1,
+      "km_5yr_survival_all_cause": 0.9774,
+      "km_5yr_mortality_pct_all_cause": 2.26,
+      "km_5yr_mortality_pct_cvd": 0.26,
+      "pct_of_cohort": 14.0,
+      "pct_of_cohort_weighted": 16.56
+    },
+    {
+      "group": "Refer_{0,1}",
+      "n": 11058,
+      "all_cause_deaths": 400,
+      "cvd_deaths": 107,
+      "person_years": 43899.6,
+      "crude_all_cause_per_1000_py": 9.11,
+      "weighted_all_cause_per_1000_py": 7.58,
+      "crude_cvd_per_1000_py": 2.44,
+      "weighted_cvd_per_1000_py": 2.06,
+      "km_5yr_survival_all_cause": 0.9542,
+      "km_5yr_mortality_pct_all_cause": 4.58,
+      "km_5yr_mortality_pct_cvd": 1.31,
+      "pct_of_cohort": 70.45,
+      "pct_of_cohort_weighted": 70.84
+    },
+    {
+      "group": "Priority_{1}",
+      "n": 2441,
+      "all_cause_deaths": 242,
+      "cvd_deaths": 73,
+      "person_years": 8988.5,
+      "crude_all_cause_per_1000_py": 26.92,
+      "weighted_all_cause_per_1000_py": 24.12,
+      "crude_cvd_per_1000_py": 8.12,
+      "weighted_cvd_per_1000_py": 6.68,
+      "km_5yr_survival_all_cause": 0.8735,
+      "km_5yr_mortality_pct_all_cause": 12.65,
+      "km_5yr_mortality_pct_cvd": 4.16,
+      "pct_of_cohort": 15.55,
+      "pct_of_cohort_weighted": 12.6
+    }
+  ],
+  "conformal_safety_logrank_all_cause": {
+    "chi2": 263.9689,
+    "df": 2,
+    "p_value": 4.784998579067908e-58
+  },
+  "conformal_safety_logrank_cvd": {
+    "chi2": 107.5338,
+    "df": 2,
+    "p_value": 4.4598869078657116e-24
+  },
+  "conformal_safety_cox_refer_vs_skip": {
+    "ahr": 1.568,
+    "ci_lo": 1.193,
+    "ci_hi": 2.287,
+    "p_value": 0.01993
+  },
+  "conformal_safety_cox_priority_vs_skip": {
+    "ahr": 2.856,
+    "ci_lo": 2.042,
+    "ci_hi": 4.027,
+    "p_value": 0.00664
+  },
+  "mortality_cindex": [
+    {
+      "cohort_subset": "All_Eligible_Adults",
+      "outcome": "All_Cause_Mortality",
+      "n": 15697,
+      "events": 683,
+      "model": "Mod_Partial_SCORED_2007",
+      "c_index": 0.8101,
+      "ci_lo": 0.7932,
+      "ci_hi": 0.8279,
+      "delta_vs_scored": 0.0,
+      "delta_ci_lo": 0.0,
+      "delta_ci_hi": 0.0,
+      "delta_p_floor": 1.0
+    },
+    {
+      "cohort_subset": "All_Eligible_Adults",
+      "outcome": "All_Cause_Mortality",
+      "n": 15697,
+      "events": 683,
+      "model": "Tier_0_ZeroLab_LGBM",
+      "c_index": 0.8203,
+      "ci_lo": 0.8048,
+      "ci_hi": 0.8368,
+      "delta_vs_scored": 0.0101,
+      "delta_ci_lo": 0.0016,
+      "delta_ci_hi": 0.0197,
+      "delta_p_floor": 0.01329
+    },
+    {
+      "cohort_subset": "All_Eligible_Adults",
+      "outcome": "All_Cause_Mortality",
+      "n": 15697,
+      "events": 683,
+      "model": "Tier_1B_Common10_LGBM",
+      "c_index": 0.8191,
+      "ci_lo": 0.8036,
+      "ci_hi": 0.8347,
+      "delta_vs_scored": 0.009,
+      "delta_ci_lo": 0.0005,
+      "delta_ci_hi": 0.0187,
+      "delta_p_floor": 0.04651
+    },
+    {
+      "cohort_subset": "All_Eligible_Adults",
+      "outcome": "CVD_Mortality",
+      "n": 15697,
+      "events": 184,
+      "model": "Mod_Partial_SCORED_2007",
+      "c_index": 0.8685,
+      "ci_lo": 0.8433,
+      "ci_hi": 0.8917,
+      "delta_vs_scored": 0.0,
+      "delta_ci_lo": 0.0,
+      "delta_ci_hi": 0.0,
+      "delta_p_floor": 1.0
+    },
+    {
+      "cohort_subset": "All_Eligible_Adults",
+      "outcome": "CVD_Mortality",
+      "n": 15697,
+      "events": 184,
+      "model": "Tier_0_ZeroLab_LGBM",
+      "c_index": 0.8694,
+      "ci_lo": 0.845,
+      "ci_hi": 0.8936,
+      "delta_vs_scored": 0.0009,
+      "delta_ci_lo": -0.015,
+      "delta_ci_hi": 0.0188,
+      "delta_p_floor": 0.9701
+    },
+    {
+      "cohort_subset": "All_Eligible_Adults",
+      "outcome": "CVD_Mortality",
+      "n": 15697,
+      "events": 184,
+      "model": "Tier_1B_Common10_LGBM",
+      "c_index": 0.8699,
+      "ci_lo": 0.8438,
+      "ci_hi": 0.8928,
+      "delta_vs_scored": 0.0014,
+      "delta_ci_lo": -0.0175,
+      "delta_ci_hi": 0.0215,
+      "delta_p_floor": 0.95017
+    },
+    {
+      "cohort_subset": "Undiagnosed_CKD_KIQ022",
+      "outcome": "All_Cause_Mortality",
+      "n": 2288,
+      "events": 305,
+      "model": "Mod_Partial_SCORED_2007",
+      "c_index": 0.7082,
+      "ci_lo": 0.6825,
+      "ci_hi": 0.7353,
+      "delta_vs_scored": 0.0,
+      "delta_ci_lo": 0.0,
+      "delta_ci_hi": 0.0,
+      "delta_p_floor": 1.0
+    },
+    {
+      "cohort_subset": "Undiagnosed_CKD_KIQ022",
+      "outcome": "All_Cause_Mortality",
+      "n": 2288,
+      "events": 305,
+      "model": "Tier_0_ZeroLab_LGBM",
+      "c_index": 0.7148,
+      "ci_lo": 0.6882,
+      "ci_hi": 0.7426,
+      "delta_vs_scored": 0.0066,
+      "delta_ci_lo": -0.0147,
+      "delta_ci_hi": 0.0293,
+      "delta_p_floor": 0.58472
+    },
+    {
+      "cohort_subset": "Undiagnosed_CKD_KIQ022",
+      "outcome": "All_Cause_Mortality",
+      "n": 2288,
+      "events": 305,
+      "model": "Tier_1B_Common10_LGBM",
+      "c_index": 0.7054,
+      "ci_lo": 0.6801,
+      "ci_hi": 0.7325,
+      "delta_vs_scored": -0.0029,
+      "delta_ci_lo": -0.0282,
+      "delta_ci_hi": 0.024,
+      "delta_p_floor": 0.83721
+    },
+    {
+      "cohort_subset": "Baseline_NonCKD",
+      "outcome": "All_Cause_Mortality",
+      "n": 12995,
+      "events": 315,
+      "model": "Mod_Partial_SCORED_2007",
+      "c_index": 0.7632,
+      "ci_lo": 0.7311,
+      "ci_hi": 0.795,
+      "delta_vs_scored": 0.0,
+      "delta_ci_lo": 0.0,
+      "delta_ci_hi": 0.0,
+      "delta_p_floor": 1.0
+    },
+    {
+      "cohort_subset": "Baseline_NonCKD",
+      "outcome": "All_Cause_Mortality",
+      "n": 12995,
+      "events": 315,
+      "model": "Tier_0_ZeroLab_LGBM",
+      "c_index": 0.7719,
+      "ci_lo": 0.7394,
+      "ci_hi": 0.8036,
+      "delta_vs_scored": 0.0088,
+      "delta_ci_lo": -0.0076,
+      "delta_ci_hi": 0.0263,
+      "delta_p_floor": 0.31894
+    },
+    {
+      "cohort_subset": "Baseline_NonCKD",
+      "outcome": "All_Cause_Mortality",
+      "n": 12995,
+      "events": 315,
+      "model": "Tier_1B_Common10_LGBM",
+      "c_index": 0.7749,
+      "ci_lo": 0.7448,
+      "ci_hi": 0.8061,
+      "delta_vs_scored": 0.0117,
+      "delta_ci_lo": -0.0048,
+      "delta_ci_hi": 0.0295,
+      "delta_p_floor": 0.18605
+    }
+  ],
+  "rolling_cycle_audit": [
+    {
+      "transition": "Step1_H_to_I",
+      "weight_regime": "WTMEC2YR->WTMEC2YR (same design)",
+      "n_dev": 5480,
+      "n_test": 5249,
+      "test_prev_w": 0.1336,
+      "roc_auc": 0.7972,
+      "pr_auc": 0.4745,
+      "brier": 0.1101,
+      "ece_10q": 0.0196,
+      "sd_w_ckd_cov": 0.9511,
+      "sd_w_cov_18_44": 0.9892,
+      "sd_w_avg_set_size": 1.805,
+      "sd_w_pct_refer_01": 80.5,
+      "scored_cal_wsens": 0.6894,
+      "scored_blind_ref_wsens": 0.6575,
+      "scored_blind_ml_wsens": 0.7092,
+      "scored_delta_wsens": 0.0517,
+      "scored_tests_saved_per_1000": -23.0,
+      "scored_budget_delta_missed_per_1000": -5.4,
+      "kdigo_cal_wsens": 0.7741,
+      "kdigo_blind_ref_wsens": 0.7818,
+      "kdigo_blind_ml_wsens": 0.7944,
+      "kdigo_delta_wsens": 0.0126,
+      "kdigo_tests_saved_per_1000": -9.9,
+      "kdigo_budget_delta_missed_per_1000": -1.6
+    },
+    {
+      "transition": "Step2_HI_to_J",
+      "weight_regime": "WTMEC2YR/2->WTMEC2YR (same design)",
+      "n_dev": 10729,
+      "n_test": 5016,
+      "test_prev_w": 0.1392,
+      "roc_auc": 0.794,
+      "pr_auc": 0.5014,
+      "brier": 0.1213,
+      "ece_10q": 0.0124,
+      "sd_w_ckd_cov": 0.9474,
+      "sd_w_cov_18_44": 0.9653,
+      "sd_w_avg_set_size": 1.7308,
+      "sd_w_pct_refer_01": 73.1,
+      "scored_cal_wsens": 0.6879,
+      "scored_blind_ref_wsens": 0.6594,
+      "scored_blind_ml_wsens": 0.6815,
+      "scored_delta_wsens": 0.0222,
+      "scored_tests_saved_per_1000": 30.3,
+      "scored_budget_delta_missed_per_1000": -6.3,
+      "kdigo_cal_wsens": 0.8001,
+      "kdigo_blind_ref_wsens": 0.7958,
+      "kdigo_blind_ml_wsens": 0.807,
+      "kdigo_delta_wsens": 0.0113,
+      "kdigo_tests_saved_per_1000": 3.5,
+      "kdigo_budget_delta_missed_per_1000": -2.5
+    },
+    {
+      "transition": "Step3_HIJ_to_L",
+      "weight_regime": "WTMEC2YR/3->WTPH2YR (post-COVID shift)",
+      "n_dev": 15745,
+      "n_test": 5516,
+      "test_prev_w": 0.1403,
+      "roc_auc": 0.8024,
+      "pr_auc": 0.5002,
+      "brier": 0.1126,
+      "ece_10q": 0.0157,
+      "sd_w_ckd_cov": 0.9373,
+      "sd_w_cov_18_44": 0.9429,
+      "sd_w_avg_set_size": 1.7316,
+      "sd_w_pct_refer_01": 73.2,
+      "scored_cal_wsens": 0.6701,
+      "scored_blind_ref_wsens": 0.6872,
+      "scored_blind_ml_wsens": 0.7027,
+      "scored_delta_wsens": 0.0155,
+      "scored_tests_saved_per_1000": 62.3,
+      "scored_budget_delta_missed_per_1000": -10.7,
+      "kdigo_cal_wsens": 0.8311,
+      "kdigo_blind_ref_wsens": 0.8021,
+      "kdigo_blind_ml_wsens": 0.8495,
+      "kdigo_delta_wsens": 0.0474,
+      "kdigo_tests_saved_per_1000": -50.5,
+      "kdigo_budget_delta_missed_per_1000": -4.7
+    }
+  ]
+}

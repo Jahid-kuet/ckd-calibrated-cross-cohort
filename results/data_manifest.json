@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-27T03:49:09.625337+00:00",
+  "generated_at_utc": "2026-12-27T10:11:53.234436+00:00",
   "cohorts": {
     "nhanes_2013_2014": [
       {
@@ -419,7 +419,7 @@
       {
         "file": "MCQ_H.xpt",
         "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/MCQ_H.xpt",
-        "status": "OK",
+        "status": "CACHED_OK",
         "bytes": 7439280,
         "sha256": "5c83210e6e1fe929282621322ed0f94d95cdb0a37ccaff36f703ab0b2e7b9dc6",
         "rows": 9770,
@@ -948,7 +948,7 @@
       {
         "file": "MCQ_I.xpt",
         "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.xpt",
-        "status": "OK",
+        "status": "CACHED_OK",
         "bytes": 6907360,
         "sha256": "8b2bd62f5bcd5820d6aac380e4bad233d22ecab42fcf4a3a9a023ffc6b9f4002",
         "rows": 9575,
@@ -1501,7 +1501,7 @@
       {
         "file": "MCQ_J.xpt",
         "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/MCQ_J.xpt",
-        "status": "OK",
+        "status": "CACHED_OK",
         "bytes": 5420800,
         "sha256": "79c50c805a377fcd61d44fae8b86a16af0a5741f8b1aeebda918d7d743c68f98",
         "rows": 8897,
@@ -1932,7 +1932,7 @@
       {
         "file": "MCQ_L.xpt",
         "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/MCQ_L.xpt",
-        "status": "OK",
+        "status": "CACHED_OK",
         "bytes": 3294000,
         "sha256": "0889bb3eaa5adedf1a11c4af2d4776fc4c4c3cfdeea24fcedb77c4636b478f61",
         "rows": 11744,
@@ -2050,6 +2050,63 @@
         "stage",
         "affected",
         "age"
+      ]
+    },
+    "nhanes_linked_mortality": [
+      {
+        "file": "NHANES_2013_2014_MORT_2019_PUBLIC.dat",
+        "url": "https://ftp.cdc.gov/pub/health_statistics/nchs/datalinkage/linked_mortality/NHANES_2013_2014_MORT_2019_PUBLIC.dat",
+        "status": "CACHED_OK",
+        "bytes": 494268,
+        "sha256": "588acea1d4cdf47a14cc9a35bd56e372739b8788d63ca0af98bf954c70c29905",
+        "rows": 10175
+      },
+      {
+        "file": "NHANES_2015_2016_MORT_2019_PUBLIC.dat",
+        "url": "https://ftp.cdc.gov/pub/health_statistics/nchs/datalinkage/linked_mortality/NHANES_2015_2016_MORT_2019_PUBLIC.dat",
+        "status": "CACHED_OK",
+        "bytes": 484288,
+        "sha256": "f392baaf9c20a4c75bc9936775ba956e64528fa5ada5102b08f86f64e41e84a0",
+        "rows": 9971
+      },
+      {
+        "file": "NHANES_2017_2018_MORT_2019_PUBLIC.dat",
+        "url": "https://ftp.cdc.gov/pub/health_statistics/nchs/datalinkage/linked_mortality/NHANES_2017_2018_MORT_2019_PUBLIC.dat",
+        "status": "CACHED_OK",
+        "bytes": 449623,
+        "sha256": "42989d4fe35754d696b770f26553b0a309c110a9e26ab0ee504be3eae5987523",
+        "rows": 9254
+      }
+    ],
+    "iraq_basrah_t2dm": {
+      "file": "iraq_basrah_t2dm_ckd.xlsx",
+      "url": "https://ndownloader.figshare.com/files/53153282",
+      "doi": "10.6084/m9.figshare.28642319.v1",
+      "license_note": "Figshare public record (is_public=True) with unspecified license metadata; raw file gitignored and never redistributed.",
+      "status": "OK",
+      "bytes": 216567,
+      "sha256": "bd6d18fb065382e534adecd6e3b1c196e6a8583ef213948a1ad972fe96a7928c",
+      "rows": 1779,
+      "cols": 18,
+      "columns": [
+        "Dateofbirth",
+        "Gender",
+        "DURATION of type 2D in years",
+        "BPSystolic",
+        "BPDiastolic",
+        "BMI",
+        "HDL",
+        "TG",
+        "FBS",
+        "RBS",
+        "HbA1c",
+        "Urea",
+        "Creatinine",
+        "ACR",
+        "age",
+        "GFR",
+        "LDL",
+        "total cholerterol"
       ]
     }
   }

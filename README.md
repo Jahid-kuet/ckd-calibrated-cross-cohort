@@ -12,6 +12,8 @@ A fully reproducible, leak-free, zero-private-data research repository addressin
 | US CDC **NHANES 2013–2018** (`*_H`, `*_I`, `*_J.xpt`) | Multi-Cycle Development (Milestones 1–3) | 15,745 | KDIGO CKD (`eGFR < 60` OR `uACR >= 30 mg/g`, CKD-EPI 2021 race-free) | 17.19% (2,706) |
 | US CDC **NHANES 2021–2023** (`*_L.xpt`) | Temporal External Validation (0 SEQN overlap) | 5,516 | KDIGO CKD (Stage 3–5: 8.23%; `KIQ022` unaware: 85.62%) | 17.17% (947) |
 | **UAE Tawam Hospital** (PLOS One 2018 / Figshare) | Geographic & Clinical External Validation | 491 | Incident CKD Stage 3–5 (`EventCKD35`) | 11.41% (56) |
+| **Basrah, Iraq T2DM-CKD** (Alidrisi 2025 / Figshare `28642319`) | Non-US LMIC Cross-Country Validation (both SCr & uACR) | 1,779 | KDIGO CKD (`eGFR < 60` OR `uACR >= 30`; HTN/smoking unmeasured) | 48.96% (871) |
+| **CDC/NCHS Linked Mortality** (`2013–2018` → 2019 NDI) | Hard-Outcome Prognostic Validation | 15,697 | All-cause (`683`) & CVD (`184`) mortality (median FU `47.0` mo) | 4.35% (683) |
 | **UCI-857 Enam Medical College** (Bangladesh) | Literature Audit (Mumu et al. 2026 source set) | 200 | Discretized binary label (audit only — not used for continuous modeling) | 64.00% (128) |
 
 > **Data-dictionary note:** The unified processed column `ckd_stage35` denotes **cross-sectional prevalent** CKD Stage 3–5 (`eGFR < 60`) in NHANES, whereas in UAE Tawam it is an alias for **longitudinal 9-year incident** CKD Stage 3–5 progression (`event_ckd35`).
@@ -21,7 +23,7 @@ A fully reproducible, leak-free, zero-private-data research repository addressin
 ```text
 ckd_research/
 ├── src/
-│   ├── download_data.py                  # Fetches all 6 legal public cohorts + MCQ + SHA-256 manifest
+│   ├── download_data.py                  # Fetches all 8 legal public cohorts + mortality + SHA-256 manifest
 │   ├── harmonize.py                      # CKD-EPI 2021 & EKFC 2021 eGFR, KDIGO tiers, WTMEC2YR/WTPH2YR, metabolic surrogates
 │   ├── metrics_utils.py                  # ECE, Platt, bootstrap CIs, Holm, DCA
 │   ├── survival_utils.py                 # Penalized Cox PH, Harrell C, KM, log-rank, IPCW AUC/Brier
@@ -44,6 +46,8 @@ ckd_research/
 │   ├── exp16_end_to_end_conformal_fair_net.py # Milestone 7: End-to-end differentiable CAL-CON-MT ablation
 │   ├── exp17_core5_publication_rigor.py  # Milestone 8: Core-5 SAP, 10-seed, Rao-Wu PSU CIs, exact CP, 50-split Tawam
 │   ├── exp18_survey_weighted_conformal_and_test_budget.py # Milestone 9: Race-free SD-GC-MCP & fixed test-budget triage
+│   ├── exp19_mortality_linkage_and_rolling_audit.py # Milestone 10: NCHS linked mortality & rolling H->I->J->L audit
+│   ├── exp20_iraq_lmic_external_validation.py # Milestone 10: Basrah Iraq T2DM-CKD external validation (n=1,779)
 │   ├── clinical_triage_engine.py         # Milestone 4: Deployable 253 KB triage engine + local SHAP
 │   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
 │   ├── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
@@ -52,7 +56,8 @@ ckd_research/
 │   ├── make_figures_m6.py                # Milestone 6 figures (fig18–fig19)
 │   ├── make_figures_m7.py                # Milestone 7 figure (fig20)
 │   ├── make_figures_m8.py                # Milestone 8 figure (fig21)
-│   └── make_figures_m9.py                # Milestone 9 figures (fig22–fig23)
+│   ├── make_figures_m9.py                # Milestone 9 figures (fig22–fig23)
+│   └── make_figures_m10.py               # Milestone 10 figures (fig24–fig25)
 ├── web/
 │   ├── app.py                            # Zero-dependency ThreadingHTTPServer API & static host
 │   └── static/                           # Offline-capable SPA (index.html, style.css, app.js)
@@ -60,8 +65,9 @@ ckd_research/
 │   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
 ├── tests/                                # Automated integrity & invariant test suite (M1–M7 + Web)
 ├── results/                              # Tracked manifests, JSON/CSV outputs & triage engine artifact
-├── figures/                              # 23 publication-quality (300 DPI) PNG figures
+├── figures/                              # 25 publication-quality (300 DPI) PNG figures
 └── docs/
+    ├── MILESTONE_10_MORTALITY_ROLLING_AND_LMIC_EXTERNAL.md # Milestone 10: Mortality, rolling & Basrah Iraq tables
     ├── MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md # Milestone 9: Auto-generated SD-GC-MCP & test-budget tables
     ├── CORE_5_PAPER_SAP_AND_TABLES.md         # Milestone 8: Auto-generated Core-5 SAP & canonical tables
     ├── MILESTONE_1_GAP_VERIFICATION.md        # Gap audit report (Bangla + English)
@@ -96,7 +102,7 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (56 tests; 51 pass + 5 skip on fresh clone without raw data)
+# 4. Run full automated integrity & results test suite (61 tests; 56 pass + 5 skip on fresh clone without raw data)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 5. Launch the interactive local web demo (zero extra packages needed)
@@ -109,10 +115,22 @@ python -m venv --system-site-packages .venv
 A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + vanilla HTML/CSS/JS, works fully offline) exposing the trained `253 KB` `CKDTriageEngine`:
 
 - **Tab 1 — Patient Triage Calculator:** 5 one-click clinical vignette presets (including **Zero-Lab Rural Clinic** missing HbA1c & Cholesterol), live **90% Age×Class GC-MCP** triage badge (`SKIP_LAB` / `REFER_LAB` / `PRIORITY_REFER`), 4 calibrated risk gauges (note: `Race×Age` recalibration is **race-aware at inference**, while the base tree model is race-free), **Modified Partial Bang SCORED (2007)** lower-bound comparison, dual-phenotype first-test routing (`Serum Creatinine / eGFR` vs `Urine ACR`), and live SVG diverging **local TreeSHAP** attributions.
-- **Tab 2 — Research Evidence & 23 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2`–`M9`), and click-to-zoom lightbox viewer for all 23 300-DPI figures.
+- **Tab 2 — Research Evidence & 25 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2`–`M10`), and click-to-zoom lightbox viewer for all 25 300-DPI figures.
 - **API Endpoints:** `GET /api/health`, `GET /api/presets`, `GET /api/evidence`, `POST /api/predict` (strict input validation + path-traversal guards on `/static/` and `/figures/`).
 
 > **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
+
+## Headline Milestone 10 Results — Linked Mortality, Rolling Cycle Audit & Non-US LMIC Validation (See `docs/MILESTONE_10_MORTALITY_ROLLING_AND_LMIC_EXTERNAL.md`)
+
+- **CDC/NCHS Public-Use Linked Mortality Validation (`NHANES 2013–2018` → 2019 NDI cutoff, `n = 15,697`, `683` all-cause / `184` CVD deaths, strictly OOF):**
+  - **Screen-positive "false positives" carry >2× adjusted mortality risk:** Among baseline non-CKD adults (`ckd_kdigo == 0`), `FP_NonCKD_ScreenPos` (`n=3,228`, **`17.07 / 1k-py`**, 5-yr KM `8.96%`) vs `TN_NonCKD_ScreenNeg` (`n=9,767`, **`2.34 / 1k-py`**, 5-yr KM `1.17%`) shows age+sex+cycle-adjusted all-cause **`aHR = 2.156 [1.648, 3.044]`** (`p = 0.00664`, `B=300` floor) for `Tier_1B_Common10_LGBM` (**`aHR = 2.257 [1.673, 3.213]`** for `Tier_0_ZeroLab_LGBM`). *(CVD `aHR = 1.721 [0.722, 4.324]` is underpowered with 53 non-CKD CVD deaths.)*
+  - **Conformal `{0}` Skip-Lab triage safety (`SD-GC-MCP` OOF):** Weighted mortality rises monotonically across triage tiers — `Skip_{0}` (`14.0%`, **`3.47 / 1k-py`**, CVD **`0.1`**) < `Refer_{0,1}` (`70.5%`, **`7.58 / 1k-py`**) < `Priority_{1}` (`15.6%`, **`24.12 / 1k-py`**); exact log-rank `χ² = 264.0`, `p = 4.78e-58`.
+  - **Hard-outcome discrimination (Harrell's C-index):** `Tier_1B` reaches **`0.8191`** (all-cause) and **`0.8699`** (CVD), vs `0.8101` / `0.8685` (`Mod_Partial_SCORED_2007`); `Tier_0` reaches **`0.8203`** all-cause.
+- **Prospective-Style Rolling Cycle-by-Cycle Audit (`H → I → J → L`):**
+  - Constant-design transitions show stable KDIGO operating points (`H→I`: `AUC 0.7972`, `KDIGO ΔwSens = +0.0126`; `H+I→J`: `AUC 0.7940`, **`ΔwSens = +0.0113`**, `saved = +3.5/1k`). The large sensitivity overshoot concentrates specifically at the **post-COVID / `WTPH2YR` transition (`H+I+J→L`: `ΔwSens = +0.0474`, `saved = −50.5/1k`)**.
+- **Real Non-US LMIC External Validation — Basrah, Southern Iraq T2DM-CKD (`Alidrisi 2025`, `n = 1,779`, both SCr & uACR, `49.0%` CKD):**
+  - **Zero-shot transportability (`ckd_kdigo`):** `NHANES_Shared8_LGBM_ZeroShot` achieves **`ROC-AUC = 0.6591 [0.6334, 0.6858]`** (`ECE = 0.0656`, `ΔAUC = +0.0622` vs partial SCORED proxy `0.5969`); `DMOnly` US source hits **`ECE = 0.0511`**. *(Honest endpoint nuance: on age-dominated `ckd_stage35`, partial SCORED proxy reaches `0.7473` vs `0.5858–0.6420` for `ckd_kdigo`-trained NHANES models.)*
+  - **Label-efficient cross-country recalibration (20 disjoint splits, Nadeau–Bengio 95% CIs):** **`Platt_Recal` at `n_local = 200`** cuts ECE **`0.0656 → 0.0356 [0.0235, 0.0477]`** (**`Cov1 = 0.9056`**); at `n_local = 500`, **`ECE = 0.0298 [0.0183, 0.0413]`** (`Cov1 = 0.9054`). Training `Target_Only_LGBM` from scratch in Iraq (`n=500`) still trails (`AUC 0.6442`, `ECE 0.0686`, `Cov1 0.7363`).
 
 ## Headline Milestone 9 Results — Design-Weighted Group Conformal Heuristic, Cross-Cycle Shift Audit & Local Recalibration (Race-Free; See `docs/MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md`)
 

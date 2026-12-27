@@ -1,4 +1,4 @@
-"""Download and verify 4 legal open-access public CKD clinical cohorts.
+"""Download and verify legal open-access public CKD clinical & mortality cohorts.
 
 Cohorts:
   1. US CDC NHANES 2013-2014 (*_H.xpt) — Multi-cycle development cohort
@@ -7,6 +7,8 @@ Cohorts:
   4. US CDC NHANES 2021-2023 (*_L.xpt) — Temporal external validation cohort
   5. UAE Tawam Hospital longitudinal cohort (PLOS One 2018 / Figshare 6711155, n=491)
   6. UCI-857 Enam Medical College, Bangladesh (source dataset audit for Mumu et al. 2026)
+  7. US CDC/NCHS Public-Use Linked Mortality Files (2013-2018, 2019 NDI cutoff)
+  8. Basrah, Southern Iraq T2DM-CKD Cohort (Alidrisi 2025, Figshare 28642319, n=1,779)
 
 Writes exact SHA-256 checksums, byte sizes, HTTP status, and row/column counts
 to results/data_manifest.json for independent auditability.
@@ -124,6 +126,16 @@ UCI857_URL = (
     "https://archive.ics.uci.edu/static/public/857/"
     "risk+factor+prediction+of+chronic+kidney+disease.zip"
 )
+
+NCHS_MORT_BASE = "https://ftp.cdc.gov/pub/health_statistics/nchs/datalinkage/linked_mortality/"
+NCHS_MORT_FILES = [
+    "NHANES_2013_2014_MORT_2019_PUBLIC.dat",
+    "NHANES_2015_2016_MORT_2019_PUBLIC.dat",
+    "NHANES_2017_2018_MORT_2019_PUBLIC.dat",
+]
+
+IRAQ_BASRAH_URL = "https://ndownloader.figshare.com/files/53153282"
+IRAQ_BASRAH_DOI = "10.6084/m9.figshare.28642319.v1"
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -260,6 +272,91 @@ def download_uci857(out_dir: Path) -> dict:
     }
 
 
+def download_nchs_mortality_file(filename: str, out_dir: Path) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dest = out_dir / filename
+    url = NCHS_MORT_BASE + filename
+    if dest.exists() and dest.stat().st_size > 10_000:
+        raw = dest.read_bytes()
+        lines = raw.decode("ascii", errors="ignore").splitlines()
+        return {
+            "file": filename,
+            "url": url,
+            "status": "CACHED_OK",
+            "bytes": len(raw),
+            "sha256": sha256_bytes(raw),
+            "rows": int(len(lines)),
+        }
+    r = fetch_with_retry(url, timeout=45, retries=3)
+    raw = r.content
+    lines = raw.decode("ascii", errors="ignore").splitlines()
+    if len(lines) < 1000:
+        raise ValueError(f"{filename} unexpectedly short ({len(lines)} lines)")
+    dest.write_bytes(raw)
+    return {
+        "file": filename,
+        "url": url,
+        "status": "OK",
+        "bytes": len(raw),
+        "sha256": sha256_bytes(raw),
+        "rows": int(len(lines)),
+    }
+
+
+def download_iraq_basrah(out_dir: Path) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dest = out_dir / "iraq_basrah_t2dm_ckd.xlsx"
+    if dest.exists() and dest.stat().st_size > 50_000:
+        raw = dest.read_bytes()
+        if raw.startswith(b"PK\x03\x04"):
+            df = pd.read_excel(dest, engine="openpyxl")
+            return {
+                "file": dest.name,
+                "url": IRAQ_BASRAH_URL,
+                "doi": IRAQ_BASRAH_DOI,
+                "license_note": "Figshare public record (is_public=True) with unspecified license metadata; raw file gitignored and never redistributed.",
+                "status": "CACHED_OK",
+                "bytes": len(raw),
+                "sha256": sha256_bytes(raw),
+                "rows": int(df.shape[0]),
+                "cols": int(df.shape[1]),
+                "columns": [str(c) for c in df.columns],
+            }
+    last_err: Exception | None = None
+    raw: bytes | None = None
+    for hdrs in (None, HEADERS):
+        for attempt in range(1, 3):
+            try:
+                r = requests.get(IRAQ_BASRAH_URL, headers=hdrs, timeout=60, allow_redirects=True)
+                if r.status_code == 200 and r.content.startswith(b"PK\x03\x04"):
+                    raw = r.content
+                    break
+                last_err = RuntimeError(f"HTTP {r.status_code} (len={len(r.content)}) for {IRAQ_BASRAH_URL}")
+            except Exception as exc:
+                last_err = exc
+            time.sleep(1.5 * attempt)
+        if raw is not None:
+            break
+    if raw is None:
+        raise RuntimeError(str(last_err))
+    dest.write_bytes(raw)
+    df = pd.read_excel(dest, engine="openpyxl")
+    if df.shape[0] != 1779:
+        raise ValueError(f"Unexpected Basrah Iraq row count: {df.shape[0]} (expected 1779)")
+    return {
+        "file": dest.name,
+        "url": IRAQ_BASRAH_URL,
+        "doi": IRAQ_BASRAH_DOI,
+        "license_note": "Figshare public record (is_public=True) with unspecified license metadata; raw file gitignored and never redistributed.",
+        "status": "OK",
+        "bytes": len(raw),
+        "sha256": sha256_bytes(raw),
+        "rows": int(df.shape[0]),
+        "cols": int(df.shape[1]),
+        "columns": [str(c) for c in df.columns],
+    }
+
+
 def main() -> None:
     manifest: dict = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -336,6 +433,29 @@ def main() -> None:
         u_entry = {"file": "ckd-dataset-v2.csv", "status": "FAIL", "error": str(exc)}
         print(f"  [FAIL] UCI-857: {exc}", flush=True)
     manifest["cohorts"]["uci857_enam"] = u_entry
+
+    # 5. CDC/NCHS Public-Use Linked Mortality Files (2013-2018 -> 2019 NDI cutoff)
+    print("=== Downloading CDC/NCHS Linked Mortality Files (2013-2018) ===", flush=True)
+    cm = []
+    for fn in NCHS_MORT_FILES:
+        try:
+            entry = download_nchs_mortality_file(fn, RAW_DIR / "nhanes_linked_mortality")
+            print(f"  [{entry['status']}] {fn:40s} | {entry['rows']:5d} lines | {entry['bytes']//1024:4d} KB", flush=True)
+        except Exception as exc:
+            entry = {"file": fn, "url": NCHS_MORT_BASE + fn, "status": "FAIL", "error": str(exc)}
+            print(f"  [FAIL] {fn}: {exc}", flush=True)
+        cm.append(entry)
+    manifest["cohorts"]["nhanes_linked_mortality"] = cm
+
+    # 6. Basrah, Southern Iraq T2DM-CKD Cohort (Alidrisi 2025, Figshare 28642319)
+    print("=== Downloading Basrah, Iraq T2DM-CKD Cohort (n=1,779) ===", flush=True)
+    try:
+        iq_entry = download_iraq_basrah(RAW_DIR / "iraq_basrah_t2dm")
+        print(f"  [{iq_entry['status']}] {iq_entry['file']} | {iq_entry['rows']} x {iq_entry['cols']} | {iq_entry['bytes']//1024} KB", flush=True)
+    except Exception as exc:
+        iq_entry = {"file": "iraq_basrah_t2dm_ckd.xlsx", "status": "FAIL", "error": str(exc)}
+        print(f"  [FAIL] Basrah Iraq: {exc}", flush=True)
+    manifest["cohorts"]["iraq_basrah_t2dm"] = iq_entry
 
     out_path = RESULTS_DIR / "data_manifest.json"
     out_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")

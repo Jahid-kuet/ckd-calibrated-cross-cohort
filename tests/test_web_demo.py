@@ -76,7 +76,7 @@ def test_presets_and_evidence(base_url: str) -> None:
     st_e, _, body_e = _get(f"{base_url}/api/evidence")
     assert st_e == 200
     ev = json.loads(body_e.decode("utf-8"))
-    assert len(ev["figures"]) == 23
+    assert len(ev["figures"]) == 25
     assert len(ev["headline_metrics"]) >= 6
 
 

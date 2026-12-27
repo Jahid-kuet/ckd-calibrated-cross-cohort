@@ -9,7 +9,7 @@ Endpoints:
     GET  /figures/<file>       -> figures/*.png (path-traversal guarded)
     GET  /api/health           -> engine version & cohort status
     GET  /api/presets          -> 5 clinical vignette presets (incl. Zero-Lab Rural)
-    GET  /api/evidence         -> live verified metrics + 23 figures catalog
+    GET  /api/evidence         -> live verified metrics + 25 figures catalog
     POST /api/predict          -> validated CKDTriageEngine prediction + Mod. Partial SCORED
 """
 
@@ -71,6 +71,8 @@ FIGURES_CATALOG = [
     {"file": "fig21_core5_publication_rigor.png", "milestone": "M8", "title": "Fig 21 — Core-5 Publication Rigor (10-Seed, PSU CIs, 50-Split)"},
     {"file": "fig22_survey_conformal_and_test_budget.png", "milestone": "M9", "title": "Fig 22 — Survey-Design-Aware Conformal & Fixed Test-Budget Triage"},
     {"file": "fig23_threshold_stability_and_local_recal.png", "milestone": "M9", "title": "Fig 23 — 10-Split Threshold Stability & Local Recalibration"},
+    {"file": "fig24_mortality_and_rolling_audit.png", "milestone": "M10", "title": "Fig 24 — Linked Mortality Validation & Rolling Cycle Audit"},
+    {"file": "fig25_iraq_lmic_external_validation.png", "milestone": "M10", "title": "Fig 25 — Non-US LMIC External Validation (Basrah, Iraq T2DM)"},
 ]
 
 ZERO_LAB_PRESET = {
