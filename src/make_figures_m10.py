@@ -66,33 +66,35 @@ def make_fig24() -> None:
         sv = [100.0 * p["surv"] for p in pts]
         ax.step(ts, sv, where="post", color=col, ls=ls, lw=2.2, label=lbl)
     hr_fp = e19["false_positive_cox_hr"]["Tier_1B_Common10_LGBM"]["all_cause_age_sex_cycle"]
+    hr_full = e19["false_positive_cox_hr"]["Tier_1B_Common10_LGBM"]["all_cause_full_cardiometabolic"]
     ax.text(
-        0.04, 0.08,
-        f"FP vs TN (age+sex+cycle adj.):\n"
-        f"aHR = {hr_fp['ahr']:.2f} [{hr_fp['ci_lo']:.2f}, {hr_fp['ci_hi']:.2f}]\n"
-        f"p = {hr_fp['p_value']:.5f} (B=300 floor)",
+        0.03, 0.05,
+        f"FP vs TN (PSU-cluster 95% CI):\n"
+        f"Age+sex+cycle: aHR={hr_fp['ahr']:.2f} [{hr_fp['ci_lo']:.2f}, {hr_fp['ci_hi']:.2f}]\n"
+        f"Full cardiomet.: aHR={hr_full['ahr']:.2f} [{hr_full['ci_lo']:.2f}, {hr_full['ci_hi']:.2f}]\n"
+        f"p={hr_full['p_value']:.5f} (B=300 floor)",
         transform=ax.transAxes,
-        fontsize=8.0,
-        bbox=dict(boxstyle="round,pad=0.35", fc="#fff8f0", ec=PAL["orange"], lw=1.0),
+        fontsize=7.6,
+        bbox=dict(boxstyle="round,pad=0.32", fc="#fff8f0", ec=PAL["orange"], lw=1.0),
     )
     ax.set_ylim(72.0, 101.0)
     ax.set_xlabel("Follow-up Time (Years, 2019 NDI Cutoff)")
     ax.set_ylabel("All-Cause Survival (%)")
     ax.grid(alpha=0.22)
-    ax.legend(loc="lower left", bbox_to_anchor=(0.02, 0.30), fontsize=7.6, frameon=True)
-    ax.set_title("A. KM Survival: Screen-Positive 'False Positives' (OOF)")
+    ax.legend(loc="lower left", bbox_to_anchor=(0.02, 0.34), fontsize=7.5, frameon=True)
+    ax.set_title("A. KM Survival: Screen-Positive Non-CKD Adults (OOF)")
 
     # Panel B: Conformal {0} Skip Safety — Weighted Mortality Rates / 1,000 person-years
     ax = axes[0, 1]
     xg = np.arange(len(df_conf))
     w_all = df_conf["weighted_all_cause_per_1000_py"].to_numpy(dtype=float)
-    w_cvd = df_conf["weighted_cvd_per_1000_py"].to_numpy(dtype=float)
+    w_heart = df_conf["weighted_heart_per_1000_py"].to_numpy(dtype=float)
     bw = 0.34
     b1 = ax.bar(xg - bw / 2, w_all, width=bw, color=PAL["blue"], label="All-Cause Mortality")
-    b2 = ax.bar(xg + bw / 2, w_cvd, width=bw, color=PAL["red"], alpha=0.88, label="CVD Mortality")
+    b2 = ax.bar(xg + bw / 2, w_heart, width=bw, color=PAL["red"], alpha=0.88, label="Heart Disease (UCOD 001)")
     for bar, v in zip(b1, w_all):
         ax.text(bar.get_x() + bar.get_width() / 2, v + 0.5, f"{v:.1f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
-    for bar, v in zip(b2, w_cvd):
+    for bar, v in zip(b2, w_heart):
         ax.text(bar.get_x() + bar.get_width() / 2, v + 0.5, f"{v:.1f}", ha="center", va="bottom", fontsize=7.8)
     lbls_b = [
         f"{r['group']}\n(n={int(r['n']):,}, {r['pct_of_cohort']:.1f}%)"
@@ -162,14 +164,14 @@ def make_fig24() -> None:
     ax.set_ylabel("Frozen ML − Guideline Blind wSens (pp)")
     ax.grid(axis="y", alpha=0.22)
     ax.legend(loc="upper left", fontsize=7.6, frameon=True)
-    ax.set_title("D. Rolling Forward Audit: Operating-Point Shift Jump in 2021–23")
+    ax.set_title("D. Rolling Forward Audit: Guideline Sensitivity Shift (Single Split)")
 
     fig.suptitle("Milestone 10: CDC/NCHS Linked Mortality Validation & Rolling Cycle-by-Cycle Audit (H→I→J→L)", fontsize=12.0, fontweight="bold", y=0.995)
     fig.text(
         0.5, 0.005,
-        f"Panels A–B: n={e19['n_eligible']:,} NHANES 2013–2018 adults ({e19['all_cause_deaths']} all-cause / {e19['cvd_deaths']} CVD deaths; 2019 NDI cutoff; "
-        "strictly out-of-fold predictions & SD-GC-MCP sets). Panels C–D: strictly forward dev-cal-frozen thresholds.",
-        ha="center", va="bottom", fontsize=7.8, color="#444444",
+        f"Panels A–B: n={e19['n_eligible']:,} NHANES 2013–2018 adults ({e19['all_cause_deaths']} all-cause / {e19['heart_disease_deaths_ucod001']} heart disease [001] / {e19['combined_cvd_deaths_ucod001_005']} heart+stroke [001+005]; "
+        "OOF predictions, unweighted Cox + PSU CIs). Panels C–D: descriptive single-split estimates (no CIs).",
+        ha="center", va="bottom", fontsize=7.5, color="#444444",
     )
     fig.tight_layout(rect=[0, 0.03, 1, 0.96], pad=1.8)
     fig.savefig(FIG_DIR / "fig24_mortality_and_rolling_audit.png", dpi=300, bbox_inches="tight")
@@ -226,8 +228,8 @@ def make_fig25() -> None:
         s = sub_sh[sub_sh["method"] == m_key].sort_values("n_local")
         xp_m = np.array([1, 2, 3, 4], dtype=float) + off
         pts = s["ece_10q_mean"].to_numpy(dtype=float)
-        lo_e = np.maximum(0.0, pts - s["ece_10q_nb_ci_lo"].to_numpy(dtype=float))
-        hi_e = np.maximum(0.0, s["ece_10q_nb_ci_hi"].to_numpy(dtype=float) - pts)
+        lo_e = np.maximum(0.0, pts - s["ece_10q_p05"].to_numpy(dtype=float))
+        hi_e = np.maximum(0.0, s["ece_10q_p95"].to_numpy(dtype=float) - pts)
         ax.errorbar(xp_m, pts, yerr=[lo_e, hi_e], fmt=f"{shp}-", color=col, ms=6.8, lw=2.0, capsize=3.5, label=lbl)
         if m_key == "Intercept_Recal":
             for j, (_, r) in enumerate(s.iterrows()):
@@ -237,27 +239,40 @@ def make_fig25() -> None:
                     textcoords="offset points",
                     xytext=(-14, 9),
                     ha="center",
-                    fontsize=6.6,
+                    fontsize=6.5,
                     color=PAL["blue"],
+                    fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.88),
+                )
+        elif m_key == "Target_Only_LGBM":
+            for j, (_, r) in enumerate(s.iterrows()):
+                ax.annotate(
+                    f"OOF Cov1={r['ckd_cov_mean']:.2f}",
+                    (xp_m[j], pts[j]),
+                    textcoords="offset points",
+                    xytext=(0, 12 if j < 3 else 18),
+                    ha="center",
+                    fontsize=6.3,
+                    color=PAL["orange"],
                     fontweight="bold",
                     bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.88),
                 )
     ax.scatter([0.0], [zs_ece], color=PAL["red"], marker="*", s=220, zorder=6, label=f"Zero-Shot NHANES (ECE={zs_ece:.3f})")
     ax.set_xticks(x_pos)
     ax.set_xticklabels(x_lbls, fontsize=8.4)
-    ax.set_ylim(0.0, 0.20)
+    ax.set_ylim(0.0, 0.22)
     ax.set_xlabel("Local Labelled Iraqi T2DM Patients (n_local)")
-    ax.set_ylabel("Holdout ECE (10 quantile bins, ↓, NB 95% CI)")
+    ax.set_ylabel("Holdout ECE (10 quantile bins, ↓, 5th–95th pct)")
     ax.grid(axis="y", alpha=0.22)
-    ax.legend(loc="upper right", fontsize=7.4, frameon=True)
-    ax.set_title("B. Cross-Country Local Recalibration & 90% Conformal (20 Splits)")
+    ax.legend(loc="upper right", fontsize=7.3, frameon=True)
+    ax.set_title("B. Cross-Country Local Recalibration & OOF 90% Conformal")
 
     fig.suptitle("Milestone 10: Real Non-US LMIC External Validation — Basrah, Southern Iraq T2DM-CKD (Alidrisi 2025)", fontsize=11.9, fontweight="bold", y=0.995)
     fig.text(
         0.5, 0.005,
-        "Cohort: n=1,779 T2DM patients (both SCr/CKD-EPI 2021 & urine ACR; ckd_kdigo=49.0%). hypertension_hx & smoking_hx unmeasured (NaN, never fabricated). "
-        "Panel B fits recalibration & 90% Mondrian conformal quantiles strictly inside n_local (disjoint holdout, Nadeau–Bengio df=19 CIs).",
-        ha="center", va="bottom", fontsize=7.7, color="#444444",
+        "Cohort: n=1,779 T2DM patients (both SCr/CKD-EPI 2021 & uACR; ckd_kdigo=49.0%). HTN/smoking unmeasured (NaN). "
+        "Panel B: descriptive 5th–95th pct across 20 splits; Target-Only LGBM uses 5-fold OOF inside n_local; Intercept/Platt conformal sets are identical (rank-invariant).",
+        ha="center", va="bottom", fontsize=7.4, color="#444444",
     )
     fig.tight_layout(rect=[0, 0.04, 1, 0.96], pad=1.8)
     fig.savefig(FIG_DIR / "fig25_iraq_lmic_external_validation.png", dpi=300, bbox_inches="tight")

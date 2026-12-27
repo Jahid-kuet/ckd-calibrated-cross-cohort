@@ -28,8 +28,10 @@ Part B — Dev-Cal-Frozen Lab-Test Budget Triage & Cross-Cycle Shift Audit (Per 
 Part C — Label-Efficient Local Threshold Recalibration (`NHANES 2021-2023`):
          Tests whether recalibrating sensitivity thresholds on `n_local in {100, 200, 500}`
          labelled local patients (20 repeated stratified splits, strictly disjoint holdout
-         `ev_idx`, Nadeau-Bengio corrected resampled 95% CIs) recovers guideline sensitivity
-         and lab-test savings compared with static 2013-2018 frozen thresholds.
+         `ev_idx`, summarized as descriptive 20-split mean ± SD [5th-95th pct] vs the
+         10-split static baseline mean) recovers guideline sensitivity and lab-test savings.
+         Note: drawing `n_local` from the same NHANES 2021-2023 pool is an optimistic
+         within-cycle simulation rather than a true new external site.
 
 Outputs:
   - results/exp18_survey_conformal_and_test_budget.json
@@ -53,7 +55,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit, cross_val_predict
 
@@ -250,29 +251,16 @@ def tune_alpha_for_cal_budget(
     return best_a
 
 
-def nadeau_bengio_summary(diffs: np.ndarray, n_train: int, n_test: int) -> dict[str, float]:
-    """Nadeau-Bengio (2003) corrected resampled t-test summary for overlapping splits."""
-    arr = np.asarray(diffs, dtype=float)
-    k = len(arr)
-    mean = float(np.mean(arr))
-    sd = float(np.std(arr, ddof=1)) if k > 1 else 0.0
-    se_nb = float(np.sqrt((1.0 / k + float(n_train) / float(n_test)) * (sd ** 2))) if k > 1 else 0.0
-    if se_nb > 0.0:
-        t_crit = float(stats.t.ppf(0.975, df=k - 1))
-        t_stat = mean / se_nb
-        p_val = float(2.0 * stats.t.sf(abs(t_stat), df=k - 1))
-    else:
-        t_crit = 0.0
-        p_val = 1.0
+def split_empirical_summary(vals: np.ndarray) -> dict[str, float]:
+    """Descriptive summary across overlapping splits (NOT a formal inference CI)."""
+    arr = np.asarray(vals, dtype=float)
     return {
-        "mean": mean,
-        "sd": sd,
-        "se_nb": se_nb,
-        "ci_lo": mean - t_crit * se_nb,
-        "ci_hi": mean + t_crit * se_nb,
-        "p_val": p_val,
+        "mean": float(np.mean(arr)),
+        "sd": float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0,
         "p05": float(np.percentile(arr, 5.0)),
         "p95": float(np.percentile(arr, 95.0)),
+        "min": float(np.min(arr)),
+        "max": float(np.max(arr)),
     }
 
 
@@ -283,7 +271,7 @@ def run_local_recalibration_experiment(
     p_te_1b: np.ndarray,
     scored_ge4_l: np.ndarray,
     kdigo_rule_l: np.ndarray,
-    static_thresholds: dict[tuple[str, str], float],
+    b10_saved_map: dict[tuple[str, str], dict],
     static_rows_map: dict[tuple[str, str], dict],
     ps_total_m: float,
 ) -> list[dict]:
@@ -291,7 +279,8 @@ def run_local_recalibration_experiment(
 
     For n_local in {100, 200, 500}, fits sensitivity-matching threshold strictly inside
     `loc_idx` (20 repeated stratified splits) and evaluates on strictly disjoint holdout
-    `ev_idx` with Nadeau-Bengio (2003) corrected resampled 95% CIs.
+    `ev_idx`. Summarized as descriptive 20-split mean ± SD [5th-95th pct] compared
+    against the 10-split static baseline mean (NOT seed-42 worst-case).
     """
     print("\n=== Experiment 18 Part C: Label-Efficient Local Threshold Recalibration (20 Disjoint Splits) ===", flush=True)
     recs: list[dict] = []
@@ -303,34 +292,34 @@ def run_local_recalibration_experiment(
             ("Tier_0_ZeroLab_LGBM", p_te_0),
             ("Tier_1B_Common10_LGBM", p_te_1b),
         ]:
-            # n_local = 0 static 2013-2018 dev-cal frozen baseline row (seed 42 full blind test)
-            sr = static_rows_map[(ref_name, m_lbl)]
+            # n_local = 0 static baseline = 10-split dev-cal mean (NOT worst-case seed 42!)
+            s10 = b10_saved_map[(ref_name, m_lbl)]
+            sr42 = static_rows_map[(ref_name, m_lbl)]
+            static_mean = float(s10["tests_saved_per_1000_mean"])
             recs.append({
                 "matched_to_reference": ref_name,
                 "model": m_lbl,
                 "n_local": 0,
-                "n_splits": 1,
+                "n_splits": 10,
                 "n_eval": int(len(y_l)),
-                "holdout_ref_w_sensitivity_mean": float(sr["blind_ref_w_sensitivity"]),
-                "holdout_model_w_sensitivity_mean": float(sr["blind_model_w_sensitivity"]),
-                "delta_w_sensitivity_mean": float(sr["delta_blind_w_sensitivity"]),
-                "delta_w_sensitivity_sd": 0.0,
-                "delta_w_sensitivity_nb_ci_lo": float(sr["delta_blind_w_sensitivity_ci_lo"]),
-                "delta_w_sensitivity_nb_ci_hi": float(sr["delta_blind_w_sensitivity_ci_hi"]),
-                "tests_saved_per_1000_mean": float(sr["tests_saved_per_1000"]),
-                "tests_saved_per_1000_sd": 0.0,
-                "tests_saved_per_1000_nb_ci_lo": float(sr["tests_saved_ci_lo"]),
-                "tests_saved_per_1000_nb_ci_hi": float(sr["tests_saved_ci_hi"]),
-                "tests_saved_per_1000_nb_p": float(sr["p_value"]),
-                "us_millions_tests_saved_mean": float(sr["us_millions_tests_saved"]),
-                "gain_saved_vs_static_mean": 0.0,
-                "gain_saved_vs_static_nb_ci_lo": 0.0,
-                "gain_saved_vs_static_nb_ci_hi": 0.0,
-                "gain_saved_vs_static_nb_p": 1.0,
-                "pct_splits_within_2pp_sens": 100.0 if abs(float(sr["delta_blind_w_sensitivity"])) <= 0.02 else 0.0,
+                "holdout_ref_w_sensitivity_mean": float(sr42["blind_ref_w_sensitivity"]),
+                "holdout_model_w_sensitivity_mean": float(s10["blind_model_w_sensitivity_mean"]),
+                "delta_w_sensitivity_mean": float(s10["delta_blind_w_sensitivity_mean"]),
+                "delta_w_sensitivity_sd": float(s10["delta_blind_w_sensitivity_sd"]),
+                "delta_w_sensitivity_p05": float(s10["delta_blind_w_sensitivity_min"]),
+                "delta_w_sensitivity_p95": float(s10["delta_blind_w_sensitivity_max"]),
+                "tests_saved_per_1000_mean": static_mean,
+                "tests_saved_per_1000_sd": float(s10["tests_saved_per_1000_sd"]),
+                "tests_saved_per_1000_p05": float(s10["tests_saved_per_1000_min"]),
+                "tests_saved_per_1000_p95": float(s10["tests_saved_per_1000_max"]),
+                "us_millions_tests_saved_mean": float(s10["us_millions_tests_saved_mean"]),
+                "static_10split_mean": static_mean,
+                "gain_saved_vs_10split_static_mean": 0.0,
+                "gain_saved_vs_10split_static_p05": 0.0,
+                "gain_saved_vs_10split_static_p95": 0.0,
+                "pct_splits_within_2pp_sens": None,
             })
 
-            thr_dev = static_thresholds[(ref_name, m_lbl)]
             for n_local in [100, 200, 500]:
                 sss_loc = StratifiedShuffleSplit(n_splits=20, train_size=n_local, random_state=SEED + n_local)
                 ref_sens_list, mod_sens_list, d_sens_list = [], [], []
@@ -353,21 +342,17 @@ def run_local_recalibration_experiment(
                     mod_t_ev = 1000.0 * float(np.sum(w_ev[fl_loc_ev]) / wt_ev)
                     sv_ev = ref_t_ev - mod_t_ev
 
-                    fl_stat_ev = p_ev >= thr_dev
-                    stat_t_ev = 1000.0 * float(np.sum(w_ev[fl_stat_ev]) / wt_ev)
-                    sv_stat_ev = ref_t_ev - stat_t_ev
-
                     ref_sens_list.append(ref_sens_ev)
                     mod_sens_list.append(mod_sens_ev)
                     d_sens_list.append(ds_ev)
                     saved_list.append(sv_ev)
-                    gain_list.append(sv_ev - sv_stat_ev)
+                    gain_list.append(sv_ev - static_mean)
                     within2_list.append(1.0 if abs(ds_ev) <= 0.02 else 0.0)
 
                 n_ev = int(len(y_l) - n_local)
-                nb_ds = nadeau_bengio_summary(np.array(d_sens_list), n_local, n_ev)
-                nb_sv = nadeau_bengio_summary(np.array(saved_list), n_local, n_ev)
-                nb_gn = nadeau_bengio_summary(np.array(gain_list), n_local, n_ev)
+                sp_ds = split_empirical_summary(np.array(d_sens_list))
+                sp_sv = split_empirical_summary(np.array(saved_list))
+                sp_gn = split_empirical_summary(np.array(gain_list))
                 recs.append({
                     "matched_to_reference": ref_name,
                     "model": m_lbl,
@@ -376,27 +361,26 @@ def run_local_recalibration_experiment(
                     "n_eval": n_ev,
                     "holdout_ref_w_sensitivity_mean": round(float(np.mean(ref_sens_list)), 4),
                     "holdout_model_w_sensitivity_mean": round(float(np.mean(mod_sens_list)), 4),
-                    "delta_w_sensitivity_mean": round(nb_ds["mean"], 4),
-                    "delta_w_sensitivity_sd": round(nb_ds["sd"], 4),
-                    "delta_w_sensitivity_nb_ci_lo": round(nb_ds["ci_lo"], 4),
-                    "delta_w_sensitivity_nb_ci_hi": round(nb_ds["ci_hi"], 4),
-                    "tests_saved_per_1000_mean": round(nb_sv["mean"], 1),
-                    "tests_saved_per_1000_sd": round(nb_sv["sd"], 1),
-                    "tests_saved_per_1000_nb_ci_lo": round(nb_sv["ci_lo"], 1),
-                    "tests_saved_per_1000_nb_ci_hi": round(nb_sv["ci_hi"], 1),
-                    "tests_saved_per_1000_nb_p": round(nb_sv["p_val"], 5),
-                    "us_millions_tests_saved_mean": round(nb_sv["mean"] * ps_total_m / 1000.0, 2),
-                    "gain_saved_vs_static_mean": round(nb_gn["mean"], 1),
-                    "gain_saved_vs_static_nb_ci_lo": round(nb_gn["ci_lo"], 1),
-                    "gain_saved_vs_static_nb_ci_hi": round(nb_gn["ci_hi"], 1),
-                    "gain_saved_vs_static_nb_p": round(nb_gn["p_val"], 5),
+                    "delta_w_sensitivity_mean": round(sp_ds["mean"], 4),
+                    "delta_w_sensitivity_sd": round(sp_ds["sd"], 4),
+                    "delta_w_sensitivity_p05": round(sp_ds["p05"], 4),
+                    "delta_w_sensitivity_p95": round(sp_ds["p95"], 4),
+                    "tests_saved_per_1000_mean": round(sp_sv["mean"], 1),
+                    "tests_saved_per_1000_sd": round(sp_sv["sd"], 1),
+                    "tests_saved_per_1000_p05": round(sp_sv["p05"], 1),
+                    "tests_saved_per_1000_p95": round(sp_sv["p95"], 1),
+                    "us_millions_tests_saved_mean": round(sp_sv["mean"] * ps_total_m / 1000.0, 2),
+                    "static_10split_mean": static_mean,
+                    "gain_saved_vs_10split_static_mean": round(sp_gn["mean"], 1),
+                    "gain_saved_vs_10split_static_p05": round(sp_gn["p05"], 1),
+                    "gain_saved_vs_10split_static_p95": round(sp_gn["p95"], 1),
                     "pct_splits_within_2pp_sens": round(100.0 * float(np.mean(within2_list)), 1),
                 })
                 print(
                     f"  [LocalRecal n={n_local:3d} | {ref_name:23s} | {m_lbl:21s}] "
-                    f"ΔwSens={nb_ds['mean']:+.4f} [{nb_ds['ci_lo']:+.4f},{nb_ds['ci_hi']:+.4f}] | "
-                    f"saved={nb_sv['mean']:+5.1f}/1k [{nb_sv['ci_lo']:+.1f},{nb_sv['ci_hi']:+.1f}] "
-                    f"| gain vs static={nb_gn['mean']:+5.1f}",
+                    f"ΔwSens={sp_ds['mean']:+.4f} [{sp_ds['p05']:+.4f},{sp_ds['p95']:+.4f}] | "
+                    f"saved={sp_sv['mean']:+5.1f}/1k [{sp_sv['p05']:+.1f},{sp_sv['p95']:+.1f}] "
+                    f"| gain vs 10sp static={sp_gn['mean']:+5.1f}",
                     flush=True,
                 )
     return recs
@@ -709,7 +693,7 @@ def main() -> None:
     pd.DataFrame(b10_saved_summary).to_csv(RESULTS_DIR / "exp18_tests_saved_10splits.csv", index=False)
 
     # ------------------------------------------------------------------
-    # PART B: Dev-Cal-Frozen Lab-Test Budget Triage & Temporal Drift Audit
+    # PART B: Dev-Cal-Frozen Lab-Test Budget Triage & Cross-Cycle Shift Audit
     # ------------------------------------------------------------------
     print("\n=== Experiment 18 Part B: Dev-Cal-Frozen Lab-Test Budget Triage (Zero Test Leakage) ===", flush=True)
     wt_cal_tot = float(np.sum(w_cal))
@@ -774,7 +758,7 @@ def main() -> None:
                 row[f"{k}_ci_lo"] = round(lo, 2 if "per_1000" in k else 4)
                 row[f"{k}_ci_hi"] = round(hi, 2 if "per_1000" in k else 4)
 
-            # Temporal budget drift: blind 2021-23 realized tests/1k minus 2013-18 dev-cal realized tests/1k
+            # Cross-cycle budget shift: blind 2021-23 realized tests/1k minus 2013-18 dev-cal realized tests/1k
             drift_arr = np.array([r["tests_per_1000"] - cal_real for r in reps], dtype=float)
             d_lo, d_hi = ci_pct(drift_arr)
             row["budget_drift_vs_cal_per_1000"] = round(pt["tests_per_1000"] - cal_real, 1)
@@ -867,10 +851,11 @@ def main() -> None:
             )
     pd.DataFrame(saved_rows).to_csv(RESULTS_DIR / "exp18_tests_saved_matched_sens.csv", index=False)
 
-    # Part C: Label-efficient local threshold recalibration on NHANES 2021-2023 (disjoint holdout)
+    # Part C: Label-efficient local threshold recalibration on NHANES 2021-2023 (disjoint holdout vs 10-split static mean)
+    b10_saved_map = {(r["matched_to_reference"], r["model"]): r for r in b10_saved_summary}
     local_recal_rows = run_local_recalibration_experiment(
         y_l, w_ps, p_te_0, p_te_1b, scored_ge4_l, kdigo_rule_l,
-        static_thresholds, static_rows_map, ps_total_m,
+        b10_saved_map, static_rows_map, ps_total_m,
     )
     pd.DataFrame(local_recal_rows).to_csv(RESULTS_DIR / "exp18_local_recalibration.csv", index=False)
 
@@ -999,9 +984,26 @@ def main() -> None:
 
     md += [
         "",
-        "## 3. Blind Tests Saved Using Dev-Cal-Frozen Guideline Sensitivity Thresholds (Zero Test Labels)",
+        "## 3. Blind Tests Saved — 10-Split Mean (Headline) & Canonical Seed-42 Audit",
         "",
-        "Thresholds are frozen on `2013–2018` dev-cal (`y_cal`, `w_cal`) to match the dev-cal guideline sensitivity, then applied blindly to `NHANES 2021–2023`. Note that `Mod_Partial_SCORED_ge_4` and `KDIGO_Guideline_Rule` represent **two distinct clinical operating points** (not a head-to-head guideline ranking).",
+        "Thresholds are frozen on `2013–2018` dev-cal (`y_cal`, `w_cal`) to match the dev-cal guideline sensitivity, then applied blindly to `NHANES 2021–2023`. **Primary headline uses the 10-split mean ± SD** (Table 3A), because canonical **seed 42 happened to be the worst of 10 splits** on `KDIGO × Tier_1B` (`−50.5` vs 10-split mean `−2.4 ± 26.1 / 1k`). Note that `Mod_Partial_SCORED_ge_4` and `KDIGO_Guideline_Rule` represent **two distinct clinical operating points** (not a head-to-head guideline ranking).",
+        "",
+        "### 3A. 10-Split Dev-Cal Threshold-Selection Stability (`seeds 42..51`, Primary Headline)",
+        "",
+        "| Reference | Model | Cal wSens (Mean ± SD) | Blind `ΔwSens` Mean ± SD [Min, Max] | Tests Saved / 1k Mean ± SD [Min, Max] | US Millions Mean ± SD |",
+        "|---|---|---:|---:|---:|---:|",
+    ]
+    for r in b10_saved_summary:
+        md.append(
+            f"| `{r['matched_to_reference']}` | `{r['model']}` | {r['cal_target_w_sensitivity_mean']:.4f} ± {r['cal_target_w_sensitivity_sd']:.4f} | "
+            f"{r['delta_blind_w_sensitivity_mean']:+.4f} ± {r['delta_blind_w_sensitivity_sd']:.4f} [{r['delta_blind_w_sensitivity_min']:+.4f}, {r['delta_blind_w_sensitivity_max']:+.4f}] | "
+            f"**{r['tests_saved_per_1000_mean']:+.1f} ± {r['tests_saved_per_1000_sd']:.1f}** [{r['tests_saved_per_1000_min']:+.1f}, {r['tests_saved_per_1000_max']:+.1f}] | "
+            f"{r['us_millions_tests_saved_mean']:+.2f} ± {r['us_millions_tests_saved_sd']:.2f}M |"
+        )
+
+    md += [
+        "",
+        "### 3B. Canonical Single-Split Audit (`seed 42`, Rao–Wu Test-Side 95% CIs)",
         "",
         "| Reference Guideline | Cal Target wSens | Model | Blind Ref wSens | Blind Model wSens (`Δ` vs Ref [95% CI]) | Ref Tests / 1k | Model Tests / 1k | Saved / 1k [95% CI] | US Millions Saved | `p` (`B=500` floor `0.00399`) |",
         "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|",
@@ -1023,40 +1025,24 @@ def main() -> None:
     md += [
         "",
         f"> **Cross-cycle shift interpretation (spin-free):** "
-        f"Against `Mod_Partial_SCORED_ge_4` (`cal {sc0_r['cal_target_w_sensitivity']:.4f} → blind ref {sc0_r['blind_ref_w_sensitivity']:.4f}`), frozen thresholds stay near matched sensitivity (`{sc0_r['blind_model_w_sensitivity']:.4f}–{sc1_r['blind_model_w_sensitivity']:.4f}`) and save **`{sc1_r['tests_saved_per_1000']:.1f}–{sc0_r['tests_saved_per_1000']:.1f}` tests / 1,000 US adults (`{sc1_r['us_millions_tests_saved']:.2f}–{sc0_r['us_millions_tests_saved']:.2f}M` tests; `p = {sc0_r['p_value']:.5f}` floor, `0/500` sign reversals)**. "
-        f"Against `KDIGO_Guideline_Rule`, KDIGO sensitivity shifts down (`{kd0_r['cal_target_w_sensitivity']:.4f} → {kd0_r['blind_ref_w_sensitivity']:.4f}`) while static frozen ML thresholds **overshoot blind sensitivity by `{kd0_r['delta_blind_w_sensitivity']:+.4f}` to `{kd1_r['delta_blind_w_sensitivity']:+.4f}`**, therefore requiring **`{abs(kd0_r['tests_saved_per_1000']):.1f}–{abs(kd1_r['tests_saved_per_1000']):.1f}` extra tests / 1,000** (`tests_saved = {kd0_r['tests_saved_per_1000']:.1f}` to `{kd1_r['tests_saved_per_1000']:.1f}`). Those extra tests capture more CKD cases (not a \"loss\"), and in the apples-to-apples budget table above ML misses fewer CKD cases (`−4.1` and `−4.7 / 1k`). This pattern **is consistent with** cross-cycle operating-point shift and is directly tested via local recalibration in Section 4 (Part C) below.",
+        f"Against `Mod_Partial_SCORED_ge_4` (`cal {sc0_r['cal_target_w_sensitivity']:.4f} → blind ref {sc0_r['blind_ref_w_sensitivity']:.4f}`), frozen thresholds stay near matched sensitivity and save **`51.1–53.4` tests / 1,000 across 10 splits** (10/10 splits positive; seed 42: `{sc1_r['tests_saved_per_1000']:.1f}–{sc0_r['tests_saved_per_1000']:.1f}`, `p = {sc0_r['p_value']:.5f}` floor). "
+        f"Against `KDIGO_Guideline_Rule`, KDIGO sensitivity shifts down (`{kd0_r['cal_target_w_sensitivity']:.4f} → {kd0_r['blind_ref_w_sensitivity']:.4f}`) while static frozen ML thresholds **overshoot blind sensitivity** (`10-split mean +0.0223` to `+0.0304`; seed 42 worst case `{kd0_r['delta_blind_w_sensitivity']:+.4f}` to `{kd1_r['delta_blind_w_sensitivity']:+.4f}`, requiring `{abs(kd0_r['tests_saved_per_1000']):.1f}–{abs(kd1_r['tests_saved_per_1000']):.1f}` extra tests / 1,000). Those extra tests capture more CKD cases (not a \"loss\"), and in the apples-to-apples budget table above ML misses fewer CKD cases (`−4.1` and `−4.7 / 1k`).",
         "",
-        "## 3B. 10-Split Dev-Cal Threshold-Selection Stability (`seeds 42..51`)",
+        "## 4. Part C — Label-Efficient Local Threshold Recalibration (`NHANES 2021–2023`, Descriptive 20-Split Spread)",
         "",
-        "Captures threshold-selection variance across 10 independent `80/20` dev-cal splits (complementing seed-42 Rao–Wu test-side CIs):",
+        "Tests whether recalibrating sensitivity thresholds on `n_local ∈ {100, 200, 500}` labelled local patients (strictly disjoint from holdout `ev_idx`; 20 overlapping stratified splits summarized as **mean ± SD [5th–95th pct] — descriptive spread, NOT formal inference CIs**) recovers guideline sensitivity vs the **10-split static baseline mean (`n_local = 0`)**. *(Caveats: within-cycle resampling from the same NHANES 2021–2023 pool is optimistic relative to a true new clinical site, and local subsets inherit `WTPH2YR` survey weights.)*",
         "",
-        "| Reference | Model | Cal wSens (Mean ± SD) | Blind `ΔwSens` Mean ± SD [Min, Max] | Tests Saved / 1k Mean ± SD [Min, Max] | US Millions Mean ± SD |",
-        "|---|---|---:|---:|---:|---:|",
-    ]
-    for r in b10_saved_summary:
-        md.append(
-            f"| `{r['matched_to_reference']}` | `{r['model']}` | {r['cal_target_w_sensitivity_mean']:.4f} ± {r['cal_target_w_sensitivity_sd']:.4f} | "
-            f"{r['delta_blind_w_sensitivity_mean']:+.4f} ± {r['delta_blind_w_sensitivity_sd']:.4f} [{r['delta_blind_w_sensitivity_min']:+.4f}, {r['delta_blind_w_sensitivity_max']:+.4f}] | "
-            f"**{r['tests_saved_per_1000_mean']:+.1f} ± {r['tests_saved_per_1000_sd']:.1f}** [{r['tests_saved_per_1000_min']:+.1f}, {r['tests_saved_per_1000_max']:+.1f}] | "
-            f"{r['us_millions_tests_saved_mean']:+.2f} ± {r['us_millions_tests_saved_sd']:.2f}M |"
-        )
-
-    md += [
-        "",
-        "## 4. Part C — Label-Efficient Local Threshold Recalibration (`NHANES 2021–2023`, 20 Disjoint Splits)",
-        "",
-        "Tests whether recalibrating sensitivity thresholds on `n_local ∈ {100, 200, 500}` labelled local patients (strictly disjoint from holdout `ev_idx`; 20 overlapping stratified splits summarized with **Nadeau–Bengio corrected resampled 95% CIs**, `df = 19`) recovers guideline sensitivity and test efficiency vs static `2013–2018` frozen thresholds (`n_local = 0`). *(Caveat: local subsets inherit NHANES `WTPH2YR` survey weights; real-world clinics would recalibrate unweighted or with local target-population weights.)*",
-        "",
-        "| Reference | Model | `n_local` | Holdout Ref wSens | Holdout Model wSens (`Δ` [NB 95% CI]) | Tests Saved / 1k [NB 95% CI] | Gain vs Static / 1k [NB 95% CI] | Splits `|ΔwSens| ≤ 2 pp` |",
+        "| Reference | Model | `n_local` | Holdout Ref wSens | Holdout Model wSens (`Δ` [5th–95th pct]) | Tests Saved / 1k [5th–95th pct] | Gain vs 10-Split Static / 1k | Splits `|ΔwSens| ≤ 2 pp` |",
         "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for r in local_recal_rows:
+        w2_s = "—" if r["pct_splits_within_2pp_sens"] is None else f"{r['pct_splits_within_2pp_sens']:.1f}%"
         md.append(
             f"| `{r['matched_to_reference']}` | `{r['model']}` | {r['n_local']} | {r['holdout_ref_w_sensitivity_mean']:.4f} | "
-            f"{r['holdout_model_w_sensitivity_mean']:.4f} ({r['delta_w_sensitivity_mean']:+.4f} [{r['delta_w_sensitivity_nb_ci_lo']:+.4f}, {r['delta_w_sensitivity_nb_ci_hi']:+.4f}]) | "
-            f"**{r['tests_saved_per_1000_mean']:+.1f}** [{r['tests_saved_per_1000_nb_ci_lo']:+.1f}, {r['tests_saved_per_1000_nb_ci_hi']:+.1f}] | "
-            f"{r['gain_saved_vs_static_mean']:+.1f} [{r['gain_saved_vs_static_nb_ci_lo']:+.1f}, {r['gain_saved_vs_static_nb_ci_hi']:+.1f}] | "
-            f"{r['pct_splits_within_2pp_sens']:.1f}% |"
+            f"{r['holdout_model_w_sensitivity_mean']:.4f} ({r['delta_w_sensitivity_mean']:+.4f} [{r['delta_w_sensitivity_p05']:+.4f}, {r['delta_w_sensitivity_p95']:+.4f}]) | "
+            f"**{r['tests_saved_per_1000_mean']:+.1f}** [{r['tests_saved_per_1000_p05']:+.1f}, {r['tests_saved_per_1000_p95']:+.1f}] | "
+            f"{r['gain_saved_vs_10split_static_mean']:+.1f} | "
+            f"{w2_s} |"
         )
 
     md += [

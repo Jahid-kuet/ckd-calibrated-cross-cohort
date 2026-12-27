@@ -36,22 +36,11 @@ All thresholds and `SD-GC-MCP` `α` values are frozen on `2013–2018` dev-cal (
 | `Budget_KDIGO_Rule` | `Tier_1B_Common10_LGBM` | 468.2 | 485.5 (+24.8 [+11.4, +38.6]) | +17.2 | 23.1 (-4.7 [-8.3, -1.1]) | 19.4 | 30.9 | 0.8356 |
 | `Budget_KDIGO_Rule` | `SD_GC_MCP_cal_alpha_0.430` | 468.2 | 472.5 (+11.8 [-5.3, +25.8]) | +5.8 | 39.9 (+12.1 [+6.5, +17.9]) | 35.0 | 17.8 | 0.7159 |
 
-## 3. Blind Tests Saved Using Dev-Cal-Frozen Guideline Sensitivity Thresholds (Zero Test Labels)
+## 3. Blind Tests Saved — 10-Split Mean (Headline) & Canonical Seed-42 Audit
 
-Thresholds are frozen on `2013–2018` dev-cal (`y_cal`, `w_cal`) to match the dev-cal guideline sensitivity, then applied blindly to `NHANES 2021–2023`. Note that `Mod_Partial_SCORED_ge_4` and `KDIGO_Guideline_Rule` represent **two distinct clinical operating points** (not a head-to-head guideline ranking).
+Thresholds are frozen on `2013–2018` dev-cal (`y_cal`, `w_cal`) to match the dev-cal guideline sensitivity, then applied blindly to `NHANES 2021–2023`. **Primary headline uses the 10-split mean ± SD** (Table 3A), because canonical **seed 42 happened to be the worst of 10 splits** on `KDIGO × Tier_1B` (`−50.5` vs 10-split mean `−2.4 ± 26.1 / 1k`). Note that `Mod_Partial_SCORED_ge_4` and `KDIGO_Guideline_Rule` represent **two distinct clinical operating points** (not a head-to-head guideline ranking).
 
-| Reference Guideline | Cal Target wSens | Model | Blind Ref wSens | Blind Model wSens (`Δ` vs Ref [95% CI]) | Ref Tests / 1k | Model Tests / 1k | Saved / 1k [95% CI] | US Millions Saved | `p` (`B=500` floor `0.00399`) |
-|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| `Mod_Partial_SCORED_ge_4` | 0.6701 | `Tier_0_ZeroLab_LGBM` | 0.6872 | 0.6849 (-0.0023 [-0.0439, +0.0334]) | 335.2 | 270.1 | **65.1** [50.7, 78.7] | 16.52M | `0.00399` |
-| `Mod_Partial_SCORED_ge_4` | 0.6701 | `Tier_1B_Common10_LGBM` | 0.6872 | 0.7027 (+0.0155 [-0.0315, +0.0500]) | 335.2 | 272.9 | **62.3** [49.1, 76.3] | 15.79M | `0.00399` |
-| `KDIGO_Guideline_Rule` | 0.8311 | `Tier_0_ZeroLab_LGBM` | 0.8021 | 0.8395 (+0.0374 [+0.0132, +0.0627]) | 460.7 | 484.1 | **-23.4** [-36.9, -10.1] | -5.92M | `0.00399` |
-| `KDIGO_Guideline_Rule` | 0.8311 | `Tier_1B_Common10_LGBM` | 0.8021 | 0.8495 (+0.0474 [+0.0186, +0.0771]) | 460.7 | 511.2 | **-50.5** [-65.2, -36.9] | -12.80M | `0.00399` |
-
-> **Cross-cycle shift interpretation (spin-free):** Against `Mod_Partial_SCORED_ge_4` (`cal 0.6701 → blind ref 0.6872`), frozen thresholds stay near matched sensitivity (`0.6849–0.7027`) and save **`62.3–65.1` tests / 1,000 US adults (`15.79–16.52M` tests; `p = 0.00399` floor, `0/500` sign reversals)**. Against `KDIGO_Guideline_Rule`, KDIGO sensitivity shifts down (`0.8311 → 0.8021`) while static frozen ML thresholds **overshoot blind sensitivity by `+0.0374` to `+0.0474`**, therefore requiring **`23.4–50.5` extra tests / 1,000** (`tests_saved = -23.4` to `-50.5`). Those extra tests capture more CKD cases (not a "loss"), and in the apples-to-apples budget table above ML misses fewer CKD cases (`−4.1` and `−4.7 / 1k`). This pattern **is consistent with** cross-cycle operating-point shift and is directly tested via local recalibration in Section 4 (Part C) below.
-
-## 3B. 10-Split Dev-Cal Threshold-Selection Stability (`seeds 42..51`)
-
-Captures threshold-selection variance across 10 independent `80/20` dev-cal splits (complementing seed-42 Rao–Wu test-side CIs):
+### 3A. 10-Split Dev-Cal Threshold-Selection Stability (`seeds 42..51`, Primary Headline)
 
 | Reference | Model | Cal wSens (Mean ± SD) | Blind `ΔwSens` Mean ± SD [Min, Max] | Tests Saved / 1k Mean ± SD [Min, Max] | US Millions Mean ± SD |
 |---|---|---:|---:|---:|---:|
@@ -60,28 +49,39 @@ Captures threshold-selection variance across 10 independent `80/20` dev-cal spli
 | `KDIGO_Guideline_Rule` | `Tier_0_ZeroLab_LGBM` | 0.7967 ± 0.0254 | +0.0223 ± 0.0125 [+0.0016, +0.0428] | **+7.6 ± 25.0** [-40.8, +39.9] | +1.92 ± 6.35M |
 | `KDIGO_Guideline_Rule` | `Tier_1B_Common10_LGBM` | 0.7967 ± 0.0254 | +0.0304 ± 0.0144 [+0.0030, +0.0484] | **-2.4 ± 26.1** [-50.5, +30.4] | -0.60 ± 6.62M |
 
-## 4. Part C — Label-Efficient Local Threshold Recalibration (`NHANES 2021–2023`, 20 Disjoint Splits)
+### 3B. Canonical Single-Split Audit (`seed 42`, Rao–Wu Test-Side 95% CIs)
 
-Tests whether recalibrating sensitivity thresholds on `n_local ∈ {100, 200, 500}` labelled local patients (strictly disjoint from holdout `ev_idx`; 20 overlapping stratified splits summarized with **Nadeau–Bengio corrected resampled 95% CIs**, `df = 19`) recovers guideline sensitivity and test efficiency vs static `2013–2018` frozen thresholds (`n_local = 0`). *(Caveat: local subsets inherit NHANES `WTPH2YR` survey weights; real-world clinics would recalibrate unweighted or with local target-population weights.)*
+| Reference Guideline | Cal Target wSens | Model | Blind Ref wSens | Blind Model wSens (`Δ` vs Ref [95% CI]) | Ref Tests / 1k | Model Tests / 1k | Saved / 1k [95% CI] | US Millions Saved | `p` (`B=500` floor `0.00399`) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| `Mod_Partial_SCORED_ge_4` | 0.6701 | `Tier_0_ZeroLab_LGBM` | 0.6872 | 0.6849 (-0.0023 [-0.0439, +0.0334]) | 335.2 | 270.1 | **65.1** [50.7, 78.7] | 16.52M | `0.00399` |
+| `Mod_Partial_SCORED_ge_4` | 0.6701 | `Tier_1B_Common10_LGBM` | 0.6872 | 0.7027 (+0.0155 [-0.0315, +0.0500]) | 335.2 | 272.9 | **62.3** [49.1, 76.3] | 15.79M | `0.00399` |
+| `KDIGO_Guideline_Rule` | 0.8311 | `Tier_0_ZeroLab_LGBM` | 0.8021 | 0.8395 (+0.0374 [+0.0132, +0.0627]) | 460.7 | 484.1 | **-23.4** [-36.9, -10.1] | -5.92M | `0.00399` |
+| `KDIGO_Guideline_Rule` | 0.8311 | `Tier_1B_Common10_LGBM` | 0.8021 | 0.8495 (+0.0474 [+0.0186, +0.0771]) | 460.7 | 511.2 | **-50.5** [-65.2, -36.9] | -12.80M | `0.00399` |
 
-| Reference | Model | `n_local` | Holdout Ref wSens | Holdout Model wSens (`Δ` [NB 95% CI]) | Tests Saved / 1k [NB 95% CI] | Gain vs Static / 1k [NB 95% CI] | Splits `|ΔwSens| ≤ 2 pp` |
+> **Cross-cycle shift interpretation (spin-free):** Against `Mod_Partial_SCORED_ge_4` (`cal 0.6701 → blind ref 0.6872`), frozen thresholds stay near matched sensitivity and save **`51.1–53.4` tests / 1,000 across 10 splits** (10/10 splits positive; seed 42: `62.3–65.1`, `p = 0.00399` floor). Against `KDIGO_Guideline_Rule`, KDIGO sensitivity shifts down (`0.8311 → 0.8021`) while static frozen ML thresholds **overshoot blind sensitivity** (`10-split mean +0.0223` to `+0.0304`; seed 42 worst case `+0.0374` to `+0.0474`, requiring `23.4–50.5` extra tests / 1,000). Those extra tests capture more CKD cases (not a "loss"), and in the apples-to-apples budget table above ML misses fewer CKD cases (`−4.1` and `−4.7 / 1k`).
+
+## 4. Part C — Label-Efficient Local Threshold Recalibration (`NHANES 2021–2023`, Descriptive 20-Split Spread)
+
+Tests whether recalibrating sensitivity thresholds on `n_local ∈ {100, 200, 500}` labelled local patients (strictly disjoint from holdout `ev_idx`; 20 overlapping stratified splits summarized as **mean ± SD [5th–95th pct] — descriptive spread, NOT formal inference CIs**) recovers guideline sensitivity vs the **10-split static baseline mean (`n_local = 0`)**. *(Caveats: within-cycle resampling from the same NHANES 2021–2023 pool is optimistic relative to a true new clinical site, and local subsets inherit `WTPH2YR` survey weights.)*
+
+| Reference | Model | `n_local` | Holdout Ref wSens | Holdout Model wSens (`Δ` [5th–95th pct]) | Tests Saved / 1k [5th–95th pct] | Gain vs 10-Split Static / 1k | Splits `|ΔwSens| ≤ 2 pp` |
 |---|---|---:|---:|---:|---:|---:|---:|
-| `Mod_Partial_SCORED_ge_4` | `Tier_0_ZeroLab_LGBM` | 0 | 0.6872 | 0.6849 (-0.0023 [-0.0439, +0.0334]) | **+65.1** [+50.7, +78.7] | +0.0 [+0.0, +0.0] | 100.0% |
-| `Mod_Partial_SCORED_ge_4` | `Tier_0_ZeroLab_LGBM` | 100 | 0.6870 | 0.6391 (-0.0479 [-0.0949, -0.0009]) | **+88.8** [+53.8, +123.8] | +23.7 [-11.2, +58.6] | 30.0% |
-| `Mod_Partial_SCORED_ge_4` | `Tier_0_ZeroLab_LGBM` | 200 | 0.6876 | 0.6837 (-0.0039 [-0.0704, +0.0626]) | **+41.6** [-23.3, +106.5] | -23.6 [-88.4, +41.2] | 25.0% |
-| `Mod_Partial_SCORED_ge_4` | `Tier_0_ZeroLab_LGBM` | 500 | 0.6866 | 0.6762 (-0.0104 [-0.0514, +0.0305]) | **+63.5** [+28.9, +98.0] | -1.4 [-35.1, +32.4] | 45.0% |
-| `Mod_Partial_SCORED_ge_4` | `Tier_1B_Common10_LGBM` | 0 | 0.6872 | 0.7027 (+0.0155 [-0.0315, +0.0500]) | **+62.3** [+49.1, +76.3] | +0.0 [+0.0, +0.0] | 100.0% |
-| `Mod_Partial_SCORED_ge_4` | `Tier_1B_Common10_LGBM` | 100 | 0.6870 | 0.6599 (-0.0271 [-0.0789, +0.0246]) | **+80.3** [+40.0, +120.6] | +18.1 [-22.0, +58.3] | 30.0% |
-| `Mod_Partial_SCORED_ge_4` | `Tier_1B_Common10_LGBM` | 200 | 0.6876 | 0.6738 (-0.0138 [-0.0893, +0.0617]) | **+56.5** [-10.5, +123.5] | -5.7 [-72.5, +61.0] | 5.0% |
-| `Mod_Partial_SCORED_ge_4` | `Tier_1B_Common10_LGBM` | 500 | 0.6866 | 0.6729 (-0.0138 [-0.0658, +0.0383]) | **+78.5** [+43.1, +114.0] | +16.2 [-18.5, +50.9] | 45.0% |
-| `KDIGO_Guideline_Rule` | `Tier_0_ZeroLab_LGBM` | 0 | 0.8021 | 0.8395 (+0.0374 [+0.0132, +0.0627]) | **-23.4** [-36.9, -10.1] | +0.0 [+0.0, +0.0] | 0.0% |
-| `KDIGO_Guideline_Rule` | `Tier_0_ZeroLab_LGBM` | 100 | 0.8013 | 0.7738 (-0.0276 [-0.0726, +0.0175]) | **+60.1** [-7.2, +127.4] | +83.5 [+16.1, +150.8] | 15.0% |
-| `KDIGO_Guideline_Rule` | `Tier_0_ZeroLab_LGBM` | 200 | 0.8014 | 0.7912 (-0.0103 [-0.0523, +0.0317]) | **+36.9** [-24.0, +97.9] | +60.3 [-0.6, +121.2] | 30.0% |
-| `KDIGO_Guideline_Rule` | `Tier_0_ZeroLab_LGBM` | 500 | 0.8012 | 0.8027 (+0.0015 [-0.0366, +0.0397]) | **+29.4** [-29.0, +87.8] | +53.0 [-4.7, +110.8] | 35.0% |
-| `KDIGO_Guideline_Rule` | `Tier_1B_Common10_LGBM` | 0 | 0.8021 | 0.8495 (+0.0474 [+0.0186, +0.0771]) | **-50.5** [-65.2, -36.9] | +0.0 [+0.0, +0.0] | 0.0% |
-| `KDIGO_Guideline_Rule` | `Tier_1B_Common10_LGBM` | 100 | 0.8013 | 0.7991 (-0.0022 [-0.0446, +0.0402]) | **+33.6** [-41.3, +108.4] | +84.1 [+9.2, +159.0] | 20.0% |
-| `KDIGO_Guideline_Rule` | `Tier_1B_Common10_LGBM` | 200 | 0.8014 | 0.7995 (-0.0019 [-0.0446, +0.0408]) | **+37.3** [-28.8, +103.4] | +88.0 [+21.9, +154.0] | 15.0% |
-| `KDIGO_Guideline_Rule` | `Tier_1B_Common10_LGBM` | 500 | 0.8012 | 0.7897 (-0.0115 [-0.0507, +0.0278]) | **+64.6** [-4.2, +133.3] | +115.7 [+47.0, +184.3] | 35.0% |
+| `Mod_Partial_SCORED_ge_4` | `Tier_0_ZeroLab_LGBM` | 0 | 0.6872 | 0.6965 (+0.0092 [-0.0219, +0.0564]) | **+53.4** [+12.5, +80.6] | +0.0 | — |
+| `Mod_Partial_SCORED_ge_4` | `Tier_0_ZeroLab_LGBM` | 100 | 0.6870 | 0.6391 (-0.0479 [-0.1761, +0.0544]) | **+88.8** [-6.3, +176.6] | +35.4 | 30.0% |
+| `Mod_Partial_SCORED_ge_4` | `Tier_0_ZeroLab_LGBM` | 200 | 0.6876 | 0.6837 (-0.0039 [-0.2007, +0.1674]) | **+41.6** [-183.0, +186.4] | -11.8 | 25.0% |
+| `Mod_Partial_SCORED_ge_4` | `Tier_0_ZeroLab_LGBM` | 500 | 0.6866 | 0.6762 (-0.0104 [-0.1051, +0.0466]) | **+63.5** [+10.1, +134.2] | +10.1 | 45.0% |
+| `Mod_Partial_SCORED_ge_4` | `Tier_1B_Common10_LGBM` | 0 | 0.6872 | 0.7095 (+0.0223 [-0.0073, +0.0495]) | **+51.1** [+19.2, +77.8] | +0.0 | — |
+| `Mod_Partial_SCORED_ge_4` | `Tier_1B_Common10_LGBM` | 100 | 0.6870 | 0.6599 (-0.0271 [-0.1700, +0.1098]) | **+80.3** [-53.4, +172.6] | +29.2 | 30.0% |
+| `Mod_Partial_SCORED_ge_4` | `Tier_1B_Common10_LGBM` | 200 | 0.6876 | 0.6738 (-0.0138 [-0.2523, +0.1307]) | **+56.5** [-91.7, +208.2] | +5.4 | 5.0% |
+| `Mod_Partial_SCORED_ge_4` | `Tier_1B_Common10_LGBM` | 500 | 0.6866 | 0.6729 (-0.0138 [-0.1319, +0.0543]) | **+78.5** [+19.2, +149.8] | +27.4 | 45.0% |
+| `KDIGO_Guideline_Rule` | `Tier_0_ZeroLab_LGBM` | 0 | 0.8021 | 0.8244 (+0.0223 [+0.0016, +0.0428]) | **+7.6** [-40.8, +39.9] | +0.0 | — |
+| `KDIGO_Guideline_Rule` | `Tier_0_ZeroLab_LGBM` | 100 | 0.8013 | 0.7738 (-0.0276 [-0.1455, +0.0958]) | **+60.1** [-148.5, +206.9] | +52.5 | 15.0% |
+| `KDIGO_Guideline_Rule` | `Tier_0_ZeroLab_LGBM` | 200 | 0.8014 | 0.7912 (-0.0103 [-0.1237, +0.0698]) | **+36.9** [-93.4, +193.1] | +29.3 | 30.0% |
+| `KDIGO_Guideline_Rule` | `Tier_0_ZeroLab_LGBM` | 500 | 0.8012 | 0.8027 (+0.0015 [-0.0678, +0.0860]) | **+29.4** [-107.4, +120.2] | +21.8 | 35.0% |
+| `KDIGO_Guideline_Rule` | `Tier_1B_Common10_LGBM` | 0 | 0.8021 | 0.8325 (+0.0304 [+0.0030, +0.0484]) | **-2.4** [-50.5, +30.4] | +0.0 | — |
+| `KDIGO_Guideline_Rule` | `Tier_1B_Common10_LGBM` | 100 | 0.8013 | 0.7991 (-0.0022 [-0.1076, +0.1053]) | **+33.6** [-179.5, +195.3] | +36.0 | 20.0% |
+| `KDIGO_Guideline_Rule` | `Tier_1B_Common10_LGBM` | 200 | 0.8014 | 0.7995 (-0.0019 [-0.1091, +0.0709]) | **+37.3** [-107.7, +196.2] | +39.7 | 15.0% |
+| `KDIGO_Guideline_Rule` | `Tier_1B_Common10_LGBM` | 500 | 0.8012 | 0.7897 (-0.0115 [-0.0812, +0.0734]) | **+64.6** [-111.1, +158.1] | +67.0 | 35.0% |
 
 ![Design-Weighted Group Conformal Heuristic & Dev-Cal-Frozen Lab-Test Budget Audit](../figures/fig22_survey_conformal_and_test_budget.png)
 

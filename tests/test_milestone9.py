@@ -135,14 +135,18 @@ def test_exp18_10split_and_local_recalibration_outputs() -> None:
     sub_nz = df_loc[df_loc["n_local"] > 0]
     assert (sub_nz["n_splits"] == 20).all()
     for _, r in df_loc.iterrows():
-        assert r["tests_saved_per_1000_nb_ci_lo"] <= r["tests_saved_per_1000_mean"] <= r["tests_saved_per_1000_nb_ci_hi"]
-        assert r["delta_w_sensitivity_nb_ci_lo"] <= r["delta_w_sensitivity_mean"] <= r["delta_w_sensitivity_nb_ci_hi"]
+        assert r["tests_saved_per_1000_p05"] <= r["tests_saved_per_1000_mean"] <= r["tests_saved_per_1000_p95"]
+        assert r["delta_w_sensitivity_p05"] <= r["delta_w_sensitivity_mean"] <= r["delta_w_sensitivity_p95"]
 
 
 def test_m2_and_m9_prose_audit_clean() -> None:
     m2 = (ROOT / "docs" / "MILESTONE_2_METHODOLOGY_AND_RESULTS.md").read_text(encoding="utf-8")
     assert "p_holm = 0.00000" not in m2
     assert "beats" not in m2.lower()
+
+    s18 = (ROOT / "src" / "exp18_survey_weighted_conformal_and_test_budget.py").read_text(encoding="utf-8")
+    assert "nadeau_bengio" not in s18.lower()
+    assert "temporal drift" not in s18.lower()
 
     m9 = M9_DOC.read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -159,6 +163,7 @@ def test_m2_and_m9_prose_audit_clean() -> None:
         assert "cross-cycle shift" in txt.lower(), f"Missing 'cross-cycle shift' wording in {label}"
         assert "negative savings" not in txt.lower(), f"Stale 'negative savings' in {label}"
         assert "negative realized savings" not in txt.lower(), f"Stale 'negative realized savings' in {label}"
+        assert "NB 95% CI" not in txt, f"Stale 'NB 95% CI' label in {label}"
         assert sv500 in txt, f"Missing exact Part C n_local=500 value '{sv500}' in {label}"
         for num in ("65.1", "62.3", "-50.5" if label == "MILESTONE_9" else "−50.5", "33.2", "0.9373"):
             assert num in txt, f"Missing exact JSON number '{num}' in {label}"

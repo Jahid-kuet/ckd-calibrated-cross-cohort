@@ -201,65 +201,63 @@ def make_fig23() -> None:
     ax.axvline(0.0, color="#111", ls="--", lw=1.1)
     ax.set_yticks(ys)
     ax.set_yticklabels(lbls, fontsize=8.1)
-    ax.set_ylim(-0.65, len(df_10) - 0.2)
+    ax.set_ylim(-0.65, len(df_10) - 0.1)
     ax.set_xlim(-68, 98)
     ax.set_xlabel("Blind Lab Tests Saved / 1,000 US Adults (10 Dev-Cal Splits)")
     ax.grid(axis="x", alpha=0.22)
-    ax.legend(loc="lower left", fontsize=7.4, frameon=True)
+    ax.legend(loc="upper left", fontsize=7.2, frameon=True, bbox_to_anchor=(0.01, 0.99))
     ax.set_title("A. 10-Split Dev-Cal Threshold-Selection Stability (seeds 42..51)")
 
-    # Panel B: Part C Local Threshold Recalibration at KDIGO_Guideline_Rule (NB 95% CIs)
+    # Panel B: Part C Local Threshold Recalibration at KDIGO_Guideline_Rule (descriptive 20-split [5th-95th pct])
     ax = axes[1]
     kd_loc = df_loc[df_loc["matched_to_reference"] == "KDIGO_Guideline_Rule"].copy()
     x_pos = np.array([0, 1, 2, 3], dtype=float)
-    x_lbls = ["0\n(static 2013–18)", "100", "200", "500"]
+    x_lbls = ["0\n(10-sp static)", "100", "200", "500"]
     for m_key, off, col, mk, lbl in [
         ("Tier_0_ZeroLab_LGBM", -0.09, PAL["orange"], "^", "Tier 0 Zero-Lab ($0)"),
         ("Tier_1B_Common10_LGBM", 0.09, PAL["blue"], "o", "Tier 1B Common-10"),
     ]:
         sub = kd_loc[kd_loc["model"] == m_key].sort_values("n_local")
         pts = sub["tests_saved_per_1000_mean"].to_numpy(dtype=float)
-        lo_e = pts - sub["tests_saved_per_1000_nb_ci_lo"].to_numpy(dtype=float)
-        hi_e = sub["tests_saved_per_1000_nb_ci_hi"].to_numpy(dtype=float) - pts
+        lo_e = np.maximum(0.0, pts - sub["tests_saved_per_1000_p05"].to_numpy(dtype=float))
+        hi_e = np.maximum(0.0, sub["tests_saved_per_1000_p95"].to_numpy(dtype=float) - pts)
         ax.errorbar(x_pos + off, pts, yerr=[lo_e, hi_e], fmt=f"{mk}-", color=col, ms=7.2, lw=2.0, capsize=4.0, label=lbl)
         for j, (_, r) in enumerate(sub.iterrows()):
             if m_key == "Tier_0_ZeroLab_LGBM":
                 x_off, ha_pos = -10.0, "right"
-                y_val = float(r["tests_saved_per_1000_mean"])
-                y_off = 10.0 if j == 0 else (2.0 if j in (1, 2) else -10.0)
+                y_off = 10.0 if j == 0 else (-20.0 if j == 2 else (14.0 if j == 1 else -14.0))
             else:
                 x_off, ha_pos = 10.0, "left"
-                y_val = float(r["tests_saved_per_1000_mean"])
-                y_off = -12.0 if j == 0 else (2.0 if j in (1, 2) else 10.0)
+                y_off = -12.0 if j == 0 else (20.0 if j == 2 else (-14.0 if j == 1 else 14.0))
             ax.annotate(
                 f"{pts[j]:+.1f}\n(Δ{r['delta_w_sensitivity_mean']:+.3f})",
-                (x_pos[j] + off, y_val),
+                (x_pos[j] + off, float(pts[j])),
                 textcoords="offset points",
                 xytext=(x_off, y_off),
                 ha=ha_pos,
                 va="center",
-                fontsize=6.9,
+                fontsize=6.8,
                 fontweight="bold",
                 color=col,
-                bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.88),
+                bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.90),
             )
     ax.axhline(0.0, color="#111", ls="--", lw=1.1)
     ax.set_xticks(x_pos)
     ax.set_xticklabels(x_lbls, fontsize=8.5)
-    ax.set_xlim(-0.52, 3.56)
-    ax.set_ylim(-85, 160)
+    ax.set_xlim(-0.56, 3.60)
+    ax.set_ylim(-205, 240)
     ax.set_xlabel("Local Labelled Patients Used for Threshold Recalibration (n_local)")
-    ax.set_ylabel("Holdout Tests Saved / 1,000 (Nadeau–Bengio 95% CI)")
+    ax.set_ylabel("Holdout Tests Saved / 1,000 (5th–95th Split Pct)")
     ax.grid(axis="y", alpha=0.22)
-    ax.legend(loc="upper left", fontsize=7.8, frameon=True)
-    ax.set_title("B. Local Threshold Recalibration @ KDIGO Rule (20 Disjoint Splits)")
+    ax.legend(loc="upper left", fontsize=7.6, frameon=True)
+    ax.set_title("B. Local Threshold Recalibration @ KDIGO Rule (Descriptive Spread)")
 
     fig.suptitle("Milestone 9 Extension: Threshold-Selection Variance & Label-Efficient Local Recalibration", fontsize=12.0, fontweight="bold", y=0.995)
     fig.text(
         0.5, 0.005,
         "Panel A shows dev-cal threshold-selection spread across 10 splits (WTPH2YR test evaluation). Panel B fits thresholds strictly inside n_local "
-        "and evaluates on disjoint holdout (5,516 − n_local) with Nadeau–Bengio (df=19) 95% CIs; n_local = 0 uses seed-42 Rao–Wu 95% CI.",
-        ha="center", va="bottom", fontsize=7.8, color="#444444",
+        "and evaluates on disjoint holdout (5,516 − n_local); bars show descriptive 5th–95th pct across 20 overlapping splits (n_local=0: 10-split static mean [min, max]).",
+        ha="center", va="bottom", fontsize=7.6, color="#444444",
     )
     fig.tight_layout(rect=[0, 0.04, 1, 0.96], pad=1.8)
     fig.savefig(FIG_DIR / "fig23_threshold_stability_and_local_recal.png", dpi=300, bbox_inches="tight")
