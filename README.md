@@ -14,6 +14,8 @@ A fully reproducible, leak-free, zero-private-data research repository addressin
 | **UAE Tawam Hospital** (PLOS One 2018 / Figshare) | Geographic & Clinical External Validation | 491 | Incident CKD Stage 3–5 (`EventCKD35`) | 11.41% (56) |
 | **UCI-857 Enam Medical College** (Bangladesh) | Literature Audit (Mumu et al. 2026 source set) | 200 | Discretized binary label (audit only — not used for continuous modeling) | 64.00% (128) |
 
+> **Data-dictionary note:** The unified processed column `ckd_stage35` denotes **cross-sectional prevalent** CKD Stage 3–5 (`eGFR < 60`) in NHANES, whereas in UAE Tawam it is an alias for **longitudinal 9-year incident** CKD Stage 3–5 progression (`event_ckd35`).
+
 ## Repository Structure
 
 ```text
@@ -88,7 +90,7 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (43 tests)
+# 4. Run full automated integrity & results test suite (44 tests; 39 pass + 5 skip on fresh clone without raw data)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 5. Launch the interactive local web demo (zero extra packages needed)
@@ -120,7 +122,7 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 - **EKFC 2021 & Age-Adapted Sensitivity (`MERWACS` comparison):** Under `EKFC 2021` (`<60`), `LightGBM` hits **`AUC 0.8205 / PR 0.5794` (`ECE 0.0110`)**. Under the harder `Age-Adapted` endpoint (`<75/<60/<45`), `LightGBM` hits **`AUC 0.7492`** (vs `MERWACS`'s `0.68–0.73` external KNHANES) and cuts `Age Sensitivity Gap` to `0.623`.
 - **2025–2026 Non-Renal Metabolic Surrogate Ladder:** Adding `WHtR`, `pulse_pressure`, `serum_uric_acid_mgdl`, `serum_glucose_mgdl`, and `serum_albumin_gdl` (zero renal markers) jumps blind `NHANES 2021–2023` **`XGBoost` to `AUC 0.8147 / PR 0.5562`** (`Tier_2A`: `PR 0.5578`, +5.42 pp PR-AUC), with **`serum_uric_acid_mgdl` ranking #2 overall in TreeSHAP** (`0.2585`, above HTN history, hemoglobin, and HbA1c).
 - **Shift-Adaptive Conformal Prediction (Cross-Task & Abrupt Shift; Eniolade May 2026 `arXiv:2605.21566`):**
-  - On cross-task transfer **US prevalent CKD 3–5 → UAE Tawam 9-year incident CKD 3–5** (ZERO Tawam labels; 5-fold cross-fitted domain-classifier weights, `ESS = 1,118.3 / 3,149`), **class-conditional Mondrian splitting** itself prevents the marginal CP collapse (`Cov1 = 0.0000 → 0.9107` unweighted). Density-ratio **`weighted_us_mondrian_cp`** gives **`Cov1 = 0.8929`** (slightly *below* unweighted `0.9107`), while raising marginal coverage (`0.9084 → 0.9430`), `Cov0` (`0.9080 → 0.9494`), and safe rule-out (`49.5% → 56.0%`). *(Caveat: weighted CP assumes invariant $P(Y \mid X)$, which fails by construction under prevalent-to-incident transfer — treat as an empirical stress check, not a theoretical guarantee.)*
+  - On cross-task transfer **US prevalent CKD 3–5 → UAE Tawam 9-year incident CKD 3–5** (ZERO Tawam labels; 5-fold cross-fitted domain-classifier weights, `ESS = 1,118.3 / 3,149`), **class-conditional Mondrian splitting** itself prevents the marginal CP collapse (`Cov1 = 0.0000 → 0.9107` unweighted). Density-ratio **`weighted_us_mondrian_cp`** gives **`Cov1 = 0.8929`** (slightly *below* unweighted `0.9107`), while raising marginal coverage (`0.9084 → 0.9430`), `Cov0` (`0.9080 → 0.9494`), and safe rule-out (`49.5% → 56.0%`). *(Caveat: weighted CP assumes invariant `P(Y|X)`, which fails by construction under prevalent-to-incident transfer — treat as an empirical stress check, not a theoretical guarantee.)*
   - Under an abrupt referral-clinic shock (`prev 7.5% → 25.2%`), reporting **all** baselines side by side: `static_marginal` (`P2=0.873, P2_CKD=0.531, WorstWin=0.828`), **`static_mondrian` (`P2=0.880, P2_CKD=0.996, WorstWin=0.852`)**, `aci_marginal_g0.005` (`P2=0.887, P2_CKD=0.590, WorstWin=0.752`), `aci_marginal_g0.02` (`P2=0.897, P2_CKD=0.619, WorstWin=0.848`), and `aci_class_conditional_g0.02` (`P2=0.899, P2_CKD=0.914, WorstWin=0.828`). Notice `static_mondrian` already achieves the highest `P2_CKD` and `WorstWin`, while ACI tracks closer to the 90% nominal marginal target.
 
 ## Headline Milestone 4 Results (See `docs/MILESTONE_4_CLINICAL_TRANSLATION.md`)

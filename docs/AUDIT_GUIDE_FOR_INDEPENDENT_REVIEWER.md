@@ -7,7 +7,7 @@
 ## 1. One-Command Verification Checklist
 
 ```powershell
-# 1. Run full automated audit suite (43 tests across Milestones 1–7 + Web Demo)
+# 1. Run full automated audit suite (44 tests across Milestones 1–7 + Web Demo)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 2. (Optional) Re-download & verify SHA-256 checksums of all 6 public cohorts
@@ -74,7 +74,7 @@ Strict 80/20 split of `NHANES 2013–2018` (`fit=12,596`, `cal=3,149`) → blind
 5. **Single-seed deep learning sweeps locally:** Deterministic `seed=42` on CPU; multi-seed GPU scaling (`TabResNet` / `FT-Transformer`) is packaged cleanly in [kaggle_gpu_deep_tabular_ckd.ipynb](../notebooks/kaggle_gpu_deep_tabular_ckd.ipynb).
 6. **Research prototype only:** Explicitly not a cleared medical device or clinical diagnostic tool.
 7. **Race-aware recalibration, conformal race-conditioning & modified partial SCORED:** `race_age_multical` uses a race-free base model plus **race-aware post-hoc recalibration (requires race/ethnicity at inference)**; use `age_sex_multical` when race-free inference is required. Likewise, **`race_class_gc_mcp`, `hierarchical_eb_gc_mcp`, `max_envelope_gc_mcp`, and `Tier0_Conformal_TwoStage` select quantiles using race/ethnicity at inference** (race-conditional decisioning); use `age_class_gc_mcp` or `class_mondrian_cp` for race-free conformal inference. Model key `Mod_Partial_SCORED_2007` is a **modified partial non-renal proxy omitting proteinuria & PVD** (originally developed for `eGFR < 60`, not albuminuria-inclusive KDIGO CKD).
-8. **Fresh-clone test portability:** Tests that require gitignored `data/raw/*` or `data/processed/*.csv` are decorated with `@pytest.mark.skipif` so fresh clones pass cleanly without failing on absent raw files (38 passed, 5 skipped); running `download_data.py` + `harmonize.py` runs all tests locally with 0 skips (including SEQN-overlap, schema, SHA-256, and CVD-leakage checks).
+8. **Fresh-clone test portability:** Tests that require gitignored `data/raw/*` or `data/processed/*.csv` are decorated with `@pytest.mark.skipif` so fresh clones pass cleanly without failing on absent raw files (39 passed, 5 skipped); running `download_data.py` + `harmonize.py` runs all 44 tests locally with 0 skips (including SEQN-overlap, schema, SHA-256, and CVD-leakage checks).
 9. **Conservative off-by-one conformal rank:** `exp5` / `exp9` use `ceil((n+1)(1-alpha))/n` followed by `method="higher"`, which is one rank more conservative than standard finite-sample conformal (e.g., rank 92 vs 91 at `n=100`).
 10. **Download-time SHA-256 checksums & un-renormalized survey weights:** `results/data_manifest.json` logs checksums computed at download time (integrity log, not pre-pinned provenance hashes). `WTMEC2YR` projections (`221.3M` US adults) sum weights over complete-case rows without renormalizing for lab/`KIQ022` exclusions.
 11. **Single seed, missing CIs, multiplicity & tautological leakage demo:** Most experiments use a single deterministic seed (`42`), several secondary metrics lack bootstrap CIs, and 16 experiments span many endpoints/models. In `audit_gaps.py`, adding creatinine to a creatinine-defined label (`0.49 → 0.74` PR-AUC) is a **tautological magnitude illustration** of circular leakage, not a hypothesis test. For a focused manuscript, concentrate on the **5 core experiments**: (`1`) `exp1` + `exp4` scaling, (`2`) `exp5`/`exp9` conformal, (`3`) `exp8` modified SCORED + survey weights, (`4`) `exp2`/`exp7` cross-task Tawam transfer, and (`5`) `exp4` race-aware fairness recalibration.
