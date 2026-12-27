@@ -13,7 +13,7 @@ A fully reproducible, leak-free, zero-private-data research repository addressin
 | US CDC **NHANES 2021–2023** (`*_L.xpt`) | Temporal External Validation (0 SEQN overlap) | 5,516 | KDIGO CKD (Stage 3–5: 8.23%; `KIQ022` unaware: 85.62%) | 17.17% (947) |
 | **UAE Tawam Hospital** (PLOS One 2018 / Figshare) | Geographic & Clinical External Validation | 491 | Incident CKD Stage 3–5 (`EventCKD35`) | 11.41% (56) |
 | **Basrah, Iraq T2DM-CKD** (Alidrisi 2025 / Figshare `28642319`) | Non-US LMIC Cross-Country Validation (both SCr & uACR) | 1,779 | KDIGO CKD (`eGFR < 60` OR `uACR >= 30`; HTN/smoking unmeasured) | 48.96% (871) |
-| **CDC/NCHS Linked Mortality** (`2013–2018` → 2019 NDI) | Hard-Outcome Prognostic Validation | 15,697 | All-cause (`683`) & CVD (`184`) mortality (median FU `47.0` mo) | 4.35% (683) |
+| **CDC/NCHS Linked Mortality** (`2013–2018` → 2019 NDI) | Hard-Outcome Prognostic Validation | 15,697 | All-cause (`683`) & heart disease (`184`; combined heart+stroke `208`) mortality (median FU `47.0` mo) | 4.35% (683) |
 | **UCI-857 Enam Medical College** (Bangladesh) | Literature Audit (Mumu et al. 2026 source set) | 200 | Discretized binary label (audit only — not used for continuous modeling) | 64.00% (128) |
 
 > **Data-dictionary note:** The unified processed column `ckd_stage35` denotes **cross-sectional prevalent** CKD Stage 3–5 (`eGFR < 60`) in NHANES, whereas in UAE Tawam it is an alias for **longitudinal 9-year incident** CKD Stage 3–5 progression (`event_ckd35`).
@@ -26,7 +26,7 @@ ckd_research/
 │   ├── download_data.py                  # Fetches all 8 legal public cohorts + mortality + SHA-256 manifest
 │   ├── harmonize.py                      # CKD-EPI 2021 & EKFC 2021 eGFR, KDIGO tiers, WTMEC2YR/WTPH2YR, metabolic surrogates
 │   ├── metrics_utils.py                  # ECE, Platt, bootstrap CIs, Holm, DCA
-│   ├── survival_utils.py                 # Penalized Cox PH, Harrell C, KM, log-rank, IPCW AUC/Brier
+│   ├── survival_utils.py                 # Weighted Cox PH, Fine-Gray sHR, Harrell/stratified C, KM, log-rank, IPCW
 │   ├── audit_gaps.py                     # Milestone 1: Empirical proof of 4 research gaps
 │   ├── exp1_calibration_benchmark.py     # Milestone 2: calibration, thresholds & DCA
 │   ├── exp2_domain_adaptation.py         # Milestone 2: NHANES -> UAE Tawam transfer (20 splits)
@@ -46,8 +46,9 @@ ckd_research/
 │   ├── exp16_end_to_end_conformal_fair_net.py # Milestone 7: End-to-end differentiable CAL-CON-MT ablation
 │   ├── exp17_core5_publication_rigor.py  # Milestone 8: Core-5 SAP, 10-seed, Rao-Wu PSU CIs, exact CP, 50-split Tawam
 │   ├── exp18_survey_weighted_conformal_and_test_budget.py # Milestone 9: Race-free SD-GC-MCP & fixed test-budget triage
-│   ├── exp19_mortality_linkage_and_rolling_audit.py # Milestone 10: NCHS linked mortality & rolling H->I->J->L audit
-│   ├── exp20_iraq_lmic_external_validation.py # Milestone 10: Basrah Iraq T2DM-CKD external validation (n=1,779)
+│   ├── exp19_mortality_linkage_and_rolling_audit.py # Milestone 10/11: Wtd Cox, Fine-Gray, incremental C & 10-sp rolling
+│   ├── exp20_iraq_lmic_external_validation.py # Milestone 10/11: Basrah Iraq T2DM-CKD + 5-fold CV+ recalibration
+│   ├── exp21_decision_curve_and_clinical_utility.py # Milestone 11: 3-setting Decision Curve Analysis (Net Benefit)
 │   ├── clinical_triage_engine.py         # Milestone 4: Deployable 253 KB triage engine + local SHAP
 │   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
 │   ├── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
@@ -57,16 +58,18 @@ ckd_research/
 │   ├── make_figures_m7.py                # Milestone 7 figure (fig20)
 │   ├── make_figures_m8.py                # Milestone 8 figure (fig21)
 │   ├── make_figures_m9.py                # Milestone 9 figures (fig22–fig23)
-│   └── make_figures_m10.py               # Milestone 10 figures (fig24–fig25)
+│   ├── make_figures_m10.py               # Milestone 10 figures (fig24–fig25)
+│   └── make_figures_m11.py               # Milestone 11 figure (fig26)
 ├── web/
 │   ├── app.py                            # Zero-dependency ThreadingHTTPServer API & static host
 │   └── static/                           # Offline-capable SPA (index.html, style.css, app.js)
 ├── notebooks/
 │   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
 ├── tests/                                # Automated integrity & invariant test suite (M1–M7 + Web)
-├── results/                              # Tracked manifests, JSON/CSV outputs & triage engine artifact
-├── figures/                              # 25 publication-quality (300 DPI) PNG figures
+├── results/                              # Tracked manifests, JSON/CSV summaries (incl. derived NHANES-L prediction tables results/exp1_nhanes_l_predictions.csv & results/exp6_nhanes_l_predictions.csv; raw data/ gitignored)
+├── figures/                              # 26 publication-quality (300 DPI) PNG figures
 └── docs/
+    ├── MILESTONE_11_DCA_COMPETING_RISK_AND_CVPLUS.md # Milestone 11: 3-setting DCA, Fine-Gray & CV+ tables
     ├── MILESTONE_10_MORTALITY_ROLLING_AND_LMIC_EXTERNAL.md # Milestone 10: Mortality, rolling & Basrah Iraq tables
     ├── MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md # Milestone 9: Auto-generated SD-GC-MCP & test-budget tables
     ├── CORE_5_PAPER_SAP_AND_TABLES.md         # Milestone 8: Auto-generated Core-5 SAP & canonical tables
@@ -102,7 +105,7 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (61 tests; 56 pass + 5 skip on fresh clone without raw data)
+# 4. Run full automated integrity & results test suite (65 tests; 60 pass + 5 skip on fresh clone without raw data)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 5. Launch the interactive local web demo (zero extra packages needed)
@@ -115,22 +118,34 @@ python -m venv --system-site-packages .venv
 A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + vanilla HTML/CSS/JS, works fully offline) exposing the trained `253 KB` `CKDTriageEngine`:
 
 - **Tab 1 — Patient Triage Calculator:** 5 one-click clinical vignette presets (including **Zero-Lab Rural Clinic** missing HbA1c & Cholesterol), live **90% Age×Class GC-MCP** triage badge (`SKIP_LAB` / `REFER_LAB` / `PRIORITY_REFER`), 4 calibrated risk gauges (note: `Race×Age` recalibration is **race-aware at inference**, while the base tree model is race-free), **Modified Partial Bang SCORED (2007)** lower-bound comparison, dual-phenotype first-test routing (`Serum Creatinine / eGFR` vs `Urine ACR`), and live SVG diverging **local TreeSHAP** attributions.
-- **Tab 2 — Research Evidence & 25 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2`–`M10`), and click-to-zoom lightbox viewer for all 25 300-DPI figures.
+- **Tab 2 — Research Evidence & 26 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2`–`M11`), and click-to-zoom lightbox viewer for all 26 300-DPI figures.
 - **API Endpoints:** `GET /api/health`, `GET /api/presets`, `GET /api/evidence`, `POST /api/predict` (strict input validation + path-traversal guards on `/static/` and `/figures/`).
 
 > **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
 
-## Headline Milestone 10 Results — Linked Mortality, Rolling Cycle Audit & Non-US LMIC Validation (See `docs/MILESTONE_10_MORTALITY_ROLLING_AND_LMIC_EXTERNAL.md`)
+## Headline Milestone 11 Results — 3-Setting Decision Curve Analysis, Competing-Risk Fine–Gray & 5-Fold Cross-Conformal / CV+ (See `docs/MILESTONE_11_DCA_COMPETING_RISK_AND_CVPLUS.md`)
 
-- **CDC/NCHS Public-Use Linked Mortality Validation (`NHANES 2013–2018` → 2019 NDI cutoff, `n = 15,697`, `683` all-cause / `184` heart disease [`UCOD 001`] / `208` combined heart+stroke [`001+005`] deaths, strictly OOF; unweighted Cox PH + Rao–Wu PSU-cluster CIs):**
-  - **Screen-positive non-CKD adults represent a cardiometabolic risk-enriched group:** Among baseline `ckd_kdigo == 0`, `FP_NonCKD_ScreenPos` (`n=3,228`, **`17.07 / 1k-py`**, 5-yr KM `8.96%`) vs `TN_NonCKD_ScreenNeg` (`n=9,767`, **`2.34 / 1k-py`**, 5-yr KM `1.17%`) shows age+sex+cycle-adjusted all-cause **`aHR = 2.156 [1.572, 2.936]`** (`p = 0.00664`, `B=300` floor) and **full cardiometabolic-adjusted** (`+DM, HTN, smoking, BMI`) **`aHR = 2.111 [1.442, 3.070]`** (`Tier_0`: **`2.279 [1.464, 3.410]`**). *(Heart disease `001` `aHR = 1.721 [0.559, 7.136]` and combined heart+stroke `001+005` `aHR = 1.776 [0.687, 5.500]` are underpowered; framed honestly as cardiometabolic risk enrichment, not CKD-specific causal alarms.)*
-  - **Conformal `{0}` Skip-Lab triage safety (`SD-GC-MCP` OOF):** Weighted mortality rises monotonically — `Skip_{0}` (`14.0%`, **`3.47 / 1k-py`**, heart disease `0.1`) < `Refer_{0,1}` (`70.5%`, **`7.58`**) < `Priority_{1}` (`15.6%`, **`24.12`**); exact log-rank `χ² = 263.97`, `p = 4.78e-58`; PSU-adjusted `Refer` **`aHR = 1.568 [1.205, 2.157]`**, `Priority` **`2.856 [1.975, 4.262]`**.
-  - **Hard-outcome discrimination (Harrell's C-index, PSU-cluster CIs + Holm correction):** On all-cause mortality (`n=15,697`), **`Age_Only` (`0.8203`)** matches `Tier_0` (`0.8203`, `p_holm = 0.399` vs `SCORED 0.8101`) and `Tier_1B` (`0.8191`, `p_holm = 0.658`); on heart disease (`UCOD 001`), `Tier_1B` reaches **`0.8699`** (`Age_Only = 0.8631`, `p_holm = 1.000`). *(Honest finding: CKD-trained scores match age for all-cause mortality rather than beating it.)*
-- **Prospective-Style Rolling Cycle-by-Cycle Audit (`H → I → J → L`, single-split descriptive, no CIs):**
-  - `SCORED`'s largest sensitivity shift occurs at **`H → I` (`+5.2 pp`)**, whereas `KDIGO`'s largest shift occurs at **`H+I+J → L` (`+4.7 pp`, post-COVID / `WTPH2YR`)**; `H → I` (`KDIGO ΔwSens = +0.0126`) and `H+I → J` (`+0.0113`, `saved = +3.5/1k`) stay comparatively stable.
+- **Decision Curve Analysis / Net Benefit (Turns Discrimination Into Clinical Utility Across 3 Settings):**
+  - **Blind `NHANES 2021–2023` KDIGO CKD (`WTPH2YR` post-stratified, Bayes 5:1 `pt = 0.1667`, 500 Rao–Wu reps):** **`Tier_1B_Common10_LGBM` `NB = 0.06281`** (`ΔAge = +0.0224`, `ΔSCORED = +0.0142`, **`47.2` unnecessary confirmatory tests avoided / 100 patients** vs `Treat_All = −0.0317`); **`Tier_0_ZeroLab_LGBM` `NB = 0.06124`** (`ΔAge = +0.0208`) vs `Mod_Partial_SCORED_Cal = 0.0486` and `Age_Only_Cal = 0.0404`.
+  - **`NHANES 2013–2018` 5-Year All-Cause Mortality Survival DCA (strictly OOF, `pt = 0.05`, full-design PSU CIs):** `Cox(Age + Tier_1B)` **`NB = 0.0227`** (`ΔAge = +0.0022`) and `Tier_1B_Common10_LGBM` **`0.0221`** (`ΔAge = +0.0016`) vs `Age_Only = 0.0205` and `Treat_All = −0.0058`.
+  - **`Basrah, Southern Iraq T2DM-CKD` (`n = 1,779`):** Both `Zero-Shot` and `Platt_CV_OOF` substantially outperform `Age_Only_USCal` and `Mod_Partial_SCORED_USCal`; at `pt = 0.20–0.30`, `Platt_CV_OOF` removes Zero-Shot's deficit vs `Treat_All` (`ΔZS = +0.0051` to `+0.0099`), at `pt = 0.50` achieves **`NB = 0.1085`** (`ΔAll = +0.1293`, `ΔZS = +0.0017`), and at `pt = 0.65` lifts NB **`0.0100 → 0.0223`**.
+- **Survey-Weighted Cox PH & Fine–Gray Competing Risks (`cohort × sdmvstra`: 45 unique strata, `0` cross-cycle overlaps; full-design domain PSU bootstrap `B=300`):**
+  - `Tier_1B` FP vs TN (`WTMEC2YR/3`): All-Cause **`aHR = 2.535 [1.646, 4.217]`** (age+sex+cycle), **`2.429 [1.428, 4.412]`** (full cardiometabolic; unweighted sensitivity `2.156` / `2.111`). `Tier_0`: **`2.347 [1.487, 3.669]`** / **`2.220 [1.254, 4.210]`**.
+  - Competing-risk **Fine–Gray `sHR`** (non-CKD, age+sex+cycle): Heart `001` **`1.222 [0.374, 8.690]`**, Combined CVD `001+005` **`1.384 [0.523, 7.632]`** (honestly wide due to sparse non-CKD CVD events: `40` / `51`).
+  - **Age-stratified & incremental 5-fold OOF `Cox(Age + ML)`:** Within 5 age strata, All-Cause `Tier_1B = 0.6175`, `Tier_0 = 0.6108` vs `SCORED = 0.5919`. Adding `Tier_1B` logit to `Cox(Age)` lifts OOF C-index **`0.8185 → 0.8298`** (**`Δ = +0.0113 [+0.0050, +0.0171]`**, `p_raw = 0.00664` floor, `p_holm = 0.05976` across 9 tests due to `B=300` floor); Heart `001`: **`0.8601 → 0.8797`**.
+- **5-Fold Cross-Conformal / CV+ Local Recalibration (`exp20` Basrah Iraq, 20 splits):** Eliminates same-`loc_idx` non-exchangeability — `Platt_CV_Plus` achieves **`Cov1 = 0.902 [0.821, 0.970]`** (`n=100`), **`0.906 [0.852, 0.953]`** (`n=200`, `ECE = 0.0356`, `Size = 1.665`), and **`0.905 [0.873, 0.946]`** (`n=500`, `ECE = 0.0297`, `Size = 1.688`), outperforming `Target_Only_CV_Plus` (`n=200`: `AUC 0.6309`, `ECE 0.0948`, `Size 1.792`).
+
+## Headline Milestone 10 Results — Linked Mortality, 10-Split Rolling Audit & Non-US LMIC Validation (See `docs/MILESTONE_10_MORTALITY_ROLLING_AND_LMIC_EXTERNAL.md`)
+
+- **CDC/NCHS Public-Use Linked Mortality Validation (`NHANES 2013–2018` → 2019 NDI cutoff, `n = 15,697`, `683` all-cause / `184` heart disease [`UCOD 001`] / `208` combined heart+stroke [`001+005`] deaths, strictly OOF; survey-weighted Cox PH + Fine–Gray + full-design PSU CIs across 45 composite strata):**
+  - **Screen-positive non-CKD adults represent a cardiometabolic risk-enriched group:** Among baseline `ckd_kdigo == 0`, `FP_NonCKD_ScreenPos` (`n=3,228`, **`17.07 / 1k-py`**, wtd 5-yr KM `8.74%`) vs `TN_NonCKD_ScreenNeg` (`n=9,767`, **`2.34 / 1k-py`**, wtd 5-yr KM `1.17%`) shows survey-weighted age+sex+cycle all-cause **`aHR = 2.535 [1.646, 4.217]`** (`p = 0.00664`, `B=300` floor) and **full cardiometabolic-adjusted** (`+DM, HTN, smoking, BMI`) **`aHR = 2.429 [1.428, 4.412]`** (unweighted sensitivity: `2.156` / `2.111`). *(Heart disease `001` Fine–Gray `sHR = 1.222 [0.374, 8.690]` and combined heart+stroke `001+005` `sHR = 1.384 [0.523, 7.632]` are underpowered; framed honestly as cardiometabolic risk enrichment, not CKD-specific causal alarms.)*
+  - **Conformal `{0}` Skip-Lab triage safety (`SD-GC-MCP` OOF):** Weighted mortality rises monotonically — `Skip_{0}` (`14.0%`, **`3.47 / 1k-py`**, heart disease `0.1`) < `Refer_{0,1}` (`70.5%`, **`7.58`**) < `Priority_{1}` (`15.6%`, **`24.12`**); exact log-rank `χ² = 263.97`, `p = 4.78e-58`.
+  - **Hard-outcome discrimination (Harrell's C-index, full-design PSU CIs + Holm correction):** On all-cause mortality (`n=15,697`), **`Age_Only` (`0.8203`)** matches `Tier_0` (`0.8203`) and `Tier_1B` (`0.8191`) — do not claim ML beats age unadjusted for age. (`Simple_AgeSexDMHTN_LogReg_OOF` is trained on **`ckd_kdigo`**, not mortality.) See Milestone 11 for age-stratified & incremental `Cox(Age + ML)` results.
+- **10-Split Prospective-Style Rolling Cycle-by-Cycle Audit (`H → I → J → L`, `seeds 42..51`):**
+  - `KDIGO ΔwSens` shifts from **`−0.0006 ± 0.0158`** (`H→I`, `s42 = +0.0126`, saved `+15.3 ± 22.7/1k`) and **`+0.0028 ± 0.0129`** (`H+I→J`, `s42 = +0.0113`, saved `+6.6 ± 24.9/1k`) to **`+0.0304 ± 0.0144`** (`H+I+J→L`, post-COVID/`WTPH2YR`, `s42 = +0.0474`, saved `−2.4 ± 26.1/1k`).
 - **Real Non-US LMIC External Validation — Basrah, Southern Iraq T2DM-CKD (`Alidrisi 2025`, `n = 1,779`, single-center tertiary T2DM cohort with SCr & uACR, `49.0%` CKD):**
   - **Zero-shot transportability (`ckd_kdigo`):** `NHANES_Shared8_LGBM_ZeroShot` achieves **`ROC-AUC = 0.6591 [0.6334, 0.6858]`** (`ECE = 0.0656`, `ΔAUC = +0.0622` vs partial SCORED proxy `0.5969`); `DMOnly` US source hits **`ECE = 0.0511`**. *(Endpoint-mismatch note: on age-driven `ckd_stage35`, age-heavy partial SCORED proxy hits `0.7473` vs `0.5858–0.6420` for `ckd_kdigo`-trained NHANES models.)*
-  - **Label-efficient cross-country recalibration (descriptive 20-split `[5th–95th pct]` spread; `Target_Only_LGBM` uses 5-fold OOF conformal inside `n_local`):** **`Platt_Recal` at `n_local = 200`** cuts ECE **`0.0656 → 0.0356 [0.0195, 0.0601]`** (`Cov1 = 0.9056`); at `n_local = 500`, **`ECE = 0.0298 [0.0208, 0.0404]`** (`Cov1 = 0.9054`). Training `Target_Only_LGBM` from scratch (`n=500`) achieves fair OOF conformal coverage (`0.9175`) but lags in AUC (`0.6442`) and ECE (`0.0686`). *(Monotone Intercept & Platt yield identical rank-based conformal sets.)*
+  - **Label-efficient cross-country recalibration (descriptive 20-split `[5th–95th pct]` spread; `Platt_CV_Plus` & `Target_Only_CV_Plus` use 5-fold CV+ inside `n_local`):** **`Platt_Recal` at `n_local = 200`** cuts ECE **`0.0656 → 0.0356 [0.0195, 0.0601]`** (`Cov1 = 0.9056`); at `n_local = 500`, **`ECE = 0.0298 [0.0208, 0.0404]`** (`Cov1 = 0.9054`). *(Honest tail note: at `n_local ≤ 100`, `Platt_Recal` 95th-pct ECE [`0.1009–0.1072`] can exceed zero-shot [`0.0656`] in ~5% of small splits.)*
 
 ## Headline Milestone 9 Results — Design-Weighted Group Conformal Heuristic, Cross-Cycle Shift Audit & Local Recalibration (Race-Free; See `docs/MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md`)
 
@@ -147,7 +162,7 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
   - Matching `Mod_Partial_SCORED_ge_4` (`cal 0.6701 → blind ref 0.6872`): **10-split mean (`seeds 42..51`)** saves **`+53.4 ± 22.1 [+12.5, +80.6]` (`Tier_0`)** and **`+51.1 ± 17.1 [+19.2, +77.8]` (`Tier_1B`)** (positive in 10/10 splits; seed 42: `65.1` / `62.3`).
   - Matching `KDIGO_Guideline_Rule` (`cal 0.8311 → blind ref 0.8021`): **10-split mean** is **`+7.6 ± 25.0 [−40.8, +39.9]` (`Tier_0`)** and **`−2.4 ± 26.1 [−50.5, +30.4]` (`Tier_1B`)**. Seed 42 happened to be the **worst of 10 splits** on `KDIGO × Tier_1B` (`−50.5 [−65.2, −36.9]`, blind `ΔwSens = +0.0474` — extra tests capture more CKD cases, not a "loss").
 - **Label-Efficient Local Threshold Recalibration (`NHANES 2021–23`, descriptive 20-split `[5th–95th pct]` spread vs 10-split static mean):**
-  - At `KDIGO_Guideline_Rule` with **`n_local = 500`** disjoint patients: **`Tier_0`** aligns sensitivity (`ΔwSens = +0.0015`, `tests_saved = +29.4 [−107.4, +120.2] / 1k`, gain vs 10-split static **`+21.8`**); **`Tier_1B`** yields `ΔwSens = −0.0115`, **`tests_saved = +64.6 [−111.1, +158.1] / 1k`**, gain vs 10-split static **`+67.0`** *(descriptive within-cycle simulation; wide split spread transparently reported)*.
+  - At `KDIGO_Guideline_Rule` with **`n_local = 500`** disjoint patients: **`Tier_0`** aligns sensitivity (`ΔwSens = +0.0015`, `tests_saved = +29.4 [−107.4, +120.2] / 1k`, gain vs 10-split static **`+21.8`**); **`Tier_1B`** yields `ΔwSens = −0.0115`, **`tests_saved = +64.6 [−111.1, +158.1] / 1k`**, gain vs 10-split static **`+67.0`** *(honest variance note: local recalibration removes mean sensitivity overshoot, **but is substantially more variable than static thresholds at `n ≤ 500`** — `KDIGO × Tier_1B` `SD = 84.9` vs static `SD = 26.1`, `p05–p95` gain `[−108.7, +160.5]`; optimistic within-cycle simulation)*.
 
 ## Headline Milestone 8 Results — Core-5 Statistical Rigor (Audit-Clean; See `docs/CORE_5_PAPER_SAP_AND_TABLES.md`)
 

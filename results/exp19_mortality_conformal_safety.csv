@@ -1,4 +1,4 @@
-group,n,all_cause_deaths,heart_disease_deaths,combined_cvd_heart_stroke_deaths,person_years,crude_all_cause_per_1000_py,weighted_all_cause_per_1000_py,weighted_heart_per_1000_py,weighted_cvd_comb_per_1000_py,km_5yr_survival_all_cause,km_5yr_mortality_pct_all_cause,pct_of_cohort,pct_of_cohort_weighted
-Skip_{0},2198,41,4,6,9177.6,4.47,3.47,0.1,0.24,0.9774,2.26,14.0,16.56
-"Refer_{0,1}",11058,400,107,121,43899.6,9.11,7.58,2.06,2.33,0.9542,4.58,70.45,70.84
-Priority_{1},2441,242,73,81,8988.5,26.92,24.12,6.68,7.4,0.8735,12.65,15.55,12.6
+group,n,all_cause_deaths,heart_disease_deaths,combined_cvd_heart_stroke_deaths,person_years,crude_all_cause_per_1000_py,weighted_all_cause_per_1000_py,weighted_heart_per_1000_py,weighted_cvd_comb_per_1000_py,km_5yr_survival_all_cause,km_5yr_mortality_pct_all_cause,km_5yr_mortality_pct_all_cause_weighted,pct_of_cohort,pct_of_cohort_weighted
+Skip_{0},2198,41,4,6,9177.6,4.47,3.47,0.1,0.24,0.9774,2.26,1.87,14.0,16.56
+"Refer_{0,1}",11058,400,107,121,43899.6,9.11,7.58,2.06,2.33,0.9542,4.58,3.82,70.45,70.84
+Priority_{1},2441,242,73,81,8988.5,26.92,24.12,6.68,7.4,0.8735,12.65,11.68,15.55,12.6

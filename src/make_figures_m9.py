@@ -224,11 +224,11 @@ def make_fig23() -> None:
         ax.errorbar(x_pos + off, pts, yerr=[lo_e, hi_e], fmt=f"{mk}-", color=col, ms=7.2, lw=2.0, capsize=4.0, label=lbl)
         for j, (_, r) in enumerate(sub.iterrows()):
             if m_key == "Tier_0_ZeroLab_LGBM":
-                x_off, ha_pos = -10.0, "right"
-                y_off = 10.0 if j == 0 else (-20.0 if j == 2 else (14.0 if j == 1 else -14.0))
+                x_off, ha_pos = -11.0, "right"
+                y_off = 12.0 if j == 0 else (-28.0 if j == 2 else (14.0 if j == 1 else -16.0))
             else:
-                x_off, ha_pos = 10.0, "left"
-                y_off = -12.0 if j == 0 else (20.0 if j == 2 else (-14.0 if j == 1 else 14.0))
+                x_off, ha_pos = 11.0, "left"
+                y_off = -12.0 if j == 0 else (24.0 if j == 2 else (-16.0 if j == 1 else 16.0))
             ax.annotate(
                 f"{pts[j]:+.1f}\n(Δ{r['delta_w_sensitivity_mean']:+.3f})",
                 (x_pos[j] + off, float(pts[j])),

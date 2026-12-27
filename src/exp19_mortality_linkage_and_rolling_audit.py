@@ -1,31 +1,23 @@
-"""Experiment 19 (Milestone 10): CDC/NCHS Public-Use Linked Mortality Validation
-& Prospective-Style Rolling Cycle-by-Cycle Audit (H -> I -> J -> L).
+"""Experiment 19 (Milestone 10 / Upgraded in M11): CDC/NCHS Public-Use Linked Mortality
+Validation & 10-Split Prospective-Style Rolling Cycle-by-Cycle Audit (H -> I -> J -> L).
 
 Strictly RACE-FREE at inference across all models (`TIER1_COMMON_FEATURES` & `Tier_0`).
 
-Part A — Hard-Outcome Mortality Linkage (`NHANES 2013-2018` -> 2019 NDI cutoff):
-         Strictly out-of-fold (5-fold StratifiedKFold) calibrated predictions for
-         `Tier_1B_Common10_LGBM`, `Tier_0_ZeroLab_LGBM`, `Simple_AgeSexDMHTN_LogReg_OOF`,
-         and `SD_AgeClass_GC_MCP` (inner 80/20 fit/cal per outer fold — ZERO in-sample leak).
-         - Exact NCHS cause-of-death labels:
-             * `UCOD_LEADING == 1`: Diseases of heart (`Heart_Disease_Mortality_UCOD001`)
-             * `UCOD_LEADING in (1, 5)`: Combined Heart + Cerebrovascular/Stroke (`Combined_CVD_UCOD001_005`)
-             * Also records `UCOD_LEADING == 7` (diabetes, n=15) & `9` (nephritis/kidney, n=12).
-         - Unweighted penalized Cox PH (`l2=1e-4`) with **Rao-Wu PSU-cluster bootstrap 95% CIs**
-           (`sdmvstra`, `sdmvpsu`, `B = 300`, floor `p = 0.00664`).
-         - A.1: Screen-positive non-CKD ("false positives") vs TN_NonCKD_ScreenNeg — BOTH
-                (a) age+sex+cycle-adjusted Cox PH and (b) **fully cardiometabolic-adjusted Cox PH**
-                (`+ diabetes_hx + hypertension_hx + smoking_hx + bmi`)! Framed honestly as
-                cardiometabolic risk-enriched adults, not CKD-specific causal alarms.
-         - A.2: Real-world mortality safety of conformal `{0}` Skip-Lab triage (`SD-GC-MCP` OOF).
-         - A.3: Hard-outcome Harrell's C-index (5 models incl. `Age_Only` &
-                `Simple_AgeSexDMHTN_LogReg_OOF`, PSU-cluster bootstrap 95% CIs,
-                **Holm-Bonferroni adjusted p-values**).
-         Note: 4 zero-month exam deaths (`PERMTH_EXM == 0`) are clamped to 0.5/12 yr.
-Part B — Prospective-Style Rolling Cycle-by-Cycle Audit (`H -> I -> J -> L`):
-         3 strictly chronological forward transitions (single-split descriptive estimates, no CIs).
-         Notes explicitly that SCORED's largest sensitivity shift occurs at `H->I` (`+5.2 pp`),
-         whereas KDIGO's largest jump occurs at `H+I+J->L` (`+4.7 pp`).
+Upgrades implemented for Milestone 11 (addressing `265350d` audit findings):
+  1. Composite `cohort x sdmvstra` stratum IDs (verified 0 overlap across H/I/J cycles).
+  2. Full-design Rao-Wu (`m_h - 1`, rescaled by `m_h / (m_h - 1)`) PSU-cluster bootstrap
+     drawn on the FULL eligible cohort (`n=15,697`) and restricted to each domain
+     (`nonckd`, `valid_c`, `unaw_mask`) INSIDE each replicate (proper complex-survey domain variance!).
+  3. Survey-weighted Breslow Cox PH (`WTMEC2YR/3`) as primary (plus unweighted Cox as sensitivity)
+     AND survey-weighted Fine-Gray subdistribution hazard (`sHR`) competing-risk models for
+     Heart Disease (`UCOD 001`) and Combined Heart+Stroke (`UCOD 001+005`) vs non-CVD death.
+  4. Age-stratified Harrell's C-index (within 5 age strata `[18-44, 45-54, 55-64, 65-74, 75+]`)
+     AND incremental 5-fold OOF survey-weighted Cox C-index comparing `Cox(Age)` vs
+     `Cox(Age + SCORED)` vs `Cox(Age + Tier_0_logit)` vs `Cox(Age + Tier_1B_logit)`.
+  5. 10-split rolling forward audit (`seeds 42..51`) across `H->I`, `H+I->J`, `H+I+J->L`,
+     reporting mean ± SD [min, max] alongside canonical seed-42 values.
+  6. Exports strictly-OOF mortality predictions to gitignored
+     `data/processed/nhanes_dev_mortality_oof.csv` for Experiment 21 Survival DCA.
 """
 
 from __future__ import annotations
@@ -68,7 +60,9 @@ from exp8_clinical_baselines_and_survey_weights import (  # noqa: E402
 from harmonize import TIER1_COMMON_FEATURES  # noqa: E402
 from metrics_utils import clip_logit, compute_ece, holm_bonferroni, sigmoid  # noqa: E402
 from survival_utils import (  # noqa: E402
+    FineGraySubdistCox,
     PenalizedCoxPH,
+    age_stratified_harrell_c_index,
     harrell_c_index,
     kaplan_meier,
     km_eval_step,
@@ -86,34 +80,60 @@ SEED = 42
 BAYES_5TO1 = 1.0 / 6.0  # 0.1667
 N_BOOT = 300
 TARGET_ALPHA = 0.10
+ROLL_SEEDS = list(range(42, 52))
 
 
 def boot_p_floor(samples: np.ndarray, null_val: float = 0.0) -> float:
     arr = np.asarray(samples, dtype=float)
     b = len(arr)
+    if b == 0:
+        return 1.0
     p_hi = (float(np.sum(arr >= null_val)) + 1.0) / (b + 1.0)
     p_lo = (float(np.sum(arr <= null_val)) + 1.0) / (b + 1.0)
     return float(min(1.0, 2.0 * min(p_hi, p_lo)))
 
 
-def build_psu_bootstrap_indices(strata: np.ndarray, psu: np.ndarray, n_boot: int, seed: int) -> list[np.ndarray]:
-    """Generate Rao-Wu (m_h - 1) PSU-cluster bootstrap index arrays within strata."""
-    st_arr = np.asarray(strata, dtype=int)
+def build_composite_strata(cohorts: pd.Series, sdmvstra: pd.Series) -> tuple[np.ndarray, int]:
+    """Create collision-proof composite (cohort x sdmvstra) integer stratum IDs."""
+    overlap_count = int((pd.DataFrame({"c": cohorts, "s": sdmvstra}).groupby("s")["c"].nunique() > 1).sum())
+    keys = cohorts.astype(str) + "__" + sdmvstra.astype(int).astype(str)
+    codes, _ = pd.factorize(keys, sort=True)
+    return codes.astype(int), overlap_count
+
+
+def build_full_design_psu_replicates(
+    strata_id: np.ndarray,
+    psu: np.ndarray,
+    base_weights: np.ndarray,
+    n_boot: int,
+    seed: int,
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Generate Rao-Wu (m_h - 1) PSU-cluster bootstrap replicates on the FULL survey design.
+
+    Returns list of (idx_b, rescaled_weights_b) where weights within each stratum h
+    are rescaled by m_h / draw_n so subpopulation/domain estimation preserves design variance.
+    """
+    st_arr = np.asarray(strata_id, dtype=int)
     ps_arr = np.asarray(psu, dtype=int)
-    stratum_psu_idx = [
+    bw = np.asarray(base_weights, dtype=float)
+    stratum_psu_idx: list[list[np.ndarray]] = [
         [np.where((st_arr == st) & (ps_arr == pv))[0] for pv in sorted(set(ps_arr[st_arr == st]))]
         for st in sorted(set(st_arr))
     ]
     rng = np.random.default_rng(seed)
-    reps: list[np.ndarray] = []
+    reps: list[tuple[np.ndarray, np.ndarray]] = []
     for _ in range(n_boot):
-        parts = []
+        idx_parts: list[np.ndarray] = []
+        w_parts: list[np.ndarray] = []
         for psu_list in stratum_psu_idx:
             m_h = len(psu_list)
             draw_n = max(1, m_h - 1)
+            scale = float(m_h) / float(draw_n)
             for pk in rng.integers(0, m_h, size=draw_n):
-                parts.append(psu_list[pk])
-        reps.append(np.concatenate(parts))
+                ii = psu_list[pk]
+                idx_parts.append(ii)
+                w_parts.append(bw[ii] * scale)
+        reps.append((np.concatenate(idx_parts), np.concatenate(w_parts)))
     return reps
 
 
@@ -130,6 +150,11 @@ def load_linked_mortality() -> pd.DataFrame:
     df_m = pd.concat(parts, ignore_index=True)
     df_m["SEQN"] = pd.to_numeric(df_m["SEQN"], errors="coerce").astype("Int64")
     return df_m
+
+
+def age_5strata_arr(ages: np.ndarray) -> np.ndarray:
+    a = np.asarray(ages, dtype=float)
+    return np.where(a < 45, 0, np.where(a < 55, 1, np.where(a < 65, 2, np.where(a < 75, 3, 4))))
 
 
 def group_mortality_stats(
@@ -150,6 +175,8 @@ def group_mortality_stats(
     w_py = float(np.sum(w * t))
     ut, sv = kaplan_meier(t, e)
     s5 = float(km_eval_step(ut, sv, np.array([5.0]))[0])
+    ut_w, sv_w = kaplan_meier(t, e, sample_weight=w)
+    s5_w = float(km_eval_step(ut_w, sv_w, np.array([5.0]))[0])
     return {
         "group": label,
         "n": int(np.sum(mask)),
@@ -163,26 +190,37 @@ def group_mortality_stats(
         "weighted_cvd_comb_per_1000_py": round(1000.0 * float(np.sum(w * ec)) / max(w_py, 1e-6), 2),
         "km_5yr_survival_all_cause": round(s5, 4),
         "km_5yr_mortality_pct_all_cause": round(100.0 * (1.0 - s5), 2),
+        "km_5yr_mortality_pct_all_cause_weighted": round(100.0 * (1.0 - s5_w), 2),
     }
 
 
-def cox_hr_psu_boot(
-    X: np.ndarray,
-    time_yr: np.ndarray,
-    event: np.ndarray,
-    psu_reps: list[np.ndarray],
+def cox_hr_domain_psu_boot(
+    X_full: np.ndarray,
+    time_full: np.ndarray,
+    event_full: np.ndarray,
+    base_weights_full: np.ndarray,
+    domain_mask: np.ndarray,
+    full_psu_reps: list[tuple[np.ndarray, np.ndarray]],
     col_idx: int = 0,
+    weighted: bool = True,
 ) -> dict[str, float]:
-    """Unweighted penalized Cox PH (l2=1e-4) with Rao-Wu PSU-cluster bootstrap 95% CIs."""
-    if int(np.sum(event)) < 10:
-        return {"ahr": 1.0, "ci_lo": 1.0, "ci_hi": 1.0, "p_value": 1.0}
-    m0 = PenalizedCoxPH(l2=1e-4).fit(X, time_yr, event)
+    """Penalized Cox PH (l2=1e-4) with FULL-DESIGN domain Rao-Wu PSU-cluster 95% CIs."""
+    Xd = X_full[domain_mask]
+    td = time_full[domain_mask]
+    ed = event_full[domain_mask]
+    wd = base_weights_full[domain_mask] if weighted else None
+    if int(np.sum(ed)) < 10:
+        return {"ahr": 1.0, "ci_lo": 1.0, "ci_hi": 1.0, "p_value": 1.0, "n_valid_reps": 0}
+    m0 = PenalizedCoxPH(l2=1e-4).fit(Xd, td, ed, sample_weight=wd)
     b0 = float(m0.coef_[col_idx])
     betas = []
-    for bi in psu_reps:
-        if int(np.sum(event[bi])) < 5:
+    for idx_b, w_b in full_psu_reps:
+        keep = domain_mask[idx_b]
+        si = idx_b[keep]
+        if int(np.sum(event_full[si])) < 5:
             continue
-        mb = PenalizedCoxPH(l2=1e-4).fit(X[bi], time_yr[bi], event[bi])
+        sw = w_b[keep] if weighted else None
+        mb = PenalizedCoxPH(l2=1e-4).fit(X_full[si], time_full[si], event_full[si], sample_weight=sw)
         betas.append(float(mb.coef_[col_idx]))
     b_arr = np.array(betas, dtype=float)
     lo, hi = ci_pct(b_arr)
@@ -195,8 +233,52 @@ def cox_hr_psu_boot(
     }
 
 
-def downsample_km_curve(time_yr: np.ndarray, event: np.ndarray, grid: np.ndarray) -> list[dict[str, float]]:
-    ut, sv = kaplan_meier(time_yr, event)
+def fine_gray_shr_domain_psu_boot(
+    X_full: np.ndarray,
+    time_full: np.ndarray,
+    status_full: np.ndarray,
+    base_weights_full: np.ndarray,
+    domain_mask: np.ndarray,
+    full_psu_reps: list[tuple[np.ndarray, np.ndarray]],
+    col_idx: int = 0,
+    weighted: bool = True,
+) -> dict[str, float]:
+    """Survey-weighted Fine-Gray subdistribution hazard (sHR) with FULL-DESIGN domain PSU CIs."""
+    Xd = X_full[domain_mask]
+    td = time_full[domain_mask]
+    sd = status_full[domain_mask]
+    wd = base_weights_full[domain_mask] if weighted else None
+    if int(np.sum(sd == 1)) < 10:
+        return {"shr": 1.0, "ci_lo": 1.0, "ci_hi": 1.0, "p_value": 1.0, "n_valid_reps": 0}
+    m0 = FineGraySubdistCox(l2=1e-4).fit(Xd, td, sd, sample_weight=wd)
+    b0 = float(m0.coef_[col_idx])
+    betas = []
+    for idx_b, w_b in full_psu_reps:
+        keep = domain_mask[idx_b]
+        si = idx_b[keep]
+        if int(np.sum(status_full[si] == 1)) < 5:
+            continue
+        sw = w_b[keep] if weighted else None
+        mb = FineGraySubdistCox(l2=1e-4).fit(X_full[si], time_full[si], status_full[si], sample_weight=sw)
+        betas.append(float(mb.coef_[col_idx]))
+    b_arr = np.array(betas, dtype=float)
+    lo, hi = ci_pct(b_arr)
+    return {
+        "shr": round(float(np.exp(b0)), 3),
+        "ci_lo": round(float(np.exp(lo)), 3),
+        "ci_hi": round(float(np.exp(hi)), 3),
+        "p_value": round(boot_p_floor(b_arr, 0.0), 5),
+        "n_valid_reps": int(len(b_arr)),
+    }
+
+
+def downsample_km_curve(
+    time_yr: np.ndarray,
+    event: np.ndarray,
+    grid: np.ndarray,
+    sample_weight: np.ndarray | None = None,
+) -> list[dict[str, float]]:
+    ut, sv = kaplan_meier(time_yr, event, sample_weight=sample_weight)
     vals = km_eval_step(ut, sv, grid)
     return [{"t_yr": round(float(t), 2), "surv": round(float(s), 4)} for t, s in zip(grid, vals)]
 
@@ -221,6 +303,7 @@ def main() -> None:
     w_elig = elig["wtmec2yr"].to_numpy(dtype=float) / 3.0
     ab_elig = age_band_arr(elig["age"].to_numpy(dtype=float))
     age_raw = elig["age"].to_numpy(dtype=float)
+    age_5 = age_5strata_arr(age_raw)
     age_s = (age_raw - 50.0) / 10.0
     sex_f = elig["sex_female"].to_numpy(dtype=float)
     dm_hx = elig["diabetes_hx"].fillna(elig["diabetes_hx"].median()).to_numpy(dtype=float)
@@ -231,10 +314,20 @@ def main() -> None:
     coh_i = (elig["cohort"] == "NHANES_I").to_numpy(dtype=float)
     coh_j = (elig["cohort"] == "NHANES_J").to_numpy(dtype=float)
 
+    # Composite cohort x sdmvstra stratum IDs (guaranteed zero cross-cycle collision)
+    strata_comp, strata_overlap = build_composite_strata(elig["cohort"], elig["sdmvstra"])
+    psu_all = elig["sdmvpsu"].to_numpy(dtype=int)
+    n_strata_comp = int(len(np.unique(strata_comp)))
+    print(f"  Composite strata (cohort x sdmvstra): {n_strata_comp} strata | raw sdmvstra cross-cycle overlaps={strata_overlap}", flush=True)
+
     ucod = elig["UCOD_LEADING"].to_numpy(dtype=float)
     mort_all = (elig["MORTSTAT"] == 1).to_numpy(dtype=int)
     mort_heart = ((elig["MORTSTAT"] == 1) & (ucod == 1)).to_numpy(dtype=int)  # NCHS 001 = Diseases of heart ONLY
     mort_cvd_comb = ((elig["MORTSTAT"] == 1) & np.isin(ucod, [1, 5])).to_numpy(dtype=int)  # 001 heart + 005 stroke
+    # Competing-risk status codes: 0=censored, 1=primary cause, 2=other-cause death
+    status_heart = np.where(mort_heart == 1, 1, np.where(mort_all == 1, 2, 0)).astype(int)
+    status_cvd = np.where(mort_cvd_comb == 1, 1, np.where(mort_all == 1, 2, 0)).astype(int)
+
     n_diab_death = int(np.sum((elig["MORTSTAT"] == 1) & (ucod == 7)))
     n_kid_death = int(np.sum((elig["MORTSTAT"] == 1) & (ucod == 9)))
     n_diab_nonckd = int(np.sum((y_ckd == 0) & (elig["MORTSTAT"] == 1) & (ucod == 7)))
@@ -257,7 +350,9 @@ def main() -> None:
     oof_p_s4 = np.empty(len(elig), dtype=float)
     oof_in0 = np.zeros(len(elig), dtype=bool)
     oof_in1 = np.zeros(len(elig), dtype=bool)
+    fold_id = np.empty(len(elig), dtype=int)
     for k, (tr_idx, va_idx) in enumerate(skf.split(elig[t1b_feats], y_ckd)):
+        fold_id[va_idx] = k
         inner_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED + k)
         sss_in = StratifiedShuffleSplit(n_splits=1, test_size=0.20, random_state=SEED + k)
         fi_rel, ci_rel = next(sss_in.split(tr_idx, y_ckd[tr_idx]))
@@ -280,6 +375,7 @@ def main() -> None:
         m0 = make_lgbm_pipe(SEED + k).fit(elig[t0_feats].iloc[fi_i], y_ckd[fi_i])
         oof_p_0[va_idx] = sigmoid(a0 * clip_logit(m0.predict_proba(elig[t0_feats].iloc[va_idx])[:, 1]) + b0)
 
+        # Simple_AgeSexDMHTN_LogReg_OOF is trained on ckd_kdigo (NOT mortality!)
         s4_pipe = Pipeline([
             ("imp", SimpleImputer(strategy="median")),
             ("sc", StandardScaler()),
@@ -289,17 +385,41 @@ def main() -> None:
         oof_p_s4[va_idx] = s4_pipe.predict_proba(elig[simple4_feats].iloc[va_idx])[:, 1]
 
     sc_elig = compute_bang_scored_2007(elig)
-    print(f"  OOF CKD ROC-AUC: Tier 1B={roc_auc_score(y_ckd, oof_p_1b):.4f} | Tier 0={roc_auc_score(y_ckd, oof_p_0):.4f} | AgeSexDMHTN={roc_auc_score(y_ckd, oof_p_s4):.4f}", flush=True)
+    print(
+        f"  OOF CKD ROC-AUC: Tier 1B={roc_auc_score(y_ckd, oof_p_1b):.4f} "
+        f"| Tier 0={roc_auc_score(y_ckd, oof_p_0):.4f} | AgeSexDMHTN={roc_auc_score(y_ckd, oof_p_s4):.4f}",
+        flush=True,
+    )
 
-    # Pre-build Rao-Wu PSU-cluster bootstrap indices (all eligible AND baseline non-CKD subset)
-    strata_all = elig["sdmvstra"].to_numpy(dtype=int)
-    psu_all = elig["sdmvpsu"].to_numpy(dtype=int)
-    psu_reps_all = build_psu_bootstrap_indices(strata_all, psu_all, N_BOOT, SEED)
+    # Save strictly-OOF dataset for exp21 Survival DCA (gitignored under data/processed/)
+    pd.DataFrame({
+        "patient_id": elig["patient_id"].to_numpy(),
+        "cohort": elig["cohort"].to_numpy(),
+        "cohort_stratum": strata_comp,
+        "sdmvpsu": psu_all,
+        "w_elig": w_elig,
+        "fold_id": fold_id,
+        "age": age_raw,
+        "sex_female": sex_f,
+        "ckd_kdigo": y_ckd,
+        "time_yr": time_yr,
+        "mort_all": mort_all,
+        "mort_heart": mort_heart,
+        "mort_cvd_comb": mort_cvd_comb,
+        "sc_elig": sc_elig,
+        "oof_p_0": oof_p_0,
+        "oof_p_1b": oof_p_1b,
+        "oof_p_s4": oof_p_s4,
+    }).to_csv(PROC_DIR / "nhanes_dev_mortality_oof.csv", index=False)
+
+    # Build FULL-DESIGN Rao-Wu PSU-cluster replicates ONCE (used for ALL domains!)
+    full_psu_reps = build_full_design_psu_replicates(strata_comp, psu_all, w_elig, N_BOOT, SEED)
     nonckd = y_ckd == 0
-    psu_reps_nonckd = build_psu_bootstrap_indices(strata_all[nonckd], psu_all[nonckd], N_BOOT, SEED + 1)
+    all_mask = np.ones(len(elig), dtype=bool)
 
-    # A.1: False-positive prognostic validity (all-cause, heart 001, combined CVD 001+005)
+    # A.1: False-positive prognostic validity — survey-weighted & unweighted Cox + Fine-Gray sHR
     fp_rows = []
+    comp_rows = []
     km_grid = np.linspace(0.0, 6.0, 25)
     km_curves_fp: dict[str, list[dict[str, float]]] = {}
     fp_cox_results: dict[str, dict] = {}
@@ -321,48 +441,91 @@ def main() -> None:
             st["threshold"] = round(BAYES_5TO1, 4)
             fp_rows.append(st)
             if m_lbl == "Tier_1B_Common10_LGBM":
-                km_curves_fp[g_name] = downsample_km_curve(time_yr[mk], mort_all[mk], km_grid)
+                km_curves_fp[g_name] = downsample_km_curve(time_yr[mk], mort_all[mk], km_grid, sample_weight=w_elig[mk])
                 print(
                     f"  [A.1 {g_name:20s}] n={st['n']:5d} | All={st['all_cause_deaths']:3d} Heart={st['heart_disease_deaths']:2d} CVD01+05={st['combined_cvd_heart_stroke_deaths']:2d} "
-                    f"| wRate={st['weighted_all_cause_per_1000_py']:5.2f}/1k-py | 5yr={st['km_5yr_mortality_pct_all_cause']:5.2f}%",
+                    f"| wRate={st['weighted_all_cause_per_1000_py']:5.2f}/1k-py | w5yr={st['km_5yr_mortality_pct_all_cause_weighted']:5.2f}%",
                     flush=True,
                 )
 
-        lr_4_all = logrank_test_multigroup(time_yr, mort_all, grp_code)
-        lr_fp_all = logrank_test_multigroup(time_yr[nonckd], mort_all[nonckd], sp[nonckd].astype(int))
-        lr_fp_heart = logrank_test_multigroup(time_yr[nonckd], mort_heart[nonckd], sp[nonckd].astype(int))
-        lr_fp_cvd = logrank_test_multigroup(time_yr[nonckd], mort_cvd_comb[nonckd], sp[nonckd].astype(int))
         logrank_fp[m_lbl] = {
-            "all4_all_cause": lr_4_all,
-            "fp_vs_tn_all_cause": lr_fp_all,
-            "fp_vs_tn_heart_001": lr_fp_heart,
-            "fp_vs_tn_cvd_001_005": lr_fp_cvd,
+            "all4_all_cause": logrank_test_multigroup(time_yr, mort_all, grp_code),
+            "fp_vs_tn_all_cause": logrank_test_multigroup(time_yr[nonckd], mort_all[nonckd], sp[nonckd].astype(int)),
+            "fp_vs_tn_heart_001": logrank_test_multigroup(time_yr[nonckd], mort_heart[nonckd], sp[nonckd].astype(int)),
+            "fp_vs_tn_cvd_001_005": logrank_test_multigroup(time_yr[nonckd], mort_cvd_comb[nonckd], sp[nonckd].astype(int)),
         }
 
-        X_asc = np.column_stack([sp[nonckd].astype(float), age_s[nonckd], sex_f[nonckd], coh_i[nonckd], coh_j[nonckd]])
-        X_full = np.column_stack([
-            sp[nonckd].astype(float), age_s[nonckd], sex_f[nonckd], coh_i[nonckd], coh_j[nonckd],
-            dm_hx[nonckd], htn_hx[nonckd], smk_hx[nonckd], bmi_s[nonckd],
-        ])
-        hr_all_asc = cox_hr_psu_boot(X_asc, time_yr[nonckd], mort_all[nonckd], psu_reps_nonckd, col_idx=0)
-        hr_all_full = cox_hr_psu_boot(X_full, time_yr[nonckd], mort_all[nonckd], psu_reps_nonckd, col_idx=0)
-        hr_heart_asc = cox_hr_psu_boot(X_asc, time_yr[nonckd], mort_heart[nonckd], psu_reps_nonckd, col_idx=0)
-        hr_cvd_asc = cox_hr_psu_boot(X_asc, time_yr[nonckd], mort_cvd_comb[nonckd], psu_reps_nonckd, col_idx=0)
-        hr_cvd_full = cox_hr_psu_boot(X_full, time_yr[nonckd], mort_cvd_comb[nonckd], psu_reps_nonckd, col_idx=0)
+        X_asc = np.column_stack([sp.astype(float), age_s, sex_f, coh_i, coh_j])
+        X_full = np.column_stack([sp.astype(float), age_s, sex_f, coh_i, coh_j, dm_hx, htn_hx, smk_hx, bmi_s])
+
+        # Survey-weighted Cox PH (PRIMARY) + Unweighted Cox PH (SENSITIVITY)
+        w_all_asc = cox_hr_domain_psu_boot(X_asc, time_yr, mort_all, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+        w_all_full = cox_hr_domain_psu_boot(X_full, time_yr, mort_all, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+        u_all_asc = cox_hr_domain_psu_boot(X_asc, time_yr, mort_all, w_elig, nonckd, full_psu_reps, 0, weighted=False)
+        u_all_full = cox_hr_domain_psu_boot(X_full, time_yr, mort_all, w_elig, nonckd, full_psu_reps, 0, weighted=False)
+
+        # Cause-specific Cox PH (survey-weighted)
+        w_ht_asc = cox_hr_domain_psu_boot(X_asc, time_yr, mort_heart, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+        w_ht_full = cox_hr_domain_psu_boot(X_full, time_yr, mort_heart, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+        w_cvd_asc = cox_hr_domain_psu_boot(X_asc, time_yr, mort_cvd_comb, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+        w_cvd_full = cox_hr_domain_psu_boot(X_full, time_yr, mort_cvd_comb, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+
+        # Fine-Gray subdistribution hazard (survey-weighted competing risks)
+        fg_ht_asc = fine_gray_shr_domain_psu_boot(X_asc, time_yr, status_heart, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+        fg_ht_full = fine_gray_shr_domain_psu_boot(X_full, time_yr, status_heart, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+        fg_cvd_asc = fine_gray_shr_domain_psu_boot(X_asc, time_yr, status_cvd, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+        fg_cvd_full = fine_gray_shr_domain_psu_boot(X_full, time_yr, status_cvd, w_elig, nonckd, full_psu_reps, 0, weighted=True)
+
         fp_cox_results[m_lbl] = {
-            "all_cause_age_sex_cycle": hr_all_asc,
-            "all_cause_full_cardiometabolic": hr_all_full,
-            "heart_001_age_sex_cycle": hr_heart_asc,
-            "cvd_001_005_age_sex_cycle": hr_cvd_asc,
-            "cvd_001_005_full_cardiometabolic": hr_cvd_full,
+            "all_cause_age_sex_cycle": w_all_asc,
+            "all_cause_full_cardiometabolic": w_all_full,
+            "all_cause_age_sex_cycle_unweighted": u_all_asc,
+            "all_cause_full_cardiometabolic_unweighted": u_all_full,
+            "heart_001_age_sex_cycle": w_ht_asc,
+            "heart_001_full_cardiometabolic": w_ht_full,
+            "cvd_001_005_age_sex_cycle": w_cvd_asc,
+            "cvd_001_005_full_cardiometabolic": w_cvd_full,
+            "fine_gray_heart_001_age_sex_cycle": fg_ht_asc,
+            "fine_gray_heart_001_full_cardiometabolic": fg_ht_full,
+            "fine_gray_cvd_001_005_age_sex_cycle": fg_cvd_asc,
+            "fine_gray_cvd_001_005_full_cardiometabolic": fg_cvd_full,
         }
+
+        for row_spec in [
+            ("All_Cause", "Cox_SurveyWeighted", "Age+Sex+Cycle", w_all_asc["ahr"], w_all_asc["ci_lo"], w_all_asc["ci_hi"], w_all_asc["p_value"]),
+            ("All_Cause", "Cox_SurveyWeighted", "Full_Cardiometabolic", w_all_full["ahr"], w_all_full["ci_lo"], w_all_full["ci_hi"], w_all_full["p_value"]),
+            ("All_Cause", "Cox_Unweighted_Sens", "Age+Sex+Cycle", u_all_asc["ahr"], u_all_asc["ci_lo"], u_all_asc["ci_hi"], u_all_asc["p_value"]),
+            ("All_Cause", "Cox_Unweighted_Sens", "Full_Cardiometabolic", u_all_full["ahr"], u_all_full["ci_lo"], u_all_full["ci_hi"], u_all_full["p_value"]),
+            ("Heart_001", "CauseSpecific_Cox_Wtd", "Age+Sex+Cycle", w_ht_asc["ahr"], w_ht_asc["ci_lo"], w_ht_asc["ci_hi"], w_ht_asc["p_value"]),
+            ("Heart_001", "CauseSpecific_Cox_Wtd", "Full_Cardiometabolic", w_ht_full["ahr"], w_ht_full["ci_lo"], w_ht_full["ci_hi"], w_ht_full["p_value"]),
+            ("Heart_001", "FineGray_sHR_Wtd", "Age+Sex+Cycle", fg_ht_asc["shr"], fg_ht_asc["ci_lo"], fg_ht_asc["ci_hi"], fg_ht_asc["p_value"]),
+            ("Heart_001", "FineGray_sHR_Wtd", "Full_Cardiometabolic", fg_ht_full["shr"], fg_ht_full["ci_lo"], fg_ht_full["ci_hi"], fg_ht_full["p_value"]),
+            ("CVD_001_005", "CauseSpecific_Cox_Wtd", "Age+Sex+Cycle", w_cvd_asc["ahr"], w_cvd_asc["ci_lo"], w_cvd_asc["ci_hi"], w_cvd_asc["p_value"]),
+            ("CVD_001_005", "CauseSpecific_Cox_Wtd", "Full_Cardiometabolic", w_cvd_full["ahr"], w_cvd_full["ci_lo"], w_cvd_full["ci_hi"], w_cvd_full["p_value"]),
+            ("CVD_001_005", "FineGray_sHR_Wtd", "Age+Sex+Cycle", fg_cvd_asc["shr"], fg_cvd_asc["ci_lo"], fg_cvd_asc["ci_hi"], fg_cvd_asc["p_value"]),
+            ("CVD_001_005", "FineGray_sHR_Wtd", "Full_Cardiometabolic", fg_cvd_full["shr"], fg_cvd_full["ci_lo"], fg_cvd_full["ci_hi"], fg_cvd_full["p_value"]),
+        ]:
+            comp_rows.append({
+                "model": m_lbl,
+                "contrast": "FP_NonCKD_vs_TN_NonCKD",
+                "endpoint": row_spec[0],
+                "estimator": row_spec[1],
+                "adjustment": row_spec[2],
+                "hr_or_shr": row_spec[3],
+                "ci_lo": row_spec[4],
+                "ci_hi": row_spec[5],
+                "p_value": row_spec[6],
+            })
+
         print(
-            f"  [Cox PSU | {m_lbl}] All(a+s+c)={hr_all_asc['ahr']:.3f} [{hr_all_asc['ci_lo']:.3f},{hr_all_asc['ci_hi']:.3f}] "
-            f"| All(FULL)={hr_all_full['ahr']:.3f} [{hr_all_full['ci_lo']:.3f},{hr_all_full['ci_hi']:.3f}] p={hr_all_full['p_value']:.5f} "
-            f"| CVD01+05(a+s+c)={hr_cvd_asc['ahr']:.3f} [{hr_cvd_asc['ci_lo']:.3f},{hr_cvd_asc['ci_hi']:.3f}]",
+            f"  [Wtd Cox/FG | {m_lbl}] All(a+s+c)={w_all_asc['ahr']:.3f} [{w_all_asc['ci_lo']:.3f},{w_all_asc['ci_hi']:.3f}] "
+            f"| All(FULL)={w_all_full['ahr']:.3f} [{w_all_full['ci_lo']:.3f},{w_all_full['ci_hi']:.3f}] "
+            f"| FG-Heart={fg_ht_asc['shr']:.3f} [{fg_ht_asc['ci_lo']:.3f},{fg_ht_asc['ci_hi']:.3f}] "
+            f"| FG-CVD={fg_cvd_asc['shr']:.3f} [{fg_cvd_asc['ci_lo']:.3f},{fg_cvd_asc['ci_hi']:.3f}]",
             flush=True,
         )
     pd.DataFrame(fp_rows).to_csv(RESULTS_DIR / "exp19_mortality_false_positives.csv", index=False)
+    pd.DataFrame(comp_rows).to_csv(RESULTS_DIR / "exp19_competing_risk_cox_fg.csv", index=False)
 
     # A.2: Real-world mortality safety of conformal {0} Skip-Lab triage (SD-GC-MCP OOF)
     conf_skip = oof_in0 & (~oof_in1)
@@ -389,43 +552,45 @@ def main() -> None:
         )
     lr_conf_all = logrank_test_multigroup(time_yr[valid_c], mort_all[valid_c], conf_grp[valid_c])
     lr_conf_heart = logrank_test_multigroup(time_yr[valid_c], mort_heart[valid_c], conf_grp[valid_c])
-    psu_reps_vc = build_psu_bootstrap_indices(strata_all[valid_c], psu_all[valid_c], N_BOOT, SEED + 2)
     X_conf = np.column_stack([
-        (conf_grp[valid_c] == 1).astype(float),
-        (conf_grp[valid_c] == 2).astype(float),
-        age_s[valid_c], sex_f[valid_c], coh_i[valid_c], coh_j[valid_c],
+        (conf_grp == 1).astype(float),
+        (conf_grp == 2).astype(float),
+        age_s, sex_f, coh_i, coh_j,
     ])
-    hr_ref_vs_skip = cox_hr_psu_boot(X_conf, time_yr[valid_c], mort_all[valid_c], psu_reps_vc, col_idx=0)
-    hr_pri_vs_skip = cox_hr_psu_boot(X_conf, time_yr[valid_c], mort_all[valid_c], psu_reps_vc, col_idx=1)
+    hr_ref_vs_skip = cox_hr_domain_psu_boot(X_conf, time_yr, mort_all, w_elig, valid_c, full_psu_reps, col_idx=0, weighted=True)
+    hr_pri_vs_skip = cox_hr_domain_psu_boot(X_conf, time_yr, mort_all, w_elig, valid_c, full_psu_reps, col_idx=1, weighted=True)
+    fg_ref_heart = fine_gray_shr_domain_psu_boot(X_conf, time_yr, status_heart, w_elig, valid_c, full_psu_reps, col_idx=0, weighted=True)
+    fg_pri_heart = fine_gray_shr_domain_psu_boot(X_conf, time_yr, status_heart, w_elig, valid_c, full_psu_reps, col_idx=1, weighted=True)
     pd.DataFrame(conf_rows).to_csv(RESULTS_DIR / "exp19_mortality_conformal_safety.csv", index=False)
 
-    # A.3: Harrell's C-index (5 models incl. Age_Only & Simple_AgeSexDMHTN_LogReg_OOF, PSU-cluster CIs + Holm)
+    # A.3: Harrell's C-index (full-design domain PSU replicates + Holm correction)
     kiq_e = elig["ckd_awareness_kiq022"].to_numpy(dtype=float)
     unaw_mask = (y_ckd == 1) & np.isfinite(kiq_e) & (kiq_e == 0)
+    score_map_all = {
+        "Age_Only": age_raw,
+        "Simple_AgeSexDMHTN_LogReg_OOF": oof_p_s4,
+        "Mod_Partial_SCORED_2007": sc_elig,
+        "Tier_0_ZeroLab_LGBM": oof_p_0,
+        "Tier_1B_Common10_LGBM": oof_p_1b,
+    }
     cindex_rows = []
-    for s_idx, (sub_lbl, sub_mk, ev_lbl, ev_arr) in enumerate([
-        ("All_Eligible_Adults", np.ones(len(elig), dtype=bool), "All_Cause_Mortality", mort_all),
-        ("All_Eligible_Adults", np.ones(len(elig), dtype=bool), "Heart_Disease_UCOD001", mort_heart),
-        ("All_Eligible_Adults", np.ones(len(elig), dtype=bool), "Combined_CVD_001_005", mort_cvd_comb),
+    for sub_lbl, sub_mk, ev_lbl, ev_arr in [
+        ("All_Eligible_Adults", all_mask, "All_Cause_Mortality", mort_all),
+        ("All_Eligible_Adults", all_mask, "Heart_Disease_UCOD001", mort_heart),
+        ("All_Eligible_Adults", all_mask, "Combined_CVD_001_005", mort_cvd_comb),
         ("Undiagnosed_CKD_KIQ022", unaw_mask, "All_Cause_Mortality", mort_all),
         ("Baseline_NonCKD", nonckd, "All_Cause_Mortality", mort_all),
-    ]):
-        t_sub = time_yr[sub_mk]
-        e_sub = ev_arr[sub_mk]
-        psu_sub = build_psu_bootstrap_indices(strata_all[sub_mk], psu_all[sub_mk], N_BOOT, SEED + 20 + s_idx)
-        scores = {
-            "Age_Only": age_raw[sub_mk],
-            "Simple_AgeSexDMHTN_LogReg_OOF": oof_p_s4[sub_mk],
-            "Mod_Partial_SCORED_2007": sc_elig[sub_mk],
-            "Tier_0_ZeroLab_LGBM": oof_p_0[sub_mk],
-            "Tier_1B_Common10_LGBM": oof_p_1b[sub_mk],
-        }
-        pts = {mk: harrell_c_index(t_sub, e_sub, rv) for mk, rv in scores.items()}
-        b_c = {mk: np.empty(N_BOOT, dtype=float) for mk in scores}
-        for b, bi in enumerate(psu_sub):
-            for mk, rv in scores.items():
-                b_c[mk][b] = harrell_c_index(t_sub[bi], e_sub[bi], rv[bi])
-        for mk in scores:
+    ]:
+        pts = {mk: harrell_c_index(time_yr[sub_mk], ev_arr[sub_mk], rv[sub_mk]) for mk, rv in score_map_all.items()}
+        b_c = {mk: np.empty(N_BOOT, dtype=float) for mk in score_map_all}
+        for b, (idx_b, _) in enumerate(full_psu_reps):
+            keep = sub_mk[idx_b]
+            si = idx_b[keep]
+            tb = time_yr[si]
+            eb = ev_arr[si]
+            for mk, rv in score_map_all.items():
+                b_c[mk][b] = harrell_c_index(tb, eb, rv[si])
+        for mk in score_map_all:
             lo, hi = ci_pct(b_c[mk])
             if mk == "Mod_Partial_SCORED_2007":
                 ds_pt, ds_lo, ds_hi, ds_p = 0.0, 0.0, 0.0, 1.0
@@ -445,7 +610,7 @@ def main() -> None:
                 "cohort_subset": sub_lbl,
                 "outcome": ev_lbl,
                 "n": int(np.sum(sub_mk)),
-                "events": int(np.sum(e_sub)),
+                "events": int(np.sum(ev_arr[sub_mk])),
                 "model": mk,
                 "c_index": round(pts[mk], 4),
                 "ci_lo": round(float(lo), 4),
@@ -465,21 +630,128 @@ def main() -> None:
             flush=True,
         )
 
-    # Apply Holm-Bonferroni correction across all non-reference Tier0/Tier1B vs SCORED & Age comparisons
     idx_sc = [i for i, r in enumerate(cindex_rows) if r["model"] in ("Tier_0_ZeroLab_LGBM", "Tier_1B_Common10_LGBM")]
-    holm_sc_vals = holm_bonferroni([cindex_rows[i]["delta_p_raw"] for i in idx_sc])
-    holm_ag_vals = holm_bonferroni([cindex_rows[i]["delta_vs_age_p_raw"] for i in idx_sc])
-    holm_sc = {idx_sc[j]: float(holm_sc_vals[j]) for j in range(len(idx_sc))}
-    holm_ag = {idx_sc[j]: float(holm_ag_vals[j]) for j in range(len(idx_sc))}
+    holm_sc = {idx_sc[j]: float(v) for j, v in enumerate(holm_bonferroni([cindex_rows[i]["delta_p_raw"] for i in idx_sc]))}
+    holm_ag = {idx_sc[j]: float(v) for j, v in enumerate(holm_bonferroni([cindex_rows[i]["delta_vs_age_p_raw"] for i in idx_sc]))}
     for i, r in enumerate(cindex_rows):
         r["delta_p_holm"] = round(holm_sc[i], 5) if i in holm_sc else 1.0
         r["delta_vs_age_p_holm"] = round(holm_ag[i], 5) if i in holm_ag else 1.0
     pd.DataFrame(cindex_rows).to_csv(RESULTS_DIR / "exp19_mortality_cindex.csv", index=False)
 
+    # A.4: Age-Stratified C-Index & Incremental 5-Fold OOF Cox(Age + ML) Beyond Age
+    print("\n  [A.4] Age-Stratified & Incremental Beyond-Age Mortality C-Index...", flush=True)
+    inc_rows = []
+    # (1) Age-stratified C-index across 5 age strata (removes age confounding)
+    for ev_lbl, ev_arr in [
+        ("All_Cause_Mortality", mort_all),
+        ("Heart_Disease_UCOD001", mort_heart),
+        ("Combined_CVD_001_005", mort_cvd_comb),
+    ]:
+        pts_st = {mk: age_stratified_harrell_c_index(time_yr, ev_arr, rv, age_5) for mk, rv in score_map_all.items()}
+        b_st = {mk: np.empty(N_BOOT, dtype=float) for mk in score_map_all}
+        for b, (idx_b, _) in enumerate(full_psu_reps):
+            tb, eb, ab_b = time_yr[idx_b], ev_arr[idx_b], age_5[idx_b]
+            for mk, rv in score_map_all.items():
+                b_st[mk][b] = age_stratified_harrell_c_index(tb, eb, rv[idx_b], ab_b)
+        for mk in score_map_all:
+            lo, hi = ci_pct(b_st[mk])
+            if mk == "Mod_Partial_SCORED_2007":
+                ds_pt, ds_lo, ds_hi, ds_p = 0.0, 0.0, 0.0, 1.0
+            else:
+                da = b_st[mk] - b_st["Mod_Partial_SCORED_2007"]
+                ds_pt = pts_st[mk] - pts_st["Mod_Partial_SCORED_2007"]
+                ds_lo, ds_hi = ci_pct(da)
+                ds_p = boot_p_floor(da, 0.0)
+            inc_rows.append({
+                "analysis": "Age_Stratified_CIndex",
+                "outcome": ev_lbl,
+                "model": mk,
+                "c_index": round(pts_st[mk], 4),
+                "ci_lo": round(float(lo), 4),
+                "ci_hi": round(float(hi), 4),
+                "delta_vs_ref": round(float(ds_pt), 4),
+                "delta_ci_lo": round(float(ds_lo), 4),
+                "delta_ci_hi": round(float(ds_hi), 4),
+                "delta_p_raw": round(float(ds_p), 5),
+                "reference_model": "Mod_Partial_SCORED_2007",
+            })
+        print(
+            f"    Age-Stratified [{ev_lbl:21s}]: SCORED={pts_st['Mod_Partial_SCORED_2007']:.4f} "
+            f"| 4F={pts_st['Simple_AgeSexDMHTN_LogReg_OOF']:.4f} | T0={pts_st['Tier_0_ZeroLab_LGBM']:.4f} "
+            f"| T1B={pts_st['Tier_1B_Common10_LGBM']:.4f}",
+            flush=True,
+        )
+
+    # (2) Incremental 5-fold OOF survey-weighted Cox(Age + score) vs Cox(Age)
+    z_t0 = clip_logit(oof_p_0)
+    z_t1b = clip_logit(oof_p_1b)
+    z_sc = (sc_elig - float(np.mean(sc_elig))) / max(1e-6, float(np.std(sc_elig)))
+    z_t0_s = (z_t0 - float(np.mean(z_t0))) / max(1e-6, float(np.std(z_t0)))
+    z_t1b_s = (z_t1b - float(np.mean(z_t1b))) / max(1e-6, float(np.std(z_t1b)))
+    cox_specs = {
+        "Cox_Age_Only": age_s[:, None],
+        "Cox_Age_plus_SCORED": np.column_stack([age_s, z_sc]),
+        "Cox_Age_plus_Tier0_Logit": np.column_stack([age_s, z_t0_s]),
+        "Cox_Age_plus_Tier1B_Logit": np.column_stack([age_s, z_t1b_s]),
+    }
+    for ev_lbl, ev_arr in [
+        ("All_Cause_Mortality", mort_all),
+        ("Heart_Disease_UCOD001", mort_heart),
+        ("Combined_CVD_001_005", mort_cvd_comb),
+    ]:
+        oof_lp: dict[str, np.ndarray] = {k: np.empty(len(elig), dtype=float) for k in cox_specs}
+        for k_fold in range(5):
+            va_mk = fold_id == k_fold
+            tr_mk = ~va_mk
+            for cname, Xc in cox_specs.items():
+                mc = PenalizedCoxPH(l2=1e-4).fit(Xc[tr_mk], time_yr[tr_mk], ev_arr[tr_mk], sample_weight=w_elig[tr_mk])
+                oof_lp[cname][va_mk] = mc.predict_linear_predictor(Xc[va_mk])
+        pts_ix = {cname: harrell_c_index(time_yr, ev_arr, lp) for cname, lp in oof_lp.items()}
+        b_ix = {cname: np.empty(N_BOOT, dtype=float) for cname in cox_specs}
+        for b, (idx_b, _) in enumerate(full_psu_reps):
+            tb, eb = time_yr[idx_b], ev_arr[idx_b]
+            for cname, lp in oof_lp.items():
+                b_ix[cname][b] = harrell_c_index(tb, eb, lp[idx_b])
+        for cname in cox_specs:
+            lo, hi = ci_pct(b_ix[cname])
+            if cname == "Cox_Age_Only":
+                d_pt, d_lo, d_hi, d_p = 0.0, 0.0, 0.0, 1.0
+            else:
+                da = b_ix[cname] - b_ix["Cox_Age_Only"]
+                d_pt = pts_ix[cname] - pts_ix["Cox_Age_Only"]
+                d_lo, d_hi = ci_pct(da)
+                d_p = boot_p_floor(da, 0.0)
+            inc_rows.append({
+                "analysis": "Incremental_Cox_Beyond_Age_OOF",
+                "outcome": ev_lbl,
+                "model": cname,
+                "c_index": round(pts_ix[cname], 4),
+                "ci_lo": round(float(lo), 4),
+                "ci_hi": round(float(hi), 4),
+                "delta_vs_ref": round(float(d_pt), 4),
+                "delta_ci_lo": round(float(d_lo), 4),
+                "delta_ci_hi": round(float(d_hi), 4),
+                "delta_p_raw": round(float(d_p), 5),
+                "reference_model": "Cox_Age_Only",
+            })
+        print(
+            f"    Inc Cox OOF    [{ev_lbl:21s}]: Age={pts_ix['Cox_Age_Only']:.4f} "
+            f"| +SCORED={pts_ix['Cox_Age_plus_SCORED']:.4f} | +T0={pts_ix['Cox_Age_plus_Tier0_Logit']:.4f} "
+            f"| +T1B={pts_ix['Cox_Age_plus_Tier1B_Logit']:.4f}",
+            flush=True,
+        )
+
+    # Holm-Bonferroni correction across the 9 non-reference incremental Cox comparisons
+    inc_test_idx = [i for i, r in enumerate(inc_rows) if r["analysis"] == "Incremental_Cox_Beyond_Age_OOF" and r["model"] != "Cox_Age_Only"]
+    holm_inc = {inc_test_idx[j]: float(v) for j, v in enumerate(holm_bonferroni([inc_rows[i]["delta_p_raw"] for i in inc_test_idx]))}
+    for i, r in enumerate(inc_rows):
+        r["delta_p_holm"] = round(holm_inc[i], 5) if i in holm_inc else 1.0
+    pd.DataFrame(inc_rows).to_csv(RESULTS_DIR / "exp19_mortality_incremental_beyond_age.csv", index=False)
+
     # ------------------------------------------------------------------
-    # PART B: Prospective-Style Rolling Cycle-by-Cycle Audit (H -> I -> J -> L)
+    # PART B: 10-Split Prospective-Style Rolling Cycle-by-Cycle Audit (H -> I -> J -> L)
     # ------------------------------------------------------------------
-    print("\n=== Experiment 19 Part B: Rolling Cycle-by-Cycle Audit (H -> I -> J -> L) ===", flush=True)
+    print("\n=== Experiment 19 Part B: 10-Split Rolling Cycle-by-Cycle Audit (H -> I -> J -> L) ===", flush=True)
     ab_l = age_band_arr(nh_l["age"].to_numpy(dtype=float))
     sex_l = nh_l["sex_female"].to_numpy(dtype=int)
     rc_l = pd.Series(nh_l["race_eth_code"]).fillna(7.0).astype(int).to_numpy()
@@ -506,77 +778,117 @@ def main() -> None:
         ab_tr = age_band_arr(d_tr["age"].to_numpy(dtype=float))
         ab_te = age_band_arr(d_te["age"].to_numpy(dtype=float))
         rc_te = pd.Series(d_te["race_eth_code"].values).map(RACE_LABELS).fillna("Other/Multi-Racial").to_numpy()
-
-        sss = StratifiedShuffleSplit(n_splits=1, test_size=0.20, random_state=SEED)
-        fi, ci = next(sss.split(d_tr[t1b_feats], y_tr))
-        cv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
-
-        oof1 = cross_val_predict(make_lgbm_pipe(SEED), d_tr[t1b_feats].iloc[fi], y_tr[fi], cv=cv5, method="predict_proba", n_jobs=1)[:, 1]
-        a1, b1 = fit_global_platt(clip_logit(oof1), y_tr[fi])
-        pf1 = make_lgbm_pipe(SEED).fit(d_tr[t1b_feats].iloc[fi], y_tr[fi])
-        p_cal = sigmoid(a1 * clip_logit(pf1.predict_proba(d_tr[t1b_feats].iloc[ci])[:, 1]) + b1)
-        p_te = sigmoid(a1 * clip_logit(pf1.predict_proba(d_te[t1b_feats])[:, 1]) + b1)
-
-        q0_m, q1_m, _ = fit_weighted_group_quantiles(y_tr[ci], p_cal, ab_tr[ci], w_tr[ci], TARGET_ALPHA)
-        in0_te = p_te <= np.array([q0_m[g] for g in ab_te])
-        in1_te = (1.0 - p_te) <= np.array([q1_m[g] for g in ab_te])
-        cm = weighted_conformal_metrics(y_te, in0_te, in1_te, w_te, ab_te, rc_te)
-
         sc_tr = compute_bang_scored_2007(d_tr)
         sc_te = compute_bang_scored_2007(d_te)
         kd_tr = compute_kdigo_screening_rule(d_tr).astype(bool)
         kd_te = compute_kdigo_screening_rule(d_te).astype(bool)
 
+        per_seed = []
+        for s_val in ROLL_SEEDS:
+            sss = StratifiedShuffleSplit(n_splits=1, test_size=0.20, random_state=s_val)
+            fi, ci = next(sss.split(d_tr[t1b_feats], y_tr))
+            cv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=s_val)
+            oof1 = cross_val_predict(make_lgbm_pipe(s_val), d_tr[t1b_feats].iloc[fi], y_tr[fi], cv=cv5, method="predict_proba", n_jobs=1)[:, 1]
+            a1, b1 = fit_global_platt(clip_logit(oof1), y_tr[fi])
+            pf1 = make_lgbm_pipe(s_val).fit(d_tr[t1b_feats].iloc[fi], y_tr[fi])
+            p_cal = sigmoid(a1 * clip_logit(pf1.predict_proba(d_tr[t1b_feats].iloc[ci])[:, 1]) + b1)
+            p_te = sigmoid(a1 * clip_logit(pf1.predict_proba(d_te[t1b_feats])[:, 1]) + b1)
+
+            q0_m, q1_m, _ = fit_weighted_group_quantiles(y_tr[ci], p_cal, ab_tr[ci], w_tr[ci], TARGET_ALPHA)
+            in0_te = p_te <= np.array([q0_m[g] for g in ab_te])
+            in1_te = (1.0 - p_te) <= np.array([q1_m[g] for g in ab_te])
+            cm = weighted_conformal_metrics(y_te, in0_te, in1_te, w_te, ab_te, rc_te)
+
+            sr = {
+                "seed": s_val,
+                "roc_auc": float(roc_auc_score(y_te, p_te)),
+                "pr_auc": float(average_precision_score(y_te, p_te)),
+                "brier": float(brier_score_loss(y_te, p_te)),
+                "ece_10q": float(compute_ece(y_te, p_te, n_bins=10)),
+                "sd_w_ckd_cov": float(cm["w_ckd_cov"]),
+                "sd_w_cov_18_44": float(cm["w_cov_18_44"]),
+                "sd_w_avg_set_size": float(cm["w_avg_set_size"]),
+                "sd_w_pct_refer_01": float(cm["w_pct_refer_01"]),
+            }
+            for tag, r_cal, r_te in [("scored", sc_tr[ci] >= 4.0, sc_te >= 4.0), ("kdigo", kd_tr[ci], kd_te)]:
+                rs_cal = float(np.sum(w_tr[ci][(y_tr[ci] == 1) & r_cal]) / np.sum(w_tr[ci][y_tr[ci] == 1]))
+                thr_s = weighted_sens_threshold(p_cal, y_tr[ci], w_tr[ci], rs_cal)
+                fl_te = p_te >= thr_s
+                rs_te = float(np.sum(w_te[(y_te == 1) & r_te]) / np.sum(w_te[y_te == 1]))
+                ms_te = float(np.sum(w_te[(y_te == 1) & fl_te]) / np.sum(w_te[y_te == 1]))
+                saved_te = 1000.0 * float(np.sum(w_te[r_te]) - np.sum(w_te[fl_te])) / float(np.sum(w_te))
+                bf_cal = float(np.sum(w_tr[ci][r_cal]) / np.sum(w_tr[ci]))
+                thr_b = weighted_topk_threshold(p_cal, w_tr[ci], bf_cal)
+                m_b = weighted_budget_metrics(p_te >= thr_b, y_te, y_unaw_te, y_hr_te, w_te, ab_te)
+                r_b = weighted_budget_metrics(r_te, y_te, y_unaw_te, y_hr_te, w_te, ab_te)
+                sr[f"{tag}_delta_wsens"] = ms_te - rs_te
+                sr[f"{tag}_tests_saved_per_1000"] = saved_te
+                sr[f"{tag}_budget_delta_missed_per_1000"] = m_b["ckd_missed_per_1000"] - r_b["ckd_missed_per_1000"]
+            per_seed.append(sr)
+
+        df_ps = pd.DataFrame(per_seed)
+        s42 = df_ps[df_ps["seed"] == 42].iloc[0]
         rec = {
             "transition": step_name,
             "weight_regime": weight_regime,
+            "n_splits": len(ROLL_SEEDS),
             "n_dev": int(len(d_tr)),
             "n_test": int(len(d_te)),
             "test_prev_w": round(float(np.sum(w_te[y_te == 1]) / np.sum(w_te)), 4),
-            "roc_auc": round(float(roc_auc_score(y_te, p_te)), 4),
-            "pr_auc": round(float(average_precision_score(y_te, p_te)), 4),
-            "brier": round(float(brier_score_loss(y_te, p_te)), 4),
-            "ece_10q": round(float(compute_ece(y_te, p_te, n_bins=10)), 4),
-            "sd_w_ckd_cov": round(cm["w_ckd_cov"], 4),
-            "sd_w_cov_18_44": round(cm["w_cov_18_44"], 4),
-            "sd_w_avg_set_size": round(cm["w_avg_set_size"], 4),
-            "sd_w_pct_refer_01": round(cm["w_pct_refer_01"], 1),
+            "roc_auc": round(float(df_ps["roc_auc"].mean()), 4),
+            "roc_auc_sd": round(float(df_ps["roc_auc"].std(ddof=1)), 4),
+            "pr_auc": round(float(df_ps["pr_auc"].mean()), 4),
+            "brier": round(float(df_ps["brier"].mean()), 4),
+            "ece_10q": round(float(df_ps["ece_10q"].mean()), 4),
+            "ece_10q_sd": round(float(df_ps["ece_10q"].std(ddof=1)), 4),
+            "sd_w_ckd_cov": round(float(df_ps["sd_w_ckd_cov"].mean()), 4),
+            "sd_w_ckd_cov_sd": round(float(df_ps["sd_w_ckd_cov"].std(ddof=1)), 4),
+            "sd_w_cov_18_44": round(float(df_ps["sd_w_cov_18_44"].mean()), 4),
+            "sd_w_avg_set_size": round(float(df_ps["sd_w_avg_set_size"].mean()), 4),
+            "sd_w_pct_refer_01": round(float(df_ps["sd_w_pct_refer_01"].mean()), 1),
         }
-        for tag, r_cal, r_te in [("scored", sc_tr[ci] >= 4.0, sc_te >= 4.0), ("kdigo", kd_tr[ci], kd_te)]:
-            rs_cal = float(np.sum(w_tr[ci][(y_tr[ci] == 1) & r_cal]) / np.sum(w_tr[ci][y_tr[ci] == 1]))
-            thr_s = weighted_sens_threshold(p_cal, y_tr[ci], w_tr[ci], rs_cal)
-            fl_te = p_te >= thr_s
-            rs_te = float(np.sum(w_te[(y_te == 1) & r_te]) / np.sum(w_te[y_te == 1]))
-            ms_te = float(np.sum(w_te[(y_te == 1) & fl_te]) / np.sum(w_te[y_te == 1]))
-            saved_te = 1000.0 * float(np.sum(w_te[r_te]) - np.sum(w_te[fl_te])) / float(np.sum(w_te))
-
-            bf_cal = float(np.sum(w_tr[ci][r_cal]) / np.sum(w_tr[ci]))
-            thr_b = weighted_topk_threshold(p_cal, w_tr[ci], bf_cal)
-            m_b = weighted_budget_metrics(p_te >= thr_b, y_te, y_unaw_te, y_hr_te, w_te, ab_te)
-            r_b = weighted_budget_metrics(r_te, y_te, y_unaw_te, y_hr_te, w_te, ab_te)
-
-            rec[f"{tag}_cal_wsens"] = round(rs_cal, 4)
-            rec[f"{tag}_blind_ref_wsens"] = round(rs_te, 4)
-            rec[f"{tag}_blind_ml_wsens"] = round(ms_te, 4)
-            rec[f"{tag}_delta_wsens"] = round(ms_te - rs_te, 4)
-            rec[f"{tag}_tests_saved_per_1000"] = round(saved_te, 1)
-            rec[f"{tag}_budget_delta_missed_per_1000"] = round(m_b["ckd_missed_per_1000"] - r_b["ckd_missed_per_1000"], 1)
-
+        for tag in ("kdigo", "scored"):
+            rec[f"{tag}_delta_wsens"] = round(float(df_ps[f"{tag}_delta_wsens"].mean()), 4)
+            rec[f"{tag}_delta_wsens_sd"] = round(float(df_ps[f"{tag}_delta_wsens"].std(ddof=1)), 4)
+            rec[f"{tag}_delta_wsens_min"] = round(float(df_ps[f"{tag}_delta_wsens"].min()), 4)
+            rec[f"{tag}_delta_wsens_max"] = round(float(df_ps[f"{tag}_delta_wsens"].max()), 4)
+            rec[f"{tag}_tests_saved_per_1000"] = round(float(df_ps[f"{tag}_tests_saved_per_1000"].mean()), 1)
+            rec[f"{tag}_tests_saved_sd"] = round(float(df_ps[f"{tag}_tests_saved_per_1000"].std(ddof=1)), 1)
+            rec[f"{tag}_budget_delta_missed_per_1000"] = round(float(df_ps[f"{tag}_budget_delta_missed_per_1000"].mean()), 1)
+            rec[f"seed42_{tag}_delta_wsens"] = round(float(s42[f"{tag}_delta_wsens"]), 4)
+            rec[f"seed42_{tag}_tests_saved_per_1000"] = round(float(s42[f"{tag}_tests_saved_per_1000"]), 1)
         roll_rows.append(rec)
         print(
-            f"  [{step_name:14s}] AUC={rec['roc_auc']:.4f} ECE={rec['ece_10q']:.4f} | SDwCKD={rec['sd_w_ckd_cov']:.4f} "
-            f"| KDIGO ΔwSens={rec['kdigo_delta_wsens']:+.4f} saved={rec['kdigo_tests_saved_per_1000']:+.1f} "
-            f"| SCORED ΔwSens={rec['scored_delta_wsens']:+.4f} saved={rec['scored_tests_saved_per_1000']:+.1f}",
+            f"  [{step_name:14s}] AUC={rec['roc_auc']:.4f}±{rec['roc_auc_sd']:.4f} ECE={rec['ece_10q']:.4f} "
+            f"| KDIGO ΔwSens={rec['kdigo_delta_wsens']:+.4f}±{rec['kdigo_delta_wsens_sd']:.4f} (s42={rec['seed42_kdigo_delta_wsens']:+.4f}) "
+            f"saved={rec['kdigo_tests_saved_per_1000']:+.1f}±{rec['kdigo_tests_saved_sd']:.1f} "
+            f"| SCORED ΔwSens={rec['scored_delta_wsens']:+.4f}±{rec['scored_delta_wsens_sd']:.4f}",
             flush=True,
         )
     pd.DataFrame(roll_rows).to_csv(RESULTS_DIR / "exp19_rolling_cycle_audit.csv", index=False)
 
     out_json = {
         "seed": SEED,
+        "rolling_seeds": ROLL_SEEDS,
         "race_at_inference": False,
         "mortality_cutoff": "2019-12-31 (CDC/NCHS Public-Use Linked Mortality Files)",
-        "cause_of_death_note": "NCHS UCOD_LEADING == 1 is Diseases of Heart only (NOT all CVD); UCOD 1 or 5 combines heart disease + cerebrovascular/stroke. UCOD 7 (diabetes) and 9 (nephritis/kidney) are counted only (too sparse for Cox in baseline non-CKD).",
-        "cox_estimation_note": "Unweighted penalized Cox PH (l2=1e-4) with Rao-Wu PSU-cluster bootstrap 95% CIs (B=300, floor p=0.00664).",
+        "strata_design_note": (
+            f"Composite (cohort x sdmvstra) yields {n_strata_comp} unique strata across H/I/J "
+            f"(verified {strata_overlap} raw sdmvstra cross-cycle overlaps). Rao-Wu (m_h - 1) PSU replicates "
+            "are drawn on the FULL eligible cohort and restricted to each domain INSIDE every replicate."
+        ),
+        "strata_overlap_across_cycles": strata_overlap,
+        "n_composite_strata": n_strata_comp,
+        "cause_of_death_note": (
+            "NCHS UCOD_LEADING == 1 is Diseases of Heart only (NOT all CVD); UCOD 1 or 5 combines "
+            "heart disease + cerebrovascular/stroke. UCOD 7 (diabetes) and 9 (nephritis/kidney) are counted only "
+            "(too sparse for Cox/Fine-Gray in baseline non-CKD)."
+        ),
+        "cox_estimation_note": (
+            "Primary: survey-weighted Breslow Cox PH & survey-weighted Fine-Gray subdistribution hazard (WTMEC2YR/3, normalized to mean 1) "
+            "with FULL-DESIGN domain Rao-Wu PSU-cluster bootstrap 95% CIs (B=300, floor p=0.00664). Unweighted Cox reported as sensitivity."
+        ),
+        "simple_baseline_training_note": "Simple_AgeSexDMHTN_LogReg_OOF is trained on ckd_kdigo (NOT mortality) using 5-fold CV.",
         "zero_month_followup_clamped_count": zero_m_count,
         "n_boot": N_BOOT,
         "p_value_floor": round(2.0 / (N_BOOT + 1.0), 5),
@@ -593,19 +905,23 @@ def main() -> None:
         "false_positive_mortality": fp_rows,
         "false_positive_logrank": logrank_fp,
         "false_positive_cox_hr": fp_cox_results,
+        "competing_risk_table": comp_rows,
         "km_curves_tier1b": km_curves_fp,
         "conformal_safety_mortality": conf_rows,
         "conformal_safety_logrank_all_cause": lr_conf_all,
         "conformal_safety_logrank_heart_001": lr_conf_heart,
         "conformal_safety_cox_refer_vs_skip": hr_ref_vs_skip,
         "conformal_safety_cox_priority_vs_skip": hr_pri_vs_skip,
+        "conformal_safety_fg_refer_vs_skip_heart": fg_ref_heart,
+        "conformal_safety_fg_priority_vs_skip_heart": fg_pri_heart,
         "mortality_cindex": cindex_rows,
+        "mortality_incremental_beyond_age": inc_rows,
         "rolling_cycle_audit": roll_rows,
     }
     (RESULTS_DIR / "exp19_mortality_and_rolling_audit.json").write_text(
         json.dumps(out_json, indent=2, allow_nan=False), encoding="utf-8"
     )
-    print("\nSaved all Experiment 19 outputs cleanly!", flush=True)
+    print("\nSaved all upgraded Experiment 19 outputs cleanly!", flush=True)
 
 
 if __name__ == "__main__":

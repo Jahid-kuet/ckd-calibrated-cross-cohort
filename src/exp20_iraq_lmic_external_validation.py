@@ -1,4 +1,4 @@
-"""Experiment 20 (Milestone 10): Real Non-US LMIC Clinical External Validation
+"""Experiment 20 (Milestone 10 / Upgraded in M11): Real Non-US LMIC Clinical External Validation
 (Basrah, Southern Iraq T2DM-CKD Cohort, Alidrisi 2025, n=1,779).
 
 Source cohort: Figshare DOI 10.6084/m9.figshare.28642319.v1 (`is_public=True`,
@@ -14,12 +14,14 @@ Part A — Zero-Shot Cross-Country Transportability (`US NHANES 2013-2018` -> `B
 Part B — Label-Efficient Cross-Country Local Recalibration & 90% Mondrian Conformal
          (`n_local in {50, 100, 200, 500}`, 20 disjoint stratified splits, summarized as
          descriptive mean ± SD [5th-95th pct] — NOT formal inference CIs).
-         - `Target_Only_LGBM` uses strictly 5-fold OUT-OF-FOLD probabilities inside `loc_idx`
-           for conformal quantile fitting (zero in-sample overfitting bias!).
-         - Intercept & Platt are monotone transformations, so their rank-based Mondrian
-           conformal sets are identical (disclosed, not double-counted).
-         - Fitting 1-2 recalibration params and conformal quantiles on the same `loc_idx`
-           is not formally exchangeable (mild finite-sample bias disclosed).
+         - `Intercept_Recal` & `Platt_Recal`: split-sample recalibration (monotone; identical
+           rank-based Mondrian sets; fitting 1-2 params + quantile on same `loc_idx` is disclosed).
+         - `Target_Only_LGBM`: uses strictly 5-fold OOF probabilities inside `loc_idx`.
+         - **NEW (M11) `Platt_CV_Plus` & `Target_Only_CV_Plus`**: 5-fold Cross-Conformal / CV+
+           (Barber et al. 2021) strictly inside `loc_idx` — eliminates same-`loc_idx`
+           non-exchangeability with symmetric cross-fold conformal validity!
+         - Note explicitly that at `n_local <= 100`, `Platt_Recal`'s 95th-pct ECE can exceed
+           zero-shot ECE in ~5% of small splits.
 
 Also auto-generates `docs/MILESTONE_10_MORTALITY_ROLLING_AND_LMIC_EXTERNAL.md`
 directly from `exp19` and `exp20` JSONs (zero manual transcription).
@@ -79,6 +81,38 @@ def fit_intercept_only(logits: np.ndarray, y: np.ndarray) -> float:
 
     res = minimize_scalar(nll, bounds=(-8.0, 8.0), method="bounded")
     return float(res.x)
+
+
+def cv_plus_mondrian_predict_sets(
+    fold_val_p0: list[np.ndarray],
+    fold_val_p1: list[np.ndarray],
+    fold_ev_p: list[np.ndarray],
+    alpha: float = TARGET_ALPHA,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Class-conditional (Mondrian) 5-fold Cross-Conformal / CV+ prediction sets.
+
+    For each test point j:
+      p0(j) = (1 + sum_f sum_{i in val_f, y_i=0} I(p_val_f[i] >= p_ev_f[j])) / (n0 + 1)
+      p1(j) = (1 + sum_f sum_{i in val_f, y_i=1} I((1 - p_val_f[i]) >= (1 - p_ev_f[j]))) / (n1 + 1)
+    Includes class c iff p_c(j) > alpha.
+    """
+    n_ev = len(fold_ev_p[0])
+    n0 = sum(len(a) for a in fold_val_p0)
+    n1 = sum(len(a) for a in fold_val_p1)
+    ge_c0 = np.zeros(n_ev, dtype=float)
+    ge_c1 = np.zeros(n_ev, dtype=float)
+    for pv0, pv1, pe in zip(fold_val_p0, fold_val_p1, fold_ev_p):
+        if len(pv0) > 0:
+            s0 = np.sort(pv0)
+            # count of pv0 >= pe[j]
+            ge_c0 += (len(s0) - np.searchsorted(s0, pe, side="left"))
+        if len(pv1) > 0:
+            s1 = np.sort(1.0 - pv1)
+            # count of (1 - pv1) >= (1 - pe[j])
+            ge_c1 += (len(s1) - np.searchsorted(s1, 1.0 - pe, side="left"))
+    pval0 = (1.0 + ge_c0) / (float(n0) + 1.0)
+    pval1 = (1.0 + ge_c1) / (float(n1) + 1.0)
+    return (pval0 > alpha), (pval1 > alpha)
 
 
 def harmonize_iraq_basrah() -> tuple[pd.DataFrame, int]:
@@ -143,11 +177,17 @@ def run_iraq_local_recalibration(
     shared8_feats: list[str],
     y_iq: np.ndarray,
 ) -> list[dict]:
-    """Part B: Cross-country local recalibration & 90% Mondrian conformal calibration."""
-    print("\n=== Experiment 20 Part B: Cross-Country Local Recalibration (Basrah Iraq, 20 Disjoint Splits) ===", flush=True)
+    """Part B: Cross-country local recalibration & 90% Mondrian / CV+ conformal calibration."""
+    print("\n=== Experiment 20 Part B: Cross-Country Local Recalibration + CV+ (Basrah Iraq, 20 Splits) ===", flush=True)
     recs: list[dict] = []
+    methods_all = [
+        "Intercept_Recal",
+        "Platt_Recal",
+        "Platt_CV_Plus",
+        "Target_Only_LGBM",
+        "Target_Only_CV_Plus",
+    ]
     for base_name, p_zs in p_zs_map.items():
-        # n_local = 0 zero-shot baseline
         cal0 = calibration_slope_intercept(y_iq, p_zs)
         citl0 = float(cal0["cal_in_large"])
         recs.append({
@@ -165,6 +205,8 @@ def run_iraq_local_recalibration(
             "brier_p95": round(float(brier_score_loss(y_iq, p_zs)), 4),
             "citl_mean": round(float(citl0), 4),
             "ckd_cov_mean": None,
+            "ckd_cov_p05": None,
+            "ckd_cov_p95": None,
             "nonckd_cov_mean": None,
             "avg_set_size_mean": None,
             "pct_skip_0_mean": None,
@@ -174,13 +216,15 @@ def run_iraq_local_recalibration(
             sss = StratifiedShuffleSplit(n_splits=20, train_size=n_local, random_state=SEED + n_local)
             method_logs: dict[str, dict[str, list[float]]] = {
                 m: {k: [] for k in ["auc", "ece", "brier", "citl", "cov1", "cov0", "size", "skip0"]}
-                for m in ["Intercept_Recal", "Platt_Recal", "Target_Only_LGBM"]
+                for m in methods_all
             }
             for k, (loc_idx, ev_idx) in enumerate(sss.split(df_iq[shared8_feats], y_iq)):
                 assert set(loc_idx).isdisjoint(set(ev_idx)), "Local recalibration and holdout must be disjoint!"
                 y_loc, p_loc = y_iq[loc_idx], p_zs[loc_idx]
                 y_ev, p_ev = y_iq[ev_idx], p_zs[ev_idx]
                 z_loc, z_ev = clip_logit(p_loc), clip_logit(p_ev)
+                X_loc = df_iq[shared8_feats].iloc[loc_idx]
+                X_ev = df_iq[shared8_feats].iloc[ev_idx]
 
                 # 1. Intercept-only recalibration (fitted strictly on loc_idx)
                 c_int = fit_intercept_only(z_loc, y_loc)
@@ -192,27 +236,49 @@ def run_iraq_local_recalibration(
                 p_loc_pl = sigmoid(a_pl * z_loc + b_pl)
                 p_ev_pl = sigmoid(a_pl * z_ev + b_pl)
 
-                # 3. Target-only LightGBM trained from scratch on loc_idx
-                # Use strictly 5-fold OUT-OF-FOLD scores inside loc_idx for conformal quantiles (zero in-sample overfitting!)
+                # 3. 5-fold Cross-Conformal / CV+ inside loc_idx (Platt_CV_Plus & Target_Only_CV_Plus)
                 inner_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED + k)
-                p_loc_tgt_oof = cross_val_predict(
-                    make_lgbm_pipe(SEED + k), df_iq[shared8_feats].iloc[loc_idx], y_loc,
-                    cv=inner_cv, method="predict_proba", n_jobs=1,
-                )[:, 1]
-                m_tgt = make_lgbm_pipe(SEED + k).fit(df_iq[shared8_feats].iloc[loc_idx], y_loc)
-                p_ev_tgt = m_tgt.predict_proba(df_iq[shared8_feats].iloc[ev_idx])[:, 1]
+                pl_val_p0: list[np.ndarray] = []
+                pl_val_p1: list[np.ndarray] = []
+                pl_ev_p: list[np.ndarray] = []
+                tgt_val_p0: list[np.ndarray] = []
+                tgt_val_p1: list[np.ndarray] = []
+                tgt_ev_p: list[np.ndarray] = []
+                p_loc_tgt_oof = np.empty(len(loc_idx), dtype=float)
 
+                for f_i, (tr_f, va_f) in enumerate(inner_cv.split(X_loc, y_loc)):
+                    # Platt CV+ fold
+                    af, bf = fit_global_platt(z_loc[tr_f], y_loc[tr_f])
+                    pv_pl = sigmoid(af * z_loc[va_f] + bf)
+                    pe_pl = sigmoid(af * z_ev + bf)
+                    pl_val_p0.append(pv_pl[y_loc[va_f] == 0])
+                    pl_val_p1.append(pv_pl[y_loc[va_f] == 1])
+                    pl_ev_p.append(pe_pl)
+
+                    # Target-Only LGBM CV+ fold (also accumulates exact 5-fold OOF probs!)
+                    mf = make_lgbm_pipe(SEED + k + 17 * f_i).fit(X_loc.iloc[tr_f], y_loc[tr_f])
+                    pv_tg = mf.predict_proba(X_loc.iloc[va_f])[:, 1]
+                    pe_tg = mf.predict_proba(X_ev)[:, 1]
+                    p_loc_tgt_oof[va_f] = pv_tg
+                    tgt_val_p0.append(pv_tg[y_loc[va_f] == 0])
+                    tgt_val_p1.append(pv_tg[y_loc[va_f] == 1])
+                    tgt_ev_p.append(pe_tg)
+
+                # Full-loc Target-Only LGBM for split-OOF comparator
+                m_tgt_full = make_lgbm_pipe(SEED + k).fit(X_loc, y_loc)
+                p_ev_tgt_full = m_tgt_full.predict_proba(X_ev)[:, 1]
+
+                # Log the 3 split-quantile methods
                 for m_name, pl, pe in [
                     ("Intercept_Recal", p_loc_int, p_ev_int),
                     ("Platt_Recal", p_loc_pl, p_ev_pl),
-                    ("Target_Only_LGBM", p_loc_tgt_oof, p_ev_tgt),
+                    ("Target_Only_LGBM", p_loc_tgt_oof, p_ev_tgt_full),
                 ]:
                     ci_d = calibration_slope_intercept(y_ev, pe)
                     method_logs[m_name]["auc"].append(float(roc_auc_score(y_ev, pe)))
                     method_logs[m_name]["ece"].append(float(compute_ece(y_ev, pe, 10)))
                     method_logs[m_name]["brier"].append(float(brier_score_loss(y_ev, pe)))
                     method_logs[m_name]["citl"].append(float(ci_d["cal_in_large"]))
-                    # Exact unweighted 90% Mondrian conformal quantiles fitted strictly on loc_idx
                     q0 = exact_conformal_quantile(pl[y_loc == 0], TARGET_ALPHA)
                     q1 = exact_conformal_quantile(1.0 - pl[y_loc == 1], TARGET_ALPHA)
                     in0 = pe <= q0
@@ -222,9 +288,27 @@ def run_iraq_local_recalibration(
                     method_logs[m_name]["size"].append(float(np.mean(in0.astype(float) + in1.astype(float))))
                     method_logs[m_name]["skip0"].append(float(100.0 * np.mean(in0 & (~in1))))
 
+                # Log the 2 Cross-Conformal / CV+ methods (removes same-loc_idx non-exchangeability!)
+                for m_name, vp0, vp1, evp in [
+                    ("Platt_CV_Plus", pl_val_p0, pl_val_p1, pl_ev_p),
+                    ("Target_Only_CV_Plus", tgt_val_p0, tgt_val_p1, tgt_ev_p),
+                ]:
+                    pe_mean = np.mean(np.vstack(evp), axis=0)
+                    ci_d = calibration_slope_intercept(y_ev, pe_mean)
+                    in0, in1 = cv_plus_mondrian_predict_sets(vp0, vp1, evp, TARGET_ALPHA)
+                    method_logs[m_name]["auc"].append(float(roc_auc_score(y_ev, pe_mean)))
+                    method_logs[m_name]["ece"].append(float(compute_ece(y_ev, pe_mean, 10)))
+                    method_logs[m_name]["brier"].append(float(brier_score_loss(y_ev, pe_mean)))
+                    method_logs[m_name]["citl"].append(float(ci_d["cal_in_large"]))
+                    method_logs[m_name]["cov1"].append(float(np.mean(in1[y_ev == 1])))
+                    method_logs[m_name]["cov0"].append(float(np.mean(in0[y_ev == 0])))
+                    method_logs[m_name]["size"].append(float(np.mean(in0.astype(float) + in1.astype(float))))
+                    method_logs[m_name]["skip0"].append(float(100.0 * np.mean(in0 & (~in1))))
+
             for m_name, logs in method_logs.items():
                 sp_ece = split_empirical_summary(np.array(logs["ece"]))
                 sp_bri = split_empirical_summary(np.array(logs["brier"]))
+                sp_c1 = split_empirical_summary(np.array(logs["cov1"]))
                 recs.append({
                     "source_model": base_name,
                     "method": m_name,
@@ -239,16 +323,18 @@ def run_iraq_local_recalibration(
                     "brier_p05": round(sp_bri["p05"], 4),
                     "brier_p95": round(sp_bri["p95"], 4),
                     "citl_mean": round(float(np.mean(logs["citl"])), 4),
-                    "ckd_cov_mean": round(float(np.mean(logs["cov1"])), 4),
+                    "ckd_cov_mean": round(sp_c1["mean"], 4),
+                    "ckd_cov_p05": round(sp_c1["p05"], 4),
+                    "ckd_cov_p95": round(sp_c1["p95"], 4),
                     "nonckd_cov_mean": round(float(np.mean(logs["cov0"])), 4),
                     "avg_set_size_mean": round(float(np.mean(logs["size"])), 4),
                     "pct_skip_0_mean": round(float(np.mean(logs["skip0"])), 1),
                 })
-                if m_name in ("Intercept_Recal", "Target_Only_LGBM") and base_name == "NHANES_Shared8_LGBM_ZeroShot":
+                if m_name in ("Platt_Recal", "Platt_CV_Plus", "Target_Only_CV_Plus") and base_name == "NHANES_Shared8_LGBM_ZeroShot":
                     print(
-                        f"  [n={n_local:3d} | {m_name:16s}] AUC={np.mean(logs['auc']):.4f} | "
+                        f"  [n={n_local:3d} | {m_name:19s}] AUC={np.mean(logs['auc']):.4f} | "
                         f"ECE={sp_ece['mean']:.4f} [{sp_ece['p05']:.4f},{sp_ece['p95']:.4f}] | "
-                        f"Brier={sp_bri['mean']:.4f} | Cov1={np.mean(logs['cov1']):.3f}",
+                        f"Cov1={sp_c1['mean']:.3f} [{sp_c1['p05']:.3f},{sp_c1['p95']:.3f}] | Size={np.mean(logs['size']):.3f}",
                         flush=True,
                     )
     return recs
@@ -259,53 +345,66 @@ def write_milestone10_doc(e19: dict, e20: dict) -> None:
     cox_t1b = e19["false_positive_cox_hr"]["Tier_1B_Common10_LGBM"]
     hr_ref = e19["conformal_safety_cox_refer_vs_skip"]
     hr_pri = e19["conformal_safety_cox_priority_vs_skip"]
+    fg_ref_h = e19["conformal_safety_fg_refer_vs_skip_heart"]
+    fg_pri_h = e19["conformal_safety_fg_priority_vs_skip_heart"]
     zs_kdigo = [r for r in e20["zero_shot_external"] if r["endpoint"] == "ckd_kdigo"]
     loc_sh8 = [r for r in e20["local_recalibration"] if r["source_model"] == "NHANES_Shared8_LGBM_ZeroShot"]
+    comp_t1b = [r for r in e19["competing_risk_table"] if r["model"] == "Tier_1B_Common10_LGBM"]
+    inc_rows = e19["mortality_incremental_beyond_age"]
 
     md = [
-        "# Milestone 10 — Linked Mortality Validation, Rolling Cycle Audit & Non-US LMIC External Validation",
+        "# Milestone 10 — Linked Mortality Validation, Competing Risks, 10-Split Rolling Audit & Non-US LMIC External Validation",
         "",
-        "> **Auto-generated directly from** `results/exp19_mortality_and_rolling_audit.json` and `results/exp20_iraq_external_validation.json` by `src/exp20_iraq_lmic_external_validation.py`. All models are **strictly race-free at inference** with zero test-set leakage.",
+        "> **Auto-generated directly from** `results/exp19_mortality_and_rolling_audit.json` and `results/exp20_iraq_external_validation.json` by `src/exp20_iraq_lmic_external_validation.py`. All models are **strictly race-free at inference** with zero test-set leakage. *(Updated in Milestone 11 with survey-weighted Cox + Fine–Gray competing risks, full-design domain PSU bootstrap, incremental-beyond-age C-index, 10-split rolling audit, and 5-fold Cross-Conformal / CV+.)*",
         "",
         "## 1. CDC/NCHS Public-Use Linked Mortality Validation (`NHANES 2013–2018` → 2019 NDI Cutoff)",
         "",
-        f"Linked **`n = {e19['n_eligible']:,}`** eligible adults (**`{e19['all_cause_deaths']}`** all-cause deaths, **`{e19['heart_disease_deaths_ucod001']}`** heart-disease deaths [`UCOD 001`], **`{e19['combined_cvd_deaths_ucod001_005']}`** combined heart+stroke [`UCOD 001+005`], `{e19['diabetes_deaths_ucod007']}` diabetes [`007`, non-CKD=`{e19['diabetes_deaths_nonckd_ucod007']}`], `{e19['kidney_deaths_ucod009']}` kidney [`009`, non-CKD=`{e19['kidney_deaths_nonckd_ucod009']}`]; median follow-up **`{e19['median_followup_months']:.1f}` months**; `{e19['zero_month_followup_clamped_count']}` zero-month exam deaths clamped to `0.5/12` yr). All predictions and `SD-GC-MCP` conformal sets are **strictly out-of-fold** (5-fold CV with inner 80/20 fit/cal per fold). Cox PH fits unweighted partial likelihood with **Rao–Wu PSU-cluster bootstrap 95% CIs (`B=300`, floor `p=0.00664`)**.",
+        f"Linked **`n = {e19['n_eligible']:,}`** eligible adults (**`{e19['all_cause_deaths']}`** all-cause deaths, **`{e19['heart_disease_deaths_ucod001']}`** heart-disease deaths [`UCOD 001`], **`{e19['combined_cvd_deaths_ucod001_005']}`** combined heart+stroke [`UCOD 001+005`], `{e19['diabetes_deaths_ucod007']}` diabetes [`007`, non-CKD=`{e19['diabetes_deaths_nonckd_ucod007']}`], `{e19['kidney_deaths_ucod009']}` kidney [`009`, non-CKD=`{e19['kidney_deaths_nonckd_ucod009']}`]; median follow-up **`{e19['median_followup_months']:.1f}` months**; `{e19['zero_month_followup_clamped_count']}` zero-month exam deaths clamped to `0.5/12` yr). Composite **`cohort × sdmvstra`** yields **`{e19['n_composite_strata']}` unique strata** (`{e19['strata_overlap_across_cycles']}` raw `sdmvstra` cross-cycle overlaps verified). All **Rao–Wu (`m_h − 1`, rescaled) PSU-cluster bootstrap replicates (`B=300`, floor `p={e19['p_value_floor']:.5f}`)** are drawn on the **full design** and restricted to each domain **inside** every replicate.",
         "",
         "### 1.1 Cardiometabolic Risk Enrichment of Screen-Positive Non-CKD Adults (`Tier_1B_Common10_LGBM`, Bayes 5:1 = `0.1667`)",
         "",
-        "| Group | `n` | All-Cause | Heart (`001`) | Heart+Stroke (`001+005`) | Crude / 1k-py | Weighted / 1k-py | 5-Yr KM Mortality |",
+        "| Group | `n` | All-Cause | Heart (`001`) | Heart+Stroke (`001+005`) | Crude / 1k-py | Weighted / 1k-py | 5-Yr Wtd KM Mortality |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in fp_t1b:
         md.append(
             f"| `{r['group']}` | {r['n']:,} | {r['all_cause_deaths']} | {r['heart_disease_deaths']} | {r['combined_cvd_heart_stroke_deaths']} | "
-            f"{r['crude_all_cause_per_1000_py']:.2f} | {r['weighted_all_cause_per_1000_py']:.2f} | {r['km_5yr_mortality_pct_all_cause']:.2f}% |"
+            f"{r['crude_all_cause_per_1000_py']:.2f} | {r['weighted_all_cause_per_1000_py']:.2f} | {r['km_5yr_mortality_pct_all_cause_weighted']:.2f}% |"
         )
     md += [
         "",
-        f"- **FP vs TN (baseline `ckd_kdigo == 0`, PSU-cluster bootstrap CIs):** "
-        f"age+sex+cycle-adjusted **All-Cause `aHR = {cox_t1b['all_cause_age_sex_cycle']['ahr']:.3f} [{cox_t1b['all_cause_age_sex_cycle']['ci_lo']:.3f}, {cox_t1b['all_cause_age_sex_cycle']['ci_hi']:.3f}]`** (`p = {cox_t1b['all_cause_age_sex_cycle']['p_value']:.5f}`); "
-        f"**full cardiometabolic-adjusted** (`+DM, HTN, smoking, BMI`) **All-Cause `aHR = {cox_t1b['all_cause_full_cardiometabolic']['ahr']:.3f} [{cox_t1b['all_cause_full_cardiometabolic']['ci_lo']:.3f}, {cox_t1b['all_cause_full_cardiometabolic']['ci_hi']:.3f}]`** (`p = {cox_t1b['all_cause_full_cardiometabolic']['p_value']:.5f}`); "
-        f"age+sex+cycle **Heart Disease (`001`) `aHR = {cox_t1b['heart_001_age_sex_cycle']['ahr']:.3f} [{cox_t1b['heart_001_age_sex_cycle']['ci_lo']:.3f}, {cox_t1b['heart_001_age_sex_cycle']['ci_hi']:.3f}]`**; "
-        f"**Combined Heart+Stroke (`001+005`) `aHR = {cox_t1b['cvd_001_005_age_sex_cycle']['ahr']:.3f} [{cox_t1b['cvd_001_005_age_sex_cycle']['ci_lo']:.3f}, {cox_t1b['cvd_001_005_age_sex_cycle']['ci_hi']:.3f}]`**. "
-        "*(Honest interpretation: screen-positive non-CKD adults represent a **cardiometabolic risk-enriched high-risk group**, NOT a CKD-specific causal effect independent of DM/HTN/smoking.)*",
+        "### 1.2 Survey-Weighted Cox PH vs Unweighted Sensitivity vs Fine–Gray Competing-Risk sHR (`Tier_1B`, FP vs TN)",
         "",
-        "### 1.2 Real-World Mortality Safety of Conformal `{0}` Skip-Lab Triage (`SD-GC-MCP` OOF)",
+        "| Endpoint | Estimator | Adjustment | HR / sHR [Full-Design PSU 95% CI] | `p` (`B=300` floor `0.00664`) |",
+        "|---|---|---|---:|---:|",
+    ]
+    for r in comp_t1b:
+        md.append(
+            f"| `{r['endpoint']}` | `{r['estimator']}` | `{r['adjustment']}` | **{r['hr_or_shr']:.3f} [{r['ci_lo']:.3f}, {r['ci_hi']:.3f}]** | `{r['p_value']:.5f}` |"
+        )
+    md += [
         "",
-        "| Conformal Set | `n` (% Cohort) | All-Cause | Heart (`001`) | Heart+Stroke (`001+005`) | Weighted / 1k-py | 5-Yr KM Mortality |",
+        f"*(Honest interpretation: even after full cardiometabolic adjustment [`+DM, HTN, smoking, BMI`], screen-positive non-CKD adults show survey-weighted all-cause `aHR = {cox_t1b['all_cause_full_cardiometabolic']['ahr']:.3f} [{cox_t1b['all_cause_full_cardiometabolic']['ci_lo']:.3f}, {cox_t1b['all_cause_full_cardiometabolic']['ci_hi']:.3f}]` — a **cardiometabolic risk-enriched group**, NOT a CKD-specific causal effect. `UCOD 007` [`15`] and `009` [`12`] remain descriptive counts only due to sparse events.)*",
+        "",
+        "### 1.3 Real-World Mortality Safety of Conformal `{0}` Skip-Lab Triage (`SD-GC-MCP` OOF)",
+        "",
+        "| Conformal Set | `n` (% Cohort) | All-Cause | Heart (`001`) | Heart+Stroke (`001+005`) | Weighted / 1k-py | 5-Yr Wtd KM Mortality |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for r in e19["conformal_safety_mortality"]:
         md.append(
             f"| `{r['group']}` | {r['n']:,} ({r['pct_of_cohort']:.1f}%) | {r['all_cause_deaths']} | {r['heart_disease_deaths']} | {r['combined_cvd_heart_stroke_deaths']} | "
-            f"{r['weighted_all_cause_per_1000_py']:.2f} | {r['km_5yr_mortality_pct_all_cause']:.2f}% |"
+            f"{r['weighted_all_cause_per_1000_py']:.2f} | {r['km_5yr_mortality_pct_all_cause_weighted']:.2f}% |"
         )
     md += [
         "",
         f"- **Exact Mantel–Haenszel log-rank:** `χ² = {e19['conformal_safety_logrank_all_cause']['chi2']:.2f}` (`p = {e19['conformal_safety_logrank_all_cause']['p_value']:.2e}`). "
-        f"Age+sex+cycle-adjusted Cox HR vs `Skip_{{0}}` (PSU-cluster CIs): **`Refer_{{0,1}}` `aHR = {hr_ref['ahr']:.3f} [{hr_ref['ci_lo']:.3f}, {hr_ref['ci_hi']:.3f}]`**, **`Priority_{{1}}` `aHR = {hr_pri['ahr']:.3f} [{hr_pri['ci_lo']:.3f}, {hr_pri['ci_hi']:.3f}]`**.",
+        f"Survey-weighted age+sex+cycle-adjusted Cox HR vs `Skip_{{0}}` (full-design PSU CIs): **`Refer_{{0,1}}` `aHR = {hr_ref['ahr']:.3f} [{hr_ref['ci_lo']:.3f}, {hr_ref['ci_hi']:.3f}]`**, **`Priority_{{1}}` `aHR = {hr_pri['ahr']:.3f} [{hr_pri['ci_lo']:.3f}, {hr_pri['ci_hi']:.3f}]`** "
+        f"(Heart `001` Fine–Gray **`sHR = {fg_ref_h['shr']:.3f} [{fg_ref_h['ci_lo']:.3f}, {fg_ref_h['ci_hi']:.3f}]`** / **`{fg_pri_h['shr']:.3f} [{fg_pri_h['ci_lo']:.3f}, {fg_pri_h['ci_hi']:.3f}]`**).",
         "",
-        "### 1.3 Hard-Outcome Mortality Discrimination (Harrell's C-Index, PSU-Cluster CIs + Holm Correction)",
+        "### 1.4 Hard-Outcome Mortality Discrimination (Full-Design PSU CIs + Holm Correction)",
+        "",
+        "*Note: `Simple_AgeSexDMHTN_LogReg_OOF` is trained on **`ckd_kdigo`** (NOT mortality), matching the training target of `Tier_0` and `Tier_1B`. On all-cause mortality, **`Age_Only` matches the CKD-trained ML scores** — do not claim ML beats age for mortality prognosis.*",
         "",
         "| Subset | Outcome | Model | C-Index [95% PSU CI] | `ΔC` vs Age-Only | `ΔC` vs Partial SCORED [95% CI] | `p_holm` (vs SCORED) |",
         "|---|---|---|---:|---:|---:|---:|",
@@ -320,18 +419,35 @@ def write_milestone10_doc(e19: dict, e20: dict) -> None:
 
     md += [
         "",
-        "## 2. Prospective-Style Rolling Cycle-by-Cycle Audit (`H → I → J → L`, Single-Split Descriptive)",
+        "### 1.5 Age-Stratified & Incremental 5-Fold OOF `Cox(Age + ML)` Beyond Age",
         "",
-        "Single-split descriptive estimates without CIs. Note explicitly that **`SCORED`'s largest sensitivity shift occurs at `H → I` (`+5.2 pp`)**, whereas **`KDIGO`'s largest shift occurs at `H+I+J → L` (`+4.7 pp`, post-COVID / `WTPH2YR`)**:",
+        "| Analysis | Outcome | Model | C-Index [95% PSU CI] | `ΔC` vs Ref [95% CI] | `p_holm` |",
+        "|---|---|---|---:|---:|---:|",
+    ]
+    for r in inc_rows:
+        if r["analysis"] == "Age_Stratified_CIndex" and r["model"] == "Age_Only":
+            continue
+        d_s = "ref" if r["model"] == r["reference_model"] else f"{r['delta_vs_ref']:+.4f} [{r['delta_ci_lo']:+.4f}, {r['delta_ci_hi']:+.4f}]"
+        ph_s = "—" if r["analysis"] != "Incremental_Cox_Beyond_Age_OOF" or r["model"] == r["reference_model"] else f"`{r['delta_p_holm']:.5f}`"
+        md.append(
+            f"| `{r['analysis']}` | `{r['outcome']}` | `{r['model']}` | {r['c_index']:.4f} [{r['ci_lo']:.4f}, {r['ci_hi']:.4f}] | {d_s} | {ph_s} |"
+        )
+
+    md += [
         "",
-        "| Transition | Weight Regime | `n_dev → n_test` | Blind AUC | ECE | SD wCKD Cov | KDIGO `ΔwSens` | KDIGO Saved / 1k | SCORED `ΔwSens` | SCORED Saved / 1k |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "## 2. 10-Split Prospective-Style Rolling Cycle-by-Cycle Audit (`H → I → J → L`, `seeds 42..51`)",
+        "",
+        "Reports **10-split mean ± SD** across dev-cal splits alongside canonical **`seed 42`** in parentheses (`Step3` canonical seed 42 was previously the worst of 10 splits on `KDIGO ΔwSens`!):",
+        "",
+        "| Transition | Weight Regime | Blind AUC (10-sp) | ECE (10-sp) | KDIGO `ΔwSens` (mean ± SD; s42) | KDIGO Saved / 1k (mean ± SD; s42) | SCORED `ΔwSens` (mean ± SD; s42) |",
+        "|---|---|---:|---:|---:|---:|---:|",
     ]
     for r in e19["rolling_cycle_audit"]:
         md.append(
-            f"| `{r['transition']}` | {r['weight_regime']} | {r['n_dev']:,} → {r['n_test']:,} | {r['roc_auc']:.4f} | {r['ece_10q']:.4f} | "
-            f"{r['sd_w_ckd_cov']:.4f} | {r['kdigo_delta_wsens']:+.4f} | {r['kdigo_tests_saved_per_1000']:+.1f} | "
-            f"{r['scored_delta_wsens']:+.4f} | {r['scored_tests_saved_per_1000']:+.1f} |"
+            f"| `{r['transition']}` | {r['weight_regime']} | {r['roc_auc']:.4f} ± {r['roc_auc_sd']:.4f} | {r['ece_10q']:.4f} ± {r['ece_10q_sd']:.4f} | "
+            f"{r['kdigo_delta_wsens']:+.4f} ± {r['kdigo_delta_wsens_sd']:.4f} (`{r['seed42_kdigo_delta_wsens']:+.4f}`) | "
+            f"{r['kdigo_tests_saved_per_1000']:+.1f} ± {r['kdigo_tests_saved_sd']:.1f} (`{r['seed42_kdigo_tests_saved_per_1000']:+.1f}`) | "
+            f"{r['scored_delta_wsens']:+.4f} ± {r['scored_delta_wsens_sd']:.4f} (`{r['seed42_scored_delta_wsens']:+.4f}`) |"
         )
 
     md += [
@@ -361,29 +477,29 @@ def write_milestone10_doc(e19: dict, e20: dict) -> None:
         "",
         "*Endpoint-mismatch note on `ckd_stage35`:* NHANES models trained on `ckd_kdigo` weight albuminuria-driven cardiometabolic risk factors (`HbA1c`, `SBP`), whereas `ckd_stage35` (`eGFR < 60`) is heavily age-driven — explaining why age-heavy `Mod_Partial_SCORED_IraqProxy` achieves higher AUC on `ckd_stage35` (`0.7473` vs `0.5858–0.6420`), while trailing on `ckd_kdigo` (`0.5969` vs `0.6591`) and `albuminuria` (`0.5615` vs `0.6558`).",
         "",
-        "### 3.2 Label-Efficient Local Recalibration & 90% Mondrian Conformal (`NHANES_Shared8_LGBM_ZeroShot`, Descriptive 20-Split Spread)",
+        "### 3.2 Label-Efficient Local Recalibration & 90% Cross-Conformal / CV+ (`NHANES_Shared8_LGBM_ZeroShot`, 20 Splits)",
         "",
-        "Summarized as **20-split mean ± SD [5th–95th pct]** (descriptive spread, NOT formal inference CIs). **`Target_Only_LGBM` uses strictly 5-fold OOF probabilities inside `loc_idx`** for conformal quantile fitting (zero in-sample overfitting bias). Note that **Intercept & Platt are monotone transformations and therefore yield identical rank-based Mondrian conformal sets** (not independent evidence). Fitting 1–2 recalibration params and conformal quantiles on the same `loc_idx` is not formally exchangeable (mild finite-sample bias).",
+        "Summarized as **20-split mean ± SD [5th–95th pct]** (descriptive spread, NOT formal inference CIs). **`Platt_CV_Plus` & `Target_Only_CV_Plus`** apply **5-fold Cross-Conformal / CV+** strictly inside `loc_idx`, eliminating same-`loc_idx` non-exchangeability. Note honestly that **`Platt_Recal` helps on average, but at `n_local ≤ 100` its 95th-percentile ECE can exceed zero-shot ECE (`0.0656`) in ~5% of small splits**. Intercept & Platt split-quantile sets are identical (monotone rank-invariance).",
         "",
-        "| Method | `n_local` | AUC | ECE [5th–95th pct] | Brier [5th–95th pct] | CITL | 90% CKD Cov | Non-CKD Cov | Avg Size |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Method | `n_local` | AUC | ECE [5th–95th pct] | Brier [5th–95th pct] | CITL | 90% CKD Cov [p05–p95] | Avg Size |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in loc_sh8:
-        cov1 = "—" if r["ckd_cov_mean"] is None else f"{r['ckd_cov_mean']:.4f}"
-        cov0 = "—" if r["nonckd_cov_mean"] is None else f"{r['nonckd_cov_mean']:.4f}"
+        if r["ckd_cov_mean"] is None:
+            cov1 = "—"
+        else:
+            cov1 = f"{r['ckd_cov_mean']:.4f} [{r['ckd_cov_p05']:.3f}, {r['ckd_cov_p95']:.3f}]"
         sz = "—" if r["avg_set_size_mean"] is None else f"{r['avg_set_size_mean']:.4f}"
         md.append(
             f"| `{r['method']}` | {r['n_local']} | {r['roc_auc_mean']:.4f} | {r['ece_10q_mean']:.4f} [{r['ece_10q_p05']:.4f}, {r['ece_10q_p95']:.4f}] | "
-            f"{r['brier_mean']:.4f} [{r['brier_p05']:.4f}, {r['brier_p95']:.4f}] | {r['citl_mean']:+.4f} | {cov1} | {cov0} | {sz} |"
+            f"{r['brier_mean']:.4f} [{r['brier_p05']:.4f}, {r['brier_p95']:.4f}] | {r['citl_mean']:+.4f} | {cov1} | {sz} |"
         )
 
     md += [
         "",
-        "![Linked Mortality Validation & Rolling Cycle-by-Cycle Audit](../figures/fig24_mortality_and_rolling_audit.png)",
-        "",
         "![Basrah Iraq LMIC External Validation & Local Recalibration](../figures/fig25_iraq_lmic_external_validation.png)",
         "",
-        "> **Honest limitations:** (1) Under the 2019 NDI cutoff, `NHANES 2017–2018` (`J`) has shorter follow-up than `H`/`I`, so Cox models adjust for cycle indicators (unweighted partial likelihood with PSU-cluster Rao–Wu CIs). (2) Basrah Iraq is a single-center tertiary **T2DM** cohort (not general population, missing HTN/smoking, unspecified Figshare license metadata so the raw `.xlsx` is gitignored and never redistributed).",
+        "> **Honest limitations:** (1) Under the 2019 NDI cutoff, `NHANES 2017–2018` (`J`) has shorter follow-up than `H`/`I`, so Cox/Fine–Gray models adjust for cycle indicators. (2) Basrah Iraq is a single-center tertiary **T2DM** cohort (not general population, missing HTN/smoking, unspecified Figshare license metadata so the raw `.xlsx` is gitignored and never redistributed).",
     ]
     (DOCS_DIR / "MILESTONE_10_MORTALITY_ROLLING_AND_LMIC_EXTERNAL.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
@@ -405,8 +521,6 @@ def main() -> None:
     shared6_feats = ["age", "sex_female", "bmi", "sbp", "dbp", "diabetes_hx"]
     t1b_feats = list(TIER1_COMMON_FEATURES)
 
-    # Fit zero-shot models strictly on US NHANES 2013-2018 (Platt calibrated via 5-fold OOF)
-    y_dev = nh_dev["ckd_kdigo"].to_numpy(dtype=int)
     dm_mask = nh_dev["diabetes_hx"].fillna(0.0).to_numpy(dtype=float) == 1.0
     cv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
 
@@ -483,7 +597,7 @@ def main() -> None:
                 )
     pd.DataFrame(zs_rows).to_csv(RESULTS_DIR / "exp20_iraq_zero_shot.csv", index=False)
 
-    # Part B: Local recalibration & 90% Mondrian conformal calibration
+    # Part B: Local recalibration + 5-fold CV+ Cross-Conformal
     loc_rows = run_iraq_local_recalibration(
         {
             "NHANES_Shared8_LGBM_ZeroShot": p_zs_models["NHANES_Shared8_LGBM_ZeroShot"],
@@ -508,9 +622,10 @@ def main() -> None:
         "anomalous_chol_set_nan": n_chol_anom,
         "local_recal_notes": (
             "20-split mean ± SD [5th-95th pct] descriptive spread (NOT formal inference CIs). "
-            "Target_Only_LGBM uses strictly 5-fold OOF probabilities inside loc_idx for conformal quantiles. "
-            "Intercept and Platt are monotone, yielding identical rank-based Mondrian conformal sets. "
-            "Fitting 1-2 recalibration params and conformal quantiles on the same loc_idx is not formally exchangeable."
+            "Platt_CV_Plus and Target_Only_CV_Plus use 5-fold Cross-Conformal / CV+ strictly inside loc_idx "
+            "(eliminating same-loc_idx non-exchangeability). Target_Only_LGBM uses 5-fold OOF inside loc_idx. "
+            "Intercept and Platt split-quantile sets are identical (monotone rank-invariance). "
+            "At n_local <= 100, Platt_Recal 95th-pct ECE can exceed zero-shot ECE in ~5% of small splits."
         ),
         "n_boot": N_BOOT,
         "zero_shot_external": zs_rows,
@@ -525,7 +640,7 @@ def main() -> None:
         e19 = json.loads(e19_path.read_text(encoding="utf-8"))
         write_milestone10_doc(e19, out_json)
         print("Auto-generated docs/MILESTONE_10_MORTALITY_ROLLING_AND_LMIC_EXTERNAL.md!", flush=True)
-    print("\nSaved all Experiment 20 outputs cleanly!", flush=True)
+    print("\nSaved all upgraded Experiment 20 outputs cleanly!", flush=True)
 
 
 if __name__ == "__main__":

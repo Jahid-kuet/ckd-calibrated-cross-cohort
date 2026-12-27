@@ -71,8 +71,9 @@ FIGURES_CATALOG = [
     {"file": "fig21_core5_publication_rigor.png", "milestone": "M8", "title": "Fig 21 — Core-5 Publication Rigor (10-Seed, PSU CIs, 50-Split)"},
     {"file": "fig22_survey_conformal_and_test_budget.png", "milestone": "M9", "title": "Fig 22 — Survey-Design-Aware Conformal & Fixed Test-Budget Triage"},
     {"file": "fig23_threshold_stability_and_local_recal.png", "milestone": "M9", "title": "Fig 23 — 10-Split Threshold Stability & Local Recalibration"},
-    {"file": "fig24_mortality_and_rolling_audit.png", "milestone": "M10", "title": "Fig 24 — Linked Mortality Validation & Rolling Cycle Audit"},
-    {"file": "fig25_iraq_lmic_external_validation.png", "milestone": "M10", "title": "Fig 25 — Non-US LMIC External Validation (Basrah, Iraq T2DM)"},
+    {"file": "fig24_mortality_and_rolling_audit.png", "milestone": "M10", "title": "Fig 24 — Linked Mortality Validation & 10-Split Rolling Audit"},
+    {"file": "fig25_iraq_lmic_external_validation.png", "milestone": "M10", "title": "Fig 25 — Non-US LMIC External Validation (Basrah, Iraq T2DM + CV+)"},
+    {"file": "fig26_decision_curve_and_competing_risk.png", "milestone": "M11", "title": "Fig 26 — 3-Setting Decision Curve Analysis & Fine–Gray Competing Risks"},
 ]
 
 ZERO_LAB_PRESET = {

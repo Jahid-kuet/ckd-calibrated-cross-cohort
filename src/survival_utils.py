@@ -1,10 +1,12 @@
 """Pure NumPy/SciPy survival analysis utilities (zero external survival packages).
 
 Implements:
-  - L2-penalized Cox Proportional Hazards (Breslow partial log-likelihood, exact gradient)
+  - L2-penalized Cox Proportional Hazards (Breslow partial log-likelihood, exact gradient,
+    optional survey sample weights normalized to mean 1)
+  - Fine-Gray subdistribution hazard model (IPCW competing-risk weighting via KM censoring G(t))
   - Breslow baseline cumulative hazard H0(t) & horizon survival/risk predictions
-  - Harrell's concordance index (handling risk ties cleanly)
-  - Kaplan-Meier survival curve estimator
+  - Harrell's concordance index & age-stratified Harrell's C-index
+  - Kaplan-Meier survival curve estimator (optional survey sample weights)
   - Exact K-group Mantel-Haenszel log-rank test
   - IPCW time-dependent Brier score & Uno/IPCW time-dependent ROC-AUC
 """
@@ -16,20 +18,25 @@ from scipy.optimize import minimize
 from scipy.stats import chi2 as chi2_dist
 
 
-def kaplan_meier(time: np.ndarray, event: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return sorted unique event times and KM survival estimates S(t)."""
+def kaplan_meier(
+    time: np.ndarray,
+    event: np.ndarray,
+    sample_weight: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return sorted unique event times and (optionally weighted) KM survival estimates S(t)."""
     t = np.asarray(time, dtype=float)
     e = np.asarray(event, dtype=int)
+    sw = np.ones(len(t), dtype=float) if sample_weight is None else np.asarray(sample_weight, dtype=float)
     u_times = np.sort(np.unique(t[e == 1]))
     if len(u_times) == 0:
         return np.array([0.0]), np.array([1.0])
     s_vals = np.empty(len(u_times), dtype=float)
     s_cur = 1.0
     for i, tu in enumerate(u_times):
-        n_risk = float(np.sum(t >= tu))
-        d_ev = float(np.sum((t == tu) & (e == 1)))
-        if n_risk > 0:
-            s_cur *= (1.0 - d_ev / n_risk)
+        n_risk = float(np.sum(sw[t >= tu]))
+        d_ev = float(np.sum(sw[(t == tu) & (e == 1)]))
+        if n_risk > 0.0:
+            s_cur *= max(0.0, 1.0 - d_ev / n_risk)
         s_vals[i] = s_cur
     return u_times, s_vals
 
@@ -91,7 +98,6 @@ def harrell_c_index(time: np.ndarray, event: np.ndarray, risk_score: np.ndarray)
     r = np.asarray(risk_score, dtype=float)
     concordant = 0.0
     permissible = 0.0
-    n = len(t)
     ev_idx = np.where(e == 1)[0]
     for i in ev_idx:
         # Compare i against all j with t[j] > t[i]
@@ -106,8 +112,37 @@ def harrell_c_index(time: np.ndarray, event: np.ndarray, risk_score: np.ndarray)
     return float(concordant / permissible)
 
 
+def age_stratified_harrell_c_index(
+    time: np.ndarray,
+    event: np.ndarray,
+    risk_score: np.ndarray,
+    strata: np.ndarray,
+) -> float:
+    """Harrell's C-index pooling concordant and permissible pairs strictly within strata."""
+    t = np.asarray(time, dtype=float)
+    e = np.asarray(event, dtype=int)
+    r = np.asarray(risk_score, dtype=float)
+    s = np.asarray(strata)
+    total_conc = 0.0
+    total_perm = 0.0
+    for sv in np.unique(s):
+        mk = s == sv
+        ts, es, rs = t[mk], e[mk], r[mk]
+        ev_idx = np.where(es == 1)[0]
+        for i in ev_idx:
+            later = ts > ts[i]
+            if not np.any(later):
+                continue
+            rj = rs[later]
+            total_perm += float(len(rj))
+            total_conc += float(np.sum(rs[i] > rj)) + 0.5 * float(np.sum(rs[i] == rj))
+    if total_perm == 0.0:
+        return float("nan")
+    return float(total_conc / total_perm)
+
+
 class PenalizedCoxPH:
-    """L2-penalized Cox Proportional Hazards model using Breslow ties."""
+    """L2-penalized Cox Proportional Hazards model using Breslow ties and optional survey weights."""
 
     def __init__(self, l2: float = 1.0) -> None:
         self.l2 = float(l2)
@@ -115,41 +150,67 @@ class PenalizedCoxPH:
         self.base_times_: np.ndarray | None = None
         self.base_cumhaz_: np.ndarray | None = None
 
-    def fit(self, X: np.ndarray, time: np.ndarray, event: np.ndarray) -> "PenalizedCoxPH":
+    def fit(
+        self,
+        X: np.ndarray,
+        time: np.ndarray,
+        event: np.ndarray,
+        sample_weight: np.ndarray | None = None,
+    ) -> "PenalizedCoxPH":
         X_arr = np.asarray(X, dtype=float)
         t = np.asarray(time, dtype=float)
         e = np.asarray(event, dtype=int)
-        p = X_arr.shape[1]
+        n, p = X_arr.shape
+        if sample_weight is None:
+            sw = np.ones(n, dtype=float)
+        else:
+            sw_raw = np.asarray(sample_weight, dtype=float)
+            sw_sum = float(np.sum(sw_raw))
+            sw = sw_raw * (n / sw_sum) if sw_sum > 0.0 else np.ones(n, dtype=float)
 
         # Precompute unique event times and risk-set indices (sorted descending for fast cumsum)
         order = np.argsort(-t)
         X_s = X_arr[order]
         t_s = t[order]
         e_s = e[order]
+        sw_s = sw[order]
 
         u_times = np.sort(np.unique(t_s[e_s == 1]))
+        if len(u_times) == 0:
+            self.coef_ = np.zeros(p, dtype=float)
+            self.base_times_ = np.array([0.0], dtype=float)
+            self.base_cumhaz_ = np.array([0.0], dtype=float)
+            return self
+
         # Descending unique event times align with forward cumsum on t_s
         u_desc = u_times[::-1]
-        d_counts = np.array([int(np.sum((t_s == tu) & (e_s == 1))) for tu in u_desc], dtype=float)
-        ev_X_sum = np.array([np.sum(X_s[(t_s == tu) & (e_s == 1)], axis=0) for tu in u_desc], dtype=float)
+        d_w = np.empty(len(u_desc), dtype=float)
+        ev_wX_sum = np.empty((len(u_desc), p), dtype=float)
+        for idx_u, tu in enumerate(u_desc):
+            mk = (t_s == tu) & (e_s == 1)
+            sw_ev = sw_s[mk]
+            d_w[idx_u] = float(np.sum(sw_ev))
+            ev_wX_sum[idx_u] = np.sum(X_s[mk] * sw_ev[:, None], axis=0)
+        ev_wX_total = np.sum(ev_wX_sum, axis=0)
+
         # Last index in sorted-descending t_s where t_s >= tu
-        risk_end = np.array([int(np.searchsorted(-t_s, -tu, side="right")) - 1 for tu in u_desc], dtype=int)
+        risk_end = np.searchsorted(-t_s, -u_desc, side="right") - 1
 
         def neg_log_lik_and_grad(beta: np.ndarray) -> tuple[float, np.ndarray]:
             eta = np.clip(X_s @ beta, -30.0, 30.0)
-            w = np.exp(eta)
-            cum_w = np.cumsum(w)
-            cum_wX = np.cumsum(X_s * w[:, None], axis=0)
+            w_risk = sw_s * np.exp(eta)
+            cum_w = np.cumsum(w_risk)
+            cum_wX = np.cumsum(X_s * w_risk[:, None], axis=0)
 
-            risk_w = cum_w[risk_end]
+            risk_w = np.maximum(cum_w[risk_end], 1e-12)
             risk_wX = cum_wX[risk_end]
 
-            # Breslow negative partial log-likelihood + L2 penalty
-            ll = float(np.sum(ev_X_sum @ beta) - np.sum(d_counts * np.log(np.maximum(risk_w, 1e-12))))
+            # Weighted Breslow negative partial log-likelihood + L2 penalty
+            ll = float(ev_wX_total @ beta - np.sum(d_w * np.log(risk_w)))
             pen = 0.5 * self.l2 * float(np.dot(beta, beta))
             nll = -ll + pen
 
-            grad_ll = np.sum(ev_X_sum, axis=0) - np.sum((d_counts / np.maximum(risk_w, 1e-12))[:, None] * risk_wX, axis=0)
+            grad_ll = ev_wX_total - np.sum((d_w / risk_w)[:, None] * risk_wX, axis=0)
             grad = -grad_ll + self.l2 * beta
             return nll, grad
 
@@ -162,10 +223,10 @@ class PenalizedCoxPH:
         )
         self.coef_ = res.x.copy()
 
-        # Breslow baseline cumulative hazard H0(t) on ascending u_times
+        # Weighted Breslow baseline cumulative hazard H0(t) on ascending u_times
         eta = np.clip(X_s @ self.coef_, -30.0, 30.0)
-        cum_w = np.cumsum(np.exp(eta))
-        h0_desc = d_counts / np.maximum(cum_w[risk_end], 1e-12)
+        cum_w = np.cumsum(sw_s * np.exp(eta))
+        h0_desc = d_w / np.maximum(cum_w[risk_end], 1e-12)
         self.base_times_ = u_times
         self.base_cumhaz_ = np.cumsum(h0_desc[::-1])
         return self
@@ -182,6 +243,127 @@ class PenalizedCoxPH:
         h0_t = float(self.base_cumhaz_[idx]) if idx >= 0 else 0.0
         surv = np.exp(-h0_t * np.exp(eta))
         return np.clip(1.0 - surv, 0.0, 1.0)
+
+
+class FineGraySubdistCox:
+    """L2-penalized Fine-Gray subdistribution hazard model using IPCW competing-risk weighting.
+
+    status coding:
+      0 = right-censored
+      1 = primary event of interest
+      2 = competing event
+    """
+
+    def __init__(self, l2: float = 1e-4, g_min: float = 0.05) -> None:
+        self.l2 = float(l2)
+        self.g_min = float(g_min)
+        self.coef_: np.ndarray | None = None
+
+    def fit(
+        self,
+        X: np.ndarray,
+        time: np.ndarray,
+        status: np.ndarray,
+        sample_weight: np.ndarray | None = None,
+    ) -> "FineGraySubdistCox":
+        X_arr = np.asarray(X, dtype=float)
+        t = np.asarray(time, dtype=float)
+        st = np.asarray(status, dtype=int)
+        n, p = X_arr.shape
+        if sample_weight is None:
+            sw = np.ones(n, dtype=float)
+        else:
+            sw_raw = np.asarray(sample_weight, dtype=float)
+            sw_sum = float(np.sum(sw_raw))
+            sw = sw_raw * (n / sw_sum) if sw_sum > 0.0 else np.ones(n, dtype=float)
+
+        # Estimate censoring survival distribution G(t) using (weighted) KM
+        u_g, g_vals = kaplan_meier(t, (st == 0).astype(int), sample_weight=sw)
+
+        # Sort all rows descending by time for active risk-set (T_j >= t_u) cumsum
+        order = np.argsort(-t)
+        X_s = X_arr[order]
+        t_s = t[order]
+        st_s = st[order]
+        sw_s = sw[order]
+
+        u_times = np.sort(np.unique(t_s[st_s == 1]))
+        if len(u_times) == 0:
+            self.coef_ = np.zeros(p, dtype=float)
+            return self
+        u_desc = u_times[::-1]
+        n_u = len(u_desc)
+
+        d_w = np.empty(n_u, dtype=float)
+        ev_wX_sum = np.empty((n_u, p), dtype=float)
+        for idx_u, tu in enumerate(u_desc):
+            mk = (t_s == tu) & (st_s == 1)
+            sw_ev = sw_s[mk]
+            d_w[idx_u] = float(np.sum(sw_ev))
+            ev_wX_sum[idx_u] = np.sum(X_s[mk] * sw_ev[:, None], axis=0)
+        ev_wX_total = np.sum(ev_wX_sum, axis=0)
+
+        risk_end = np.searchsorted(-t_s, -u_desc, side="right") - 1
+
+        # Competing-event subjects remain in the subdistribution risk set for tu > t_comp
+        # ONLY (strictly < avoids double-counting t_comp >= tu already in active cumsum).
+        comp_mask = st_s == 2
+        has_comp = bool(np.any(comp_mask))
+        if has_comp:
+            t_comp = t_s[comp_mask]
+            X_comp = X_s[comp_mask]
+            sw_comp = sw_s[comp_mask]
+            g_tu = np.clip(km_eval_step(u_g, g_vals, np.maximum(0.0, u_desc - 1e-6)), self.g_min, 1.0)
+            g_tc = np.clip(km_eval_step(u_g, g_vals, np.maximum(0.0, t_comp - 1e-6)), self.g_min, 1.0)
+            # Matrix shape (n_u, n_comp)
+            in_ipcw = t_comp[None, :] < u_desc[:, None]
+            ratio = np.minimum(1.0, g_tu[:, None] / g_tc[None, :])
+            comp_w_mat = np.where(in_ipcw, sw_comp[None, :] * ratio, 0.0)
+        else:
+            X_comp = np.empty((0, p), dtype=float)
+            comp_w_mat = np.empty((n_u, 0), dtype=float)
+
+        def neg_log_lik_and_grad(beta: np.ndarray) -> tuple[float, np.ndarray]:
+            eta_s = np.clip(X_s @ beta, -30.0, 30.0)
+            exp_s = np.exp(eta_s)
+            w_act = sw_s * exp_s
+            cum_w = np.cumsum(w_act)
+            cum_wX = np.cumsum(X_s * w_act[:, None], axis=0)
+
+            risk_w_act = cum_w[risk_end]
+            risk_wX_act = cum_wX[risk_end]
+            if has_comp:
+                exp_comp = exp_s[comp_mask]
+                cw_exp = comp_w_mat * exp_comp[None, :]
+                risk_w_comp = np.sum(cw_exp, axis=1)
+                risk_wX_comp = cw_exp @ X_comp
+                risk_w = np.maximum(risk_w_act + risk_w_comp, 1e-12)
+                risk_wX = risk_wX_act + risk_wX_comp
+            else:
+                risk_w = np.maximum(risk_w_act, 1e-12)
+                risk_wX = risk_wX_act
+
+            ll = float(ev_wX_total @ beta - np.sum(d_w * np.log(risk_w)))
+            pen = 0.5 * self.l2 * float(np.dot(beta, beta))
+            nll = -ll + pen
+
+            grad_ll = ev_wX_total - np.sum((d_w / risk_w)[:, None] * risk_wX, axis=0)
+            grad = -grad_ll + self.l2 * beta
+            return nll, grad
+
+        res = minimize(
+            neg_log_lik_and_grad,
+            x0=np.zeros(p, dtype=float),
+            method="L-BFGS-B",
+            jac=True,
+            options={"maxiter": 500, "ftol": 1e-10},
+        )
+        self.coef_ = res.x.copy()
+        return self
+
+    def predict_linear_predictor(self, X: np.ndarray) -> np.ndarray:
+        assert self.coef_ is not None
+        return np.clip(np.asarray(X, dtype=float) @ self.coef_, -30.0, 30.0)
 
 
 def ipcw_brier_and_auc(

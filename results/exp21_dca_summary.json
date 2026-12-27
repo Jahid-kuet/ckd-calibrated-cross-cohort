@@ -1,0 +1,215 @@
+{
+  "seed": 42,
+  "race_at_inference": false,
+  "nhanes_l_ckd": {
+    "bayes_5to1": {
+      "Treat_All": {
+        "threshold": 0.1667,
+        "model": "Treat_All",
+        "net_benefit": -0.03169,
+        "ci_lo": -0.04537,
+        "ci_hi": -0.01616,
+        "delta_vs_all": 0.0,
+        "delta_vs_age": 0.0,
+        "delta_vs_age_ci_lo": 0.0,
+        "delta_vs_age_ci_hi": 0.0,
+        "delta_vs_scored": 0.0,
+        "delta_vs_scored_ci_lo": 0.0,
+        "delta_vs_scored_ci_hi": 0.0,
+        "tests_avoided_per_100": 0.0
+      },
+      "Age_Only_Cal": {
+        "threshold": 0.1667,
+        "model": "Age_Only_Cal",
+        "net_benefit": 0.04043,
+        "ci_lo": 0.03101,
+        "ci_hi": 0.05219,
+        "delta_vs_all": 0.07212,
+        "delta_vs_age": 0.0,
+        "delta_vs_age_ci_lo": 0.0,
+        "delta_vs_age_ci_hi": 0.0,
+        "delta_vs_scored": -0.00822,
+        "delta_vs_scored_ci_lo": -0.01185,
+        "delta_vs_scored_ci_hi": -0.00449,
+        "tests_avoided_per_100": 36.05
+      },
+      "Mod_Partial_SCORED_Cal": {
+        "threshold": 0.1667,
+        "model": "Mod_Partial_SCORED_Cal",
+        "net_benefit": 0.04864,
+        "ci_lo": 0.03971,
+        "ci_hi": 0.05948,
+        "delta_vs_all": 0.08033,
+        "delta_vs_age": 0.00822,
+        "delta_vs_age_ci_lo": 0.00449,
+        "delta_vs_age_ci_hi": 0.01185,
+        "delta_vs_scored": 0.0,
+        "delta_vs_scored_ci_lo": 0.0,
+        "delta_vs_scored_ci_hi": 0.0,
+        "tests_avoided_per_100": 40.16
+      },
+      "Tier_0_ZeroLab_LGBM": {
+        "threshold": 0.1667,
+        "model": "Tier_0_ZeroLab_LGBM",
+        "net_benefit": 0.06123,
+        "ci_lo": 0.05405,
+        "ci_hi": 0.06966,
+        "delta_vs_all": 0.09292,
+        "delta_vs_age": 0.0208,
+        "delta_vs_age_ci_lo": 0.01639,
+        "delta_vs_age_ci_hi": 0.02477,
+        "delta_vs_scored": 0.01259,
+        "delta_vs_scored_ci_lo": 0.00728,
+        "delta_vs_scored_ci_hi": 0.01696,
+        "tests_avoided_per_100": 46.45
+      },
+      "Tier_1B_Common10_LGBM": {
+        "threshold": 0.1667,
+        "model": "Tier_1B_Common10_LGBM",
+        "net_benefit": 0.06283,
+        "ci_lo": 0.05342,
+        "ci_hi": 0.07223,
+        "delta_vs_all": 0.09451,
+        "delta_vs_age": 0.0224,
+        "delta_vs_age_ci_lo": 0.01689,
+        "delta_vs_age_ci_hi": 0.0268,
+        "delta_vs_scored": 0.01418,
+        "delta_vs_scored_ci_lo": 0.00762,
+        "delta_vs_scored_ci_hi": 0.019,
+        "tests_avoided_per_100": 47.25
+      }
+    },
+    "n_test": 5516,
+    "n_boot_psu": 500
+  },
+  "nhanes_mortality_5yr": {
+    "all_cause_pt_0_05": {
+      "Age_Only": {
+        "outcome": "All_Cause_5yr",
+        "threshold": 0.05,
+        "model": "Age_Only",
+        "net_benefit": 0.02046,
+        "ci_lo": 0.01457,
+        "ci_hi": 0.02667,
+        "delta_vs_all": 0.02629,
+        "delta_vs_age": 0.0,
+        "delta_vs_age_ci_lo": 0.0,
+        "delta_vs_age_ci_hi": 0.0
+      },
+      "Mod_Partial_SCORED": {
+        "outcome": "All_Cause_5yr",
+        "threshold": 0.05,
+        "model": "Mod_Partial_SCORED",
+        "net_benefit": 0.02109,
+        "ci_lo": 0.01558,
+        "ci_hi": 0.02712,
+        "delta_vs_all": 0.02692,
+        "delta_vs_age": 0.00063,
+        "delta_vs_age_ci_lo": -0.00109,
+        "delta_vs_age_ci_hi": 0.00232
+      },
+      "Tier_0_ZeroLab_LGBM": {
+        "outcome": "All_Cause_5yr",
+        "threshold": 0.05,
+        "model": "Tier_0_ZeroLab_LGBM",
+        "net_benefit": 0.02275,
+        "ci_lo": 0.01677,
+        "ci_hi": 0.0289,
+        "delta_vs_all": 0.02858,
+        "delta_vs_age": 0.00229,
+        "delta_vs_age_ci_lo": -0.00055,
+        "delta_vs_age_ci_hi": 0.00459
+      },
+      "Tier_1B_Common10_LGBM": {
+        "outcome": "All_Cause_5yr",
+        "threshold": 0.05,
+        "model": "Tier_1B_Common10_LGBM",
+        "net_benefit": 0.02209,
+        "ci_lo": 0.01663,
+        "ci_hi": 0.02784,
+        "delta_vs_all": 0.02793,
+        "delta_vs_age": 0.00163,
+        "delta_vs_age_ci_lo": -0.0005,
+        "delta_vs_age_ci_hi": 0.0036
+      },
+      "Cox_Age_plus_Tier1B": {
+        "outcome": "All_Cause_5yr",
+        "threshold": 0.05,
+        "model": "Cox_Age_plus_Tier1B",
+        "net_benefit": 0.0227,
+        "ci_lo": 0.01721,
+        "ci_hi": 0.0281,
+        "delta_vs_all": 0.02853,
+        "delta_vs_age": 0.00224,
+        "delta_vs_age_ci_lo": 0.00057,
+        "delta_vs_age_ci_hi": 0.0039
+      },
+      "Treat_All": {
+        "net_benefit": -0.00584,
+        "ci_lo": -0.01225,
+        "ci_hi": 0.00085
+      }
+    },
+    "n_eligible": 15697,
+    "n_boot_psu": 300
+  },
+  "iraq_basrah": {
+    "pt_0_50": {
+      "Age_Only_USCal": {
+        "threshold": 0.5,
+        "model": "Age_Only_USCal",
+        "net_benefit": 0.00112,
+        "ci_lo": 0.0,
+        "ci_hi": 0.00337,
+        "delta_vs_all": 0.02192,
+        "delta_vs_zeroshot": -0.10568,
+        "n200_holdout_mean": null,
+        "n200_holdout_p05": null,
+        "n200_holdout_p95": null
+      },
+      "Mod_Partial_SCORED_USCal": {
+        "threshold": 0.5,
+        "model": "Mod_Partial_SCORED_USCal",
+        "net_benefit": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.0,
+        "delta_vs_all": 0.0208,
+        "delta_vs_zeroshot": -0.1068,
+        "n200_holdout_mean": null,
+        "n200_holdout_p05": null,
+        "n200_holdout_p95": null
+      },
+      "NHANES_Shared8_ZeroShot": {
+        "threshold": 0.5,
+        "model": "NHANES_Shared8_ZeroShot",
+        "net_benefit": 0.1068,
+        "ci_lo": 0.08488,
+        "ci_hi": 0.1321,
+        "delta_vs_all": 0.1276,
+        "delta_vs_zeroshot": 0.0,
+        "n200_holdout_mean": null,
+        "n200_holdout_p05": null,
+        "n200_holdout_p95": null
+      },
+      "NHANES_Shared8_Platt_CV_OOF": {
+        "threshold": 0.5,
+        "model": "NHANES_Shared8_Platt_CV_OOF",
+        "net_benefit": 0.10849,
+        "ci_lo": 0.086,
+        "ci_hi": 0.1321,
+        "delta_vs_all": 0.12929,
+        "delta_vs_zeroshot": 0.00169,
+        "n200_holdout_mean": 0.10491,
+        "n200_holdout_p05": 0.09797,
+        "n200_holdout_p95": 0.11086
+      },
+      "Treat_All": {
+        "net_benefit": -0.0208,
+        "ci_lo": -0.0208,
+        "ci_hi": -0.0208
+      }
+    },
+    "n_total": 1779,
+    "n_boot": 1000
+  }
+}

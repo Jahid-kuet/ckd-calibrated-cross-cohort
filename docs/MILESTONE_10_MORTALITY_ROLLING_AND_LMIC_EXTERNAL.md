@@ -1,71 +1,119 @@
-# Milestone 10 — Linked Mortality Validation, Rolling Cycle Audit & Non-US LMIC External Validation
+# Milestone 10 — Linked Mortality Validation, Competing Risks, 10-Split Rolling Audit & Non-US LMIC External Validation
 
-> **Auto-generated directly from** `results/exp19_mortality_and_rolling_audit.json` and `results/exp20_iraq_external_validation.json` by `src/exp20_iraq_lmic_external_validation.py`. All models are **strictly race-free at inference** with zero test-set leakage.
+> **Auto-generated directly from** `results/exp19_mortality_and_rolling_audit.json` and `results/exp20_iraq_external_validation.json` by `src/exp20_iraq_lmic_external_validation.py`. All models are **strictly race-free at inference** with zero test-set leakage. *(Updated in Milestone 11 with survey-weighted Cox + Fine–Gray competing risks, full-design domain PSU bootstrap, incremental-beyond-age C-index, 10-split rolling audit, and 5-fold Cross-Conformal / CV+.)*
 
 ## 1. CDC/NCHS Public-Use Linked Mortality Validation (`NHANES 2013–2018` → 2019 NDI Cutoff)
 
-Linked **`n = 15,697`** eligible adults (**`683`** all-cause deaths, **`184`** heart-disease deaths [`UCOD 001`], **`208`** combined heart+stroke [`UCOD 001+005`], `15` diabetes [`007`, non-CKD=`3`], `12` kidney [`009`, non-CKD=`1`]; median follow-up **`47.0` months**; `4` zero-month exam deaths clamped to `0.5/12` yr). All predictions and `SD-GC-MCP` conformal sets are **strictly out-of-fold** (5-fold CV with inner 80/20 fit/cal per fold). Cox PH fits unweighted partial likelihood with **Rao–Wu PSU-cluster bootstrap 95% CIs (`B=300`, floor `p=0.00664`)**.
+Linked **`n = 15,697`** eligible adults (**`683`** all-cause deaths, **`184`** heart-disease deaths [`UCOD 001`], **`208`** combined heart+stroke [`UCOD 001+005`], `15` diabetes [`007`, non-CKD=`3`], `12` kidney [`009`, non-CKD=`1`]; median follow-up **`47.0` months**; `4` zero-month exam deaths clamped to `0.5/12` yr). Composite **`cohort × sdmvstra`** yields **`45` unique strata** (`0` raw `sdmvstra` cross-cycle overlaps verified). All **Rao–Wu (`m_h − 1`, rescaled) PSU-cluster bootstrap replicates (`B=300`, floor `p=0.00664`)** are drawn on the **full design** and restricted to each domain **inside** every replicate.
 
 ### 1.1 Cardiometabolic Risk Enrichment of Screen-Positive Non-CKD Adults (`Tier_1B_Common10_LGBM`, Bayes 5:1 = `0.1667`)
 
-| Group | `n` | All-Cause | Heart (`001`) | Heart+Stroke (`001+005`) | Crude / 1k-py | Weighted / 1k-py | 5-Yr KM Mortality |
+| Group | `n` | All-Cause | Heart (`001`) | Heart+Stroke (`001+005`) | Crude / 1k-py | Weighted / 1k-py | 5-Yr Wtd KM Mortality |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `TN_NonCKD_ScreenNeg` | 9,767 | 93 | 13 | 15 | 2.33 | 2.34 | 1.17% |
-| `FP_NonCKD_ScreenPos` | 3,228 | 222 | 40 | 51 | 18.17 | 17.07 | 8.96% |
-| `FN_CKD_ScreenNeg` | 792 | 21 | 7 | 7 | 6.53 | 4.63 | 3.40% |
-| `TP_CKD_ScreenPos` | 1,910 | 347 | 124 | 135 | 51.64 | 49.05 | 23.78% |
+| `FP_NonCKD_ScreenPos` | 3,228 | 222 | 40 | 51 | 18.17 | 17.07 | 8.74% |
+| `FN_CKD_ScreenNeg` | 792 | 21 | 7 | 7 | 6.53 | 4.63 | 2.29% |
+| `TP_CKD_ScreenPos` | 1,910 | 347 | 124 | 135 | 51.64 | 49.05 | 22.65% |
 
-- **FP vs TN (baseline `ckd_kdigo == 0`, PSU-cluster bootstrap CIs):** age+sex+cycle-adjusted **All-Cause `aHR = 2.156 [1.572, 2.936]`** (`p = 0.00664`); **full cardiometabolic-adjusted** (`+DM, HTN, smoking, BMI`) **All-Cause `aHR = 2.111 [1.442, 3.070]`** (`p = 0.00664`); age+sex+cycle **Heart Disease (`001`) `aHR = 1.721 [0.559, 7.136]`**; **Combined Heart+Stroke (`001+005`) `aHR = 1.776 [0.687, 5.500]`**. *(Honest interpretation: screen-positive non-CKD adults represent a **cardiometabolic risk-enriched high-risk group**, NOT a CKD-specific causal effect independent of DM/HTN/smoking.)*
+### 1.2 Survey-Weighted Cox PH vs Unweighted Sensitivity vs Fine–Gray Competing-Risk sHR (`Tier_1B`, FP vs TN)
 
-### 1.2 Real-World Mortality Safety of Conformal `{0}` Skip-Lab Triage (`SD-GC-MCP` OOF)
+| Endpoint | Estimator | Adjustment | HR / sHR [Full-Design PSU 95% CI] | `p` (`B=300` floor `0.00664`) |
+|---|---|---|---:|---:|
+| `All_Cause` | `Cox_SurveyWeighted` | `Age+Sex+Cycle` | **2.535 [1.646, 4.217]** | `0.00664` |
+| `All_Cause` | `Cox_SurveyWeighted` | `Full_Cardiometabolic` | **2.429 [1.428, 4.412]** | `0.00664` |
+| `All_Cause` | `Cox_Unweighted_Sens` | `Age+Sex+Cycle` | **2.156 [1.602, 2.985]** | `0.00664` |
+| `All_Cause` | `Cox_Unweighted_Sens` | `Full_Cardiometabolic` | **2.111 [1.500, 2.904]** | `0.00664` |
+| `Heart_001` | `CauseSpecific_Cox_Wtd` | `Age+Sex+Cycle` | **1.246 [0.381, 8.625]** | `0.80399` |
+| `Heart_001` | `CauseSpecific_Cox_Wtd` | `Full_Cardiometabolic` | **0.987 [0.367, 5.016]** | `0.94352` |
+| `Heart_001` | `FineGray_sHR_Wtd` | `Age+Sex+Cycle` | **1.222 [0.374, 8.690]** | `0.82392` |
+| `Heart_001` | `FineGray_sHR_Wtd` | `Full_Cardiometabolic` | **0.963 [0.363, 4.929]** | `0.89037` |
+| `CVD_001_005` | `CauseSpecific_Cox_Wtd` | `Age+Sex+Cycle` | **1.405 [0.534, 7.702]** | `0.59801` |
+| `CVD_001_005` | `CauseSpecific_Cox_Wtd` | `Full_Cardiometabolic` | **1.171 [0.432, 4.890]** | `0.83056` |
+| `CVD_001_005` | `FineGray_sHR_Wtd` | `Age+Sex+Cycle` | **1.384 [0.523, 7.632]** | `0.60465` |
+| `CVD_001_005` | `FineGray_sHR_Wtd` | `Full_Cardiometabolic` | **1.146 [0.427, 4.763]** | `0.85050` |
 
-| Conformal Set | `n` (% Cohort) | All-Cause | Heart (`001`) | Heart+Stroke (`001+005`) | Weighted / 1k-py | 5-Yr KM Mortality |
+*(Honest interpretation: even after full cardiometabolic adjustment [`+DM, HTN, smoking, BMI`], screen-positive non-CKD adults show survey-weighted all-cause `aHR = 2.429 [1.428, 4.412]` — a **cardiometabolic risk-enriched group**, NOT a CKD-specific causal effect. `UCOD 007` [`15`] and `009` [`12`] remain descriptive counts only due to sparse events.)*
+
+### 1.3 Real-World Mortality Safety of Conformal `{0}` Skip-Lab Triage (`SD-GC-MCP` OOF)
+
+| Conformal Set | `n` (% Cohort) | All-Cause | Heart (`001`) | Heart+Stroke (`001+005`) | Weighted / 1k-py | 5-Yr Wtd KM Mortality |
 |---|---:|---:|---:|---:|---:|---:|
-| `Skip_{0}` | 2,198 (14.0%) | 41 | 4 | 6 | 3.47 | 2.26% |
-| `Refer_{0,1}` | 11,058 (70.5%) | 400 | 107 | 121 | 7.58 | 4.58% |
-| `Priority_{1}` | 2,441 (15.6%) | 242 | 73 | 81 | 24.12 | 12.65% |
+| `Skip_{0}` | 2,198 (14.0%) | 41 | 4 | 6 | 3.47 | 1.87% |
+| `Refer_{0,1}` | 11,058 (70.5%) | 400 | 107 | 121 | 7.58 | 3.82% |
+| `Priority_{1}` | 2,441 (15.6%) | 242 | 73 | 81 | 24.12 | 11.68% |
 
-- **Exact Mantel–Haenszel log-rank:** `χ² = 263.97` (`p = 4.78e-58`). Age+sex+cycle-adjusted Cox HR vs `Skip_{0}` (PSU-cluster CIs): **`Refer_{0,1}` `aHR = 1.568 [1.205, 2.157]`**, **`Priority_{1}` `aHR = 2.856 [1.975, 4.262]`**.
+- **Exact Mantel–Haenszel log-rank:** `χ² = 263.97` (`p = 4.78e-58`). Survey-weighted age+sex+cycle-adjusted Cox HR vs `Skip_{0}` (full-design PSU CIs): **`Refer_{0,1}` `aHR = 1.829 [1.287, 2.870]`**, **`Priority_{1}` `aHR = 3.755 [2.656, 5.487]`** (Heart `001` Fine–Gray **`sHR = 16.043 [8.237, 34.504]`** / **`28.984 [13.967, 61.350]`**).
 
-### 1.3 Hard-Outcome Mortality Discrimination (Harrell's C-Index, PSU-Cluster CIs + Holm Correction)
+### 1.4 Hard-Outcome Mortality Discrimination (Full-Design PSU CIs + Holm Correction)
+
+*Note: `Simple_AgeSexDMHTN_LogReg_OOF` is trained on **`ckd_kdigo`** (NOT mortality), matching the training target of `Tier_0` and `Tier_1B`. On all-cause mortality, **`Age_Only` matches the CKD-trained ML scores** — do not claim ML beats age for mortality prognosis.*
 
 | Subset | Outcome | Model | C-Index [95% PSU CI] | `ΔC` vs Age-Only | `ΔC` vs Partial SCORED [95% CI] | `p_holm` (vs SCORED) |
 |---|---|---|---:|---:|---:|---:|
-| `All_Eligible_Adults` | `All_Cause_Mortality` | `Age_Only` | 0.8203 [0.8025, 0.8351] | ref | +0.0101 [+0.0009, +0.0186] | — |
-| `All_Eligible_Adults` | `All_Cause_Mortality` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.8026 [0.7873, 0.8181] | -0.0177 | -0.0075 [-0.0137, -0.0008] | — |
-| `All_Eligible_Adults` | `All_Cause_Mortality` | `Mod_Partial_SCORED_2007` | 0.8101 [0.7953, 0.8262] | -0.0101 | ref | — |
-| `All_Eligible_Adults` | `All_Cause_Mortality` | `Tier_0_ZeroLab_LGBM` | 0.8203 [0.8071, 0.8341] | -0.0000 | +0.0101 [+0.0013, +0.0206] | `0.39870` |
-| `All_Eligible_Adults` | `All_Cause_Mortality` | `Tier_1B_Common10_LGBM` | 0.8191 [0.8048, 0.8350] | -0.0011 | +0.0090 [-0.0005, +0.0202] | `0.65781` |
-| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Age_Only` | 0.8631 [0.8337, 0.8896] | ref | -0.0054 [-0.0235, +0.0138] | — |
-| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.8536 [0.8271, 0.8793] | -0.0095 | -0.0149 [-0.0287, -0.0015] | — |
-| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Mod_Partial_SCORED_2007` | 0.8685 [0.8358, 0.8982] | +0.0054 | ref | — |
-| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Tier_0_ZeroLab_LGBM` | 0.8694 [0.8411, 0.8967] | +0.0063 | +0.0009 [-0.0148, +0.0166] | `1.00000` |
-| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Tier_1B_Common10_LGBM` | 0.8699 [0.8404, 0.8963] | +0.0068 | +0.0014 [-0.0171, +0.0195] | `1.00000` |
-| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Age_Only` | 0.8664 [0.8402, 0.8901] | ref | -0.0003 [-0.0197, +0.0194] | — |
-| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.8512 [0.8274, 0.8760] | -0.0152 | -0.0155 [-0.0285, -0.0028] | — |
-| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Mod_Partial_SCORED_2007` | 0.8667 [0.8424, 0.8946] | +0.0003 | ref | — |
-| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Tier_0_ZeroLab_LGBM` | 0.8683 [0.8443, 0.8934] | +0.0018 | +0.0016 [-0.0136, +0.0168] | `1.00000` |
-| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Tier_1B_Common10_LGBM` | 0.8682 [0.8438, 0.8939] | +0.0018 | +0.0015 [-0.0152, +0.0184] | `1.00000` |
-| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Age_Only` | 0.7330 [0.7075, 0.7562] | ref | +0.0248 [-0.0001, +0.0477] | — |
-| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.6809 [0.6492, 0.7107] | -0.0521 | -0.0273 [-0.0432, -0.0111] | — |
-| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Mod_Partial_SCORED_2007` | 0.7082 [0.6777, 0.7382] | -0.0248 | ref | — |
-| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Tier_0_ZeroLab_LGBM` | 0.7148 [0.6864, 0.7405] | -0.0182 | +0.0066 [-0.0178, +0.0285] | `1.00000` |
-| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Tier_1B_Common10_LGBM` | 0.7054 [0.6747, 0.7340] | -0.0276 | -0.0029 [-0.0275, +0.0199] | `1.00000` |
-| `Baseline_NonCKD` | `All_Cause_Mortality` | `Age_Only` | 0.7846 [0.7584, 0.8108] | ref | +0.0215 [+0.0058, +0.0347] | — |
-| `Baseline_NonCKD` | `All_Cause_Mortality` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.7634 [0.7370, 0.7937] | -0.0212 | +0.0003 [-0.0086, +0.0090] | — |
-| `Baseline_NonCKD` | `All_Cause_Mortality` | `Mod_Partial_SCORED_2007` | 0.7632 [0.7381, 0.7933] | -0.0215 | ref | — |
-| `Baseline_NonCKD` | `All_Cause_Mortality` | `Tier_0_ZeroLab_LGBM` | 0.7719 [0.7440, 0.8012] | -0.0127 | +0.0088 [-0.0064, +0.0224] | `1.00000` |
-| `Baseline_NonCKD` | `All_Cause_Mortality` | `Tier_1B_Common10_LGBM` | 0.7749 [0.7466, 0.8035] | -0.0098 | +0.0117 [-0.0062, +0.0285] | `1.00000` |
+| `All_Eligible_Adults` | `All_Cause_Mortality` | `Age_Only` | 0.8203 [0.8038, 0.8342] | ref | +0.0101 [+0.0003, +0.0182] | — |
+| `All_Eligible_Adults` | `All_Cause_Mortality` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.8026 [0.7878, 0.8170] | -0.0177 | -0.0075 [-0.0131, -0.0012] | — |
+| `All_Eligible_Adults` | `All_Cause_Mortality` | `Mod_Partial_SCORED_2007` | 0.8101 [0.7944, 0.8261] | -0.0101 | ref | — |
+| `All_Eligible_Adults` | `All_Cause_Mortality` | `Tier_0_ZeroLab_LGBM` | 0.8203 [0.8057, 0.8341] | -0.0000 | +0.0101 [+0.0009, +0.0184] | `0.33220` |
+| `All_Eligible_Adults` | `All_Cause_Mortality` | `Tier_1B_Common10_LGBM` | 0.8191 [0.8039, 0.8344] | -0.0011 | +0.0090 [-0.0016, +0.0199] | `1.00000` |
+| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Age_Only` | 0.8631 [0.8371, 0.8870] | ref | -0.0054 [-0.0241, +0.0115] | — |
+| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.8536 [0.8268, 0.8781] | -0.0095 | -0.0149 [-0.0289, -0.0025] | — |
+| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Mod_Partial_SCORED_2007` | 0.8685 [0.8399, 0.8977] | +0.0054 | ref | — |
+| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Tier_0_ZeroLab_LGBM` | 0.8694 [0.8431, 0.8950] | +0.0063 | +0.0009 [-0.0170, +0.0175] | `1.00000` |
+| `All_Eligible_Adults` | `Heart_Disease_UCOD001` | `Tier_1B_Common10_LGBM` | 0.8699 [0.8413, 0.8952] | +0.0068 | +0.0014 [-0.0175, +0.0186] | `1.00000` |
+| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Age_Only` | 0.8664 [0.8410, 0.8879] | ref | -0.0003 [-0.0184, +0.0152] | — |
+| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.8512 [0.8257, 0.8722] | -0.0152 | -0.0155 [-0.0280, -0.0044] | — |
+| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Mod_Partial_SCORED_2007` | 0.8667 [0.8415, 0.8926] | +0.0003 | ref | — |
+| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Tier_0_ZeroLab_LGBM` | 0.8683 [0.8427, 0.8911] | +0.0018 | +0.0016 [-0.0135, +0.0165] | `1.00000` |
+| `All_Eligible_Adults` | `Combined_CVD_001_005` | `Tier_1B_Common10_LGBM` | 0.8682 [0.8426, 0.8917] | +0.0018 | +0.0015 [-0.0153, +0.0177] | `1.00000` |
+| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Age_Only` | 0.7330 [0.7044, 0.7553] | ref | +0.0248 [+0.0020, +0.0499] | — |
+| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.6809 [0.6508, 0.7126] | -0.0521 | -0.0273 [-0.0448, -0.0105] | — |
+| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Mod_Partial_SCORED_2007` | 0.7082 [0.6779, 0.7379] | -0.0248 | ref | — |
+| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Tier_0_ZeroLab_LGBM` | 0.7148 [0.6867, 0.7411] | -0.0182 | +0.0066 [-0.0140, +0.0292] | `1.00000` |
+| `Undiagnosed_CKD_KIQ022` | `All_Cause_Mortality` | `Tier_1B_Common10_LGBM` | 0.7054 [0.6794, 0.7315] | -0.0276 | -0.0029 [-0.0226, +0.0185] | `1.00000` |
+| `Baseline_NonCKD` | `All_Cause_Mortality` | `Age_Only` | 0.7846 [0.7568, 0.8091] | ref | +0.0215 [+0.0063, +0.0339] | — |
+| `Baseline_NonCKD` | `All_Cause_Mortality` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.7634 [0.7360, 0.7888] | -0.0212 | +0.0003 [-0.0088, +0.0087] | — |
+| `Baseline_NonCKD` | `All_Cause_Mortality` | `Mod_Partial_SCORED_2007` | 0.7632 [0.7318, 0.7913] | -0.0215 | ref | — |
+| `Baseline_NonCKD` | `All_Cause_Mortality` | `Tier_0_ZeroLab_LGBM` | 0.7719 [0.7424, 0.8041] | -0.0127 | +0.0088 [-0.0058, +0.0223] | `1.00000` |
+| `Baseline_NonCKD` | `All_Cause_Mortality` | `Tier_1B_Common10_LGBM` | 0.7749 [0.7475, 0.8069] | -0.0098 | +0.0117 [-0.0050, +0.0279] | `1.00000` |
 
-## 2. Prospective-Style Rolling Cycle-by-Cycle Audit (`H → I → J → L`, Single-Split Descriptive)
+### 1.5 Age-Stratified & Incremental 5-Fold OOF `Cox(Age + ML)` Beyond Age
 
-Single-split descriptive estimates without CIs. Note explicitly that **`SCORED`'s largest sensitivity shift occurs at `H → I` (`+5.2 pp`)**, whereas **`KDIGO`'s largest shift occurs at `H+I+J → L` (`+4.7 pp`, post-COVID / `WTPH2YR`)**:
+| Analysis | Outcome | Model | C-Index [95% PSU CI] | `ΔC` vs Ref [95% CI] | `p_holm` |
+|---|---|---|---:|---:|---:|
+| `Age_Stratified_CIndex` | `All_Cause_Mortality` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.5797 [0.5472, 0.6055] | -0.0122 [-0.0331, +0.0083] | — |
+| `Age_Stratified_CIndex` | `All_Cause_Mortality` | `Mod_Partial_SCORED_2007` | 0.5919 [0.5590, 0.6274] | ref | — |
+| `Age_Stratified_CIndex` | `All_Cause_Mortality` | `Tier_0_ZeroLab_LGBM` | 0.6108 [0.5745, 0.6452] | +0.0189 [-0.0057, +0.0422] | — |
+| `Age_Stratified_CIndex` | `All_Cause_Mortality` | `Tier_1B_Common10_LGBM` | 0.6175 [0.5803, 0.6545] | +0.0256 [-0.0018, +0.0497] | — |
+| `Age_Stratified_CIndex` | `Heart_Disease_UCOD001` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.6359 [0.5764, 0.6860] | -0.0358 [-0.0927, +0.0107] | — |
+| `Age_Stratified_CIndex` | `Heart_Disease_UCOD001` | `Mod_Partial_SCORED_2007` | 0.6718 [0.6257, 0.7228] | ref | — |
+| `Age_Stratified_CIndex` | `Heart_Disease_UCOD001` | `Tier_0_ZeroLab_LGBM` | 0.6687 [0.6208, 0.7062] | -0.0030 [-0.0558, +0.0354] | — |
+| `Age_Stratified_CIndex` | `Heart_Disease_UCOD001` | `Tier_1B_Common10_LGBM` | 0.6760 [0.6258, 0.7150] | +0.0043 [-0.0513, +0.0432] | — |
+| `Age_Stratified_CIndex` | `Combined_CVD_001_005` | `Simple_AgeSexDMHTN_LogReg_OOF` | 0.6177 [0.5633, 0.6663] | -0.0411 [-0.0933, +0.0029] | — |
+| `Age_Stratified_CIndex` | `Combined_CVD_001_005` | `Mod_Partial_SCORED_2007` | 0.6588 [0.6158, 0.7058] | ref | — |
+| `Age_Stratified_CIndex` | `Combined_CVD_001_005` | `Tier_0_ZeroLab_LGBM` | 0.6537 [0.6117, 0.6883] | -0.0052 [-0.0536, +0.0308] | — |
+| `Age_Stratified_CIndex` | `Combined_CVD_001_005` | `Tier_1B_Common10_LGBM` | 0.6603 [0.6133, 0.6990] | +0.0014 [-0.0480, +0.0375] | — |
+| `Incremental_Cox_Beyond_Age_OOF` | `All_Cause_Mortality` | `Cox_Age_Only` | 0.8185 [0.8020, 0.8329] | ref | — |
+| `Incremental_Cox_Beyond_Age_OOF` | `All_Cause_Mortality` | `Cox_Age_plus_SCORED` | 0.8248 [0.8093, 0.8406] | +0.0063 [+0.0018, +0.0108] | `0.05976` |
+| `Incremental_Cox_Beyond_Age_OOF` | `All_Cause_Mortality` | `Cox_Age_plus_Tier0_Logit` | 0.8297 [0.8153, 0.8438] | +0.0112 [+0.0056, +0.0169] | `0.05976` |
+| `Incremental_Cox_Beyond_Age_OOF` | `All_Cause_Mortality` | `Cox_Age_plus_Tier1B_Logit` | 0.8298 [0.8156, 0.8434] | +0.0113 [+0.0050, +0.0171] | `0.05976` |
+| `Incremental_Cox_Beyond_Age_OOF` | `Heart_Disease_UCOD001` | `Cox_Age_Only` | 0.8601 [0.8355, 0.8845] | ref | — |
+| `Incremental_Cox_Beyond_Age_OOF` | `Heart_Disease_UCOD001` | `Cox_Age_plus_SCORED` | 0.8794 [0.8548, 0.9037] | +0.0194 [+0.0094, +0.0292] | `0.05976` |
+| `Incremental_Cox_Beyond_Age_OOF` | `Heart_Disease_UCOD001` | `Cox_Age_plus_Tier0_Logit` | 0.8785 [0.8552, 0.9028] | +0.0184 [+0.0105, +0.0259] | `0.05976` |
+| `Incremental_Cox_Beyond_Age_OOF` | `Heart_Disease_UCOD001` | `Cox_Age_plus_Tier1B_Logit` | 0.8797 [0.8566, 0.9043] | +0.0197 [+0.0105, +0.0285] | `0.05976` |
+| `Incremental_Cox_Beyond_Age_OOF` | `Combined_CVD_001_005` | `Cox_Age_Only` | 0.8629 [0.8384, 0.8836] | ref | — |
+| `Incremental_Cox_Beyond_Age_OOF` | `Combined_CVD_001_005` | `Cox_Age_plus_SCORED` | 0.8784 [0.8554, 0.8997] | +0.0154 [+0.0072, +0.0239] | `0.05976` |
+| `Incremental_Cox_Beyond_Age_OOF` | `Combined_CVD_001_005` | `Cox_Age_plus_Tier0_Logit` | 0.8778 [0.8534, 0.8988] | +0.0148 [+0.0085, +0.0216] | `0.05976` |
+| `Incremental_Cox_Beyond_Age_OOF` | `Combined_CVD_001_005` | `Cox_Age_plus_Tier1B_Logit` | 0.8787 [0.8536, 0.9005] | +0.0158 [+0.0078, +0.0232] | `0.05976` |
 
-| Transition | Weight Regime | `n_dev → n_test` | Blind AUC | ECE | SD wCKD Cov | KDIGO `ΔwSens` | KDIGO Saved / 1k | SCORED `ΔwSens` | SCORED Saved / 1k |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Step1_H_to_I` | WTMEC2YR->WTMEC2YR (same design) | 5,480 → 5,249 | 0.7972 | 0.0196 | 0.9511 | +0.0126 | -9.9 | +0.0517 | -23.0 |
-| `Step2_HI_to_J` | WTMEC2YR/2->WTMEC2YR (same design) | 10,729 → 5,016 | 0.7940 | 0.0124 | 0.9474 | +0.0113 | +3.5 | +0.0222 | +30.3 |
-| `Step3_HIJ_to_L` | WTMEC2YR/3->WTPH2YR (post-COVID shift) | 15,745 → 5,516 | 0.8024 | 0.0157 | 0.9373 | +0.0474 | -50.5 | +0.0155 | +62.3 |
+## 2. 10-Split Prospective-Style Rolling Cycle-by-Cycle Audit (`H → I → J → L`, `seeds 42..51`)
+
+Reports **10-split mean ± SD** across dev-cal splits alongside canonical **`seed 42`** in parentheses (`Step3` canonical seed 42 was previously the worst of 10 splits on `KDIGO ΔwSens`!):
+
+| Transition | Weight Regime | Blind AUC (10-sp) | ECE (10-sp) | KDIGO `ΔwSens` (mean ± SD; s42) | KDIGO Saved / 1k (mean ± SD; s42) | SCORED `ΔwSens` (mean ± SD; s42) |
+|---|---|---:|---:|---:|---:|---:|
+| `Step1_H_to_I` | WTMEC2YR->WTMEC2YR (same design) | 0.7983 ± 0.0015 | 0.0178 ± 0.0017 | -0.0006 ± 0.0158 (`+0.0126`) | +15.3 ± 22.7 (`-9.9`) | +0.0169 ± 0.0302 (`+0.0517`) |
+| `Step2_HI_to_J` | WTMEC2YR/2->WTMEC2YR (same design) | 0.7939 ± 0.0010 | 0.0097 ± 0.0017 | +0.0028 ± 0.0129 (`+0.0113`) | +6.6 ± 24.9 (`+3.5`) | +0.0077 ± 0.0243 (`+0.0222`) |
+| `Step3_HIJ_to_L` | WTMEC2YR/3->WTPH2YR (post-COVID shift) | 0.8016 ± 0.0013 | 0.0150 ± 0.0018 | +0.0304 ± 0.0144 (`+0.0474`) | -2.4 ± 26.1 (`-50.5`) | +0.0223 ± 0.0157 (`+0.0155`) |
 
 ![Linked Mortality Validation & Rolling Cycle-by-Cycle Audit](../figures/fig24_mortality_and_rolling_audit.png)
 
@@ -85,28 +133,34 @@ Real single-center tertiary **T2DM** hospital cohort (not general LMIC populatio
 
 *Endpoint-mismatch note on `ckd_stage35`:* NHANES models trained on `ckd_kdigo` weight albuminuria-driven cardiometabolic risk factors (`HbA1c`, `SBP`), whereas `ckd_stage35` (`eGFR < 60`) is heavily age-driven — explaining why age-heavy `Mod_Partial_SCORED_IraqProxy` achieves higher AUC on `ckd_stage35` (`0.7473` vs `0.5858–0.6420`), while trailing on `ckd_kdigo` (`0.5969` vs `0.6591`) and `albuminuria` (`0.5615` vs `0.6558`).
 
-### 3.2 Label-Efficient Local Recalibration & 90% Mondrian Conformal (`NHANES_Shared8_LGBM_ZeroShot`, Descriptive 20-Split Spread)
+### 3.2 Label-Efficient Local Recalibration & 90% Cross-Conformal / CV+ (`NHANES_Shared8_LGBM_ZeroShot`, 20 Splits)
 
-Summarized as **20-split mean ± SD [5th–95th pct]** (descriptive spread, NOT formal inference CIs). **`Target_Only_LGBM` uses strictly 5-fold OOF probabilities inside `loc_idx`** for conformal quantile fitting (zero in-sample overfitting bias). Note that **Intercept & Platt are monotone transformations and therefore yield identical rank-based Mondrian conformal sets** (not independent evidence). Fitting 1–2 recalibration params and conformal quantiles on the same `loc_idx` is not formally exchangeable (mild finite-sample bias).
+Summarized as **20-split mean ± SD [5th–95th pct]** (descriptive spread, NOT formal inference CIs). **`Platt_CV_Plus` & `Target_Only_CV_Plus`** apply **5-fold Cross-Conformal / CV+** strictly inside `loc_idx`, eliminating same-`loc_idx` non-exchangeability. Note honestly that **`Platt_Recal` helps on average, but at `n_local ≤ 100` its 95th-percentile ECE can exceed zero-shot ECE (`0.0656`) in ~5% of small splits**. Intercept & Platt split-quantile sets are identical (monotone rank-invariance).
 
-| Method | `n_local` | AUC | ECE [5th–95th pct] | Brier [5th–95th pct] | CITL | 90% CKD Cov | Non-CKD Cov | Avg Size |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `ZeroShot_NHANES` | 0 | 0.6591 | 0.0656 [0.0656, 0.0656] | 0.2365 [0.2365, 0.2365] | +0.0126 | — | — | — |
-| `Intercept_Recal` | 50 | 0.6590 | 0.0682 [0.0637, 0.0733] | 0.2371 [0.2361, 0.2393] | -0.0047 | 0.9271 | 0.9357 | 1.7670 |
-| `Platt_Recal` | 50 | 0.6590 | 0.0415 [0.0226, 0.1009] | 0.2337 [0.2309, 0.2447] | -0.0098 | 0.9271 | 0.9357 | 1.7670 |
-| `Target_Only_LGBM` | 50 | 0.5983 | 0.0886 [0.0283, 0.1485] | 0.2528 [0.2384, 0.2674] | -0.0067 | 0.7788 | 0.7388 | 1.4008 |
-| `Intercept_Recal` | 100 | 0.6591 | 0.0663 [0.0606, 0.0726] | 0.2366 [0.2344, 0.2394] | +0.0014 | 0.8984 | 0.9133 | 1.6894 |
-| `Platt_Recal` | 100 | 0.6591 | 0.0449 [0.0201, 0.1072] | 0.2343 [0.2309, 0.2446] | +0.0017 | 0.8984 | 0.9133 | 1.6894 |
-| `Target_Only_LGBM` | 100 | 0.6032 | 0.1239 [0.0817, 0.1591] | 0.2610 [0.2478, 0.2728] | -0.0050 | 0.8703 | 0.8946 | 1.6803 |
-| `Intercept_Recal` | 200 | 0.6575 | 0.0684 [0.0625, 0.0749] | 0.2373 [0.2344, 0.2396] | +0.0058 | 0.9056 | 0.8857 | 1.6646 |
-| `Platt_Recal` | 200 | 0.6575 | 0.0356 [0.0195, 0.0601] | 0.2327 [0.2307, 0.2371] | +0.0039 | 0.9056 | 0.8857 | 1.6646 |
-| `Target_Only_LGBM` | 200 | 0.6250 | 0.1141 [0.0845, 0.1505] | 0.2547 [0.2448, 0.2648] | +0.0001 | 0.9131 | 0.9058 | 1.7281 |
-| `Intercept_Recal` | 500 | 0.6607 | 0.0657 [0.0585, 0.0755] | 0.2359 [0.2324, 0.2402] | -0.0013 | 0.9054 | 0.9086 | 1.6875 |
-| `Platt_Recal` | 500 | 0.6607 | 0.0298 [0.0208, 0.0404] | 0.2310 [0.2295, 0.2346] | -0.0009 | 0.9054 | 0.9086 | 1.6875 |
-| `Target_Only_LGBM` | 500 | 0.6442 | 0.0686 [0.0438, 0.0900] | 0.2393 [0.2318, 0.2483] | -0.0052 | 0.9175 | 0.9208 | 1.7312 |
-
-![Linked Mortality Validation & Rolling Cycle-by-Cycle Audit](../figures/fig24_mortality_and_rolling_audit.png)
+| Method | `n_local` | AUC | ECE [5th–95th pct] | Brier [5th–95th pct] | CITL | 90% CKD Cov [p05–p95] | Avg Size |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `ZeroShot_NHANES` | 0 | 0.6591 | 0.0656 [0.0656, 0.0656] | 0.2365 [0.2365, 0.2365] | +0.0126 | — | — |
+| `Intercept_Recal` | 50 | 0.6590 | 0.0682 [0.0637, 0.0733] | 0.2371 [0.2361, 0.2393] | -0.0047 | 0.9271 [0.852, 0.974] | 1.7670 |
+| `Platt_Recal` | 50 | 0.6590 | 0.0415 [0.0226, 0.1009] | 0.2337 [0.2309, 0.2447] | -0.0098 | 0.9271 [0.852, 0.974] | 1.7670 |
+| `Platt_CV_Plus` | 50 | 0.6590 | 0.0415 [0.0222, 0.1024] | 0.2338 [0.2309, 0.2452] | -0.0099 | 0.9282 [0.852, 0.975] | 1.7769 |
+| `Target_Only_LGBM` | 50 | 0.5983 | 0.0886 [0.0283, 0.1485] | 0.2528 [0.2384, 0.2674] | -0.0067 | 0.7788 [0.604, 0.942] | 1.4068 |
+| `Target_Only_CV_Plus` | 50 | 0.5746 | 0.0492 [0.0091, 0.0690] | 0.2460 [0.2427, 0.2492] | -0.0080 | 1.0000 [1.000, 1.000] | 2.0000 |
+| `Intercept_Recal` | 100 | 0.6591 | 0.0663 [0.0606, 0.0726] | 0.2366 [0.2344, 0.2394] | +0.0014 | 0.8984 [0.821, 0.936] | 1.6894 |
+| `Platt_Recal` | 100 | 0.6591 | 0.0449 [0.0201, 0.1072] | 0.2343 [0.2309, 0.2446] | +0.0017 | 0.8984 [0.821, 0.936] | 1.6894 |
+| `Platt_CV_Plus` | 100 | 0.6591 | 0.0449 [0.0204, 0.1075] | 0.2343 [0.2309, 0.2446] | +0.0019 | 0.9017 [0.821, 0.970] | 1.7000 |
+| `Target_Only_LGBM` | 100 | 0.6032 | 0.1239 [0.0817, 0.1591] | 0.2610 [0.2478, 0.2728] | -0.0050 | 0.8697 [0.749, 0.960] | 1.6801 |
+| `Target_Only_CV_Plus` | 100 | 0.6137 | 0.0879 [0.0578, 0.1271] | 0.2492 [0.2391, 0.2616] | -0.0050 | 0.9224 [0.848, 0.993] | 1.7931 |
+| `Intercept_Recal` | 200 | 0.6575 | 0.0684 [0.0625, 0.0749] | 0.2373 [0.2344, 0.2396] | +0.0058 | 0.9056 [0.852, 0.954] | 1.6646 |
+| `Platt_Recal` | 200 | 0.6575 | 0.0356 [0.0195, 0.0601] | 0.2327 [0.2307, 0.2371] | +0.0039 | 0.9056 [0.852, 0.954] | 1.6646 |
+| `Platt_CV_Plus` | 200 | 0.6575 | 0.0356 [0.0196, 0.0603] | 0.2327 [0.2306, 0.2371] | +0.0039 | 0.9056 [0.852, 0.954] | 1.6646 |
+| `Target_Only_LGBM` | 200 | 0.6250 | 0.1141 [0.0845, 0.1505] | 0.2547 [0.2448, 0.2648] | +0.0001 | 0.9103 [0.832, 0.968] | 1.7236 |
+| `Target_Only_CV_Plus` | 200 | 0.6309 | 0.0948 [0.0648, 0.1307] | 0.2479 [0.2397, 0.2574] | +0.0007 | 0.9372 [0.893, 0.981] | 1.7920 |
+| `Intercept_Recal` | 500 | 0.6607 | 0.0657 [0.0585, 0.0755] | 0.2359 [0.2324, 0.2402] | -0.0013 | 0.9054 [0.873, 0.946] | 1.6875 |
+| `Platt_Recal` | 500 | 0.6607 | 0.0298 [0.0208, 0.0404] | 0.2310 [0.2295, 0.2346] | -0.0009 | 0.9054 [0.873, 0.946] | 1.6875 |
+| `Platt_CV_Plus` | 500 | 0.6607 | 0.0297 [0.0208, 0.0404] | 0.2310 [0.2295, 0.2346] | -0.0009 | 0.9054 [0.873, 0.946] | 1.6875 |
+| `Target_Only_LGBM` | 500 | 0.6442 | 0.0686 [0.0438, 0.0900] | 0.2393 [0.2318, 0.2483] | -0.0052 | 0.9192 [0.852, 0.957] | 1.7329 |
+| `Target_Only_CV_Plus` | 500 | 0.6501 | 0.0591 [0.0364, 0.0821] | 0.2364 [0.2303, 0.2447] | -0.0047 | 0.9336 [0.877, 0.961] | 1.7795 |
 
 ![Basrah Iraq LMIC External Validation & Local Recalibration](../figures/fig25_iraq_lmic_external_validation.png)
 
-> **Honest limitations:** (1) Under the 2019 NDI cutoff, `NHANES 2017–2018` (`J`) has shorter follow-up than `H`/`I`, so Cox models adjust for cycle indicators (unweighted partial likelihood with PSU-cluster Rao–Wu CIs). (2) Basrah Iraq is a single-center tertiary **T2DM** cohort (not general population, missing HTN/smoking, unspecified Figshare license metadata so the raw `.xlsx` is gitignored and never redistributed).
+> **Honest limitations:** (1) Under the 2019 NDI cutoff, `NHANES 2017–2018` (`J`) has shorter follow-up than `H`/`I`, so Cox/Fine–Gray models adjust for cycle indicators. (2) Basrah Iraq is a single-center tertiary **T2DM** cohort (not general population, missing HTN/smoking, unspecified Figshare license metadata so the raw `.xlsx` is gitignored and never redistributed).
