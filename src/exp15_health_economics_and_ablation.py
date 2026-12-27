@@ -304,13 +304,16 @@ def main() -> None:
     tw_s25 = next(r for r in e7["tawam_sample_efficiency"] if r["strategy"] == "regularized_stacking_transfer" and r["n_adapt"] == 25)["roc_auc_mean"]
     tw_m25 = next(r for r in e7["tawam_sample_efficiency"] if r["strategy"] == "mumu_retrain_ro_tl" and r["n_adapt"] == 25)["roc_auc_mean"]
 
+    ece_ratio_ro_vs_platt = ro_b5["ece_10q"] / max(1e-9, pl_b5["ece_10q"])
+    bacc_diff_ro_vs_platt = ro_b5["balanced_accuracy"] - pl_b5["balanced_accuracy"]
+
     ablation_rows = [
-        {"component_removed": "Full Framework (Reference)", "primary_metric": "Blind AUC / ECE / Refer", "with_component": f"{lgb_hij['roc_auc']:.4f} / {mc_lgb['ece_10q']:.4f} / {env_s['pct_refer_01']:.1f}%", "without_component": "—", "impact": f"Ref (Size={env_s['avg_set_size']:.3f}, Skip={env_s['pct_conf_neg_0']:.1f}%)"},
-        {"component_removed": "− Multi-Cycle Scaling (5k only)", "primary_metric": "ROC-AUC / ECE", "with_component": f"{lgb_hij['roc_auc']:.4f} / {lgb_hij['ece_10q']:.4f}", "without_component": f"{lgb_j['roc_auc']:.4f} / {lgb_j['ece_10q']:.4f}", "impact": "−0.0060 AUC, +50% ECE"},
-        {"component_removed": "− Natural Prev. + Platt (use RO+TL)", "primary_metric": "ECE / BAcc@0.167", "with_component": f"{pl_b5['ece_10q']:.4f} / {pl_b5['balanced_accuracy']:.4f}", "without_component": f"{ro_b5['ece_10q']:.4f} / {ro_b5['balanced_accuracy']:.4f}", "impact": "16× worse ECE, −0.180 BAcc"},
+        {"component_removed": "Full Framework (Reference)", "primary_metric": "Blind AUC / ECE / Refer", "with_component": f"{lgb_hij['roc_auc']:.4f} / {mc_lgb['ece_10q']:.4f} / {env_s['pct_refer_01']:.1f}%", "without_component": "—", "impact": f"Ref (Size={env_s['avg_set_size']:.3f}, Skip={env_s['pct_conf_neg_0']:.1f}%, race at inf.)"},
+        {"component_removed": "− Multi-Cycle Scaling (5k only)", "primary_metric": "ROC-AUC / ECE", "with_component": f"{lgb_hij['roc_auc']:.4f} / {lgb_hij['ece_10q']:.4f}", "without_component": f"{lgb_j['roc_auc']:.4f} / {lgb_j['ece_10q']:.4f}", "impact": f"{lgb_j['roc_auc']-lgb_hij['roc_auc']:+.4f} AUC, {(lgb_j['ece_10q']/lgb_hij['ece_10q']-1)*100:+.0f}% ECE"},
+        {"component_removed": "− Natural Prev. + Platt (use RO+TL)", "primary_metric": "ECE / BAcc@0.167", "with_component": f"{pl_b5['ece_10q']:.4f} / {pl_b5['balanced_accuracy']:.4f}", "without_component": f"{ro_b5['ece_10q']:.4f} / {ro_b5['balanced_accuracy']:.4f}", "impact": f"{ece_ratio_ro_vs_platt:.1f}× worse ECE, {bacc_diff_ro_vs_platt:+.3f} BAcc"},
         {"component_removed": "− Cost-Sensitive Thr. (use 0.50)", "primary_metric": "Sensitivity / BAcc", "with_component": f"{pl_b5['sensitivity']:.3f} / {pl_b5['balanced_accuracy']:.3f}", "without_component": f"{pl_050['sensitivity']:.3f} / {pl_050['balanced_accuracy']:.3f}", "impact": f"{(pl_050['sensitivity']-pl_b5['sensitivity'])*100:+.1f} pp Sensitivity"},
-        {"component_removed": "− Race-Aware Race×Age Multical.", "primary_metric": "NH Black |CITL|", "with_component": f"{abs(mc_lgb['nh_black_citl']):.4f}", "without_component": f"{abs(gl_lgb['nh_black_citl']):.4f}", "impact": "+142% NH Black bias (requires race at inf.)"},
-        {"component_removed": "− Max-Envelope GC-MCP (use Marginal)", "primary_metric": "Worst Age / Race / Refer", "with_component": f"{env_s['worst_age_ckd_cov']:.3f} / {env_s['worst_race_ckd_cov']:.3f} / {env_s['pct_refer_01']:.1f}%", "without_component": f"{m_18:.3f} / 0.292 / —", "impact": "18–44 drops; env. trades 77.7% refer"},
+        {"component_removed": "− Race-Aware Race×Age Multical.", "primary_metric": "NH Black |CITL|", "with_component": f"{abs(mc_lgb['nh_black_citl']):.4f}", "without_component": f"{abs(gl_lgb['nh_black_citl']):.4f}", "impact": f"{(abs(gl_lgb['nh_black_citl'])/abs(mc_lgb['nh_black_citl'])-1)*100:+.0f}% NH Black bias (requires race at inf.)"},
+        {"component_removed": "− Max-Envelope GC-MCP (use Marginal)", "primary_metric": "Worst Age / Race / Refer", "with_component": f"{env_s['worst_age_ckd_cov']:.3f} / {env_s['worst_race_ckd_cov']:.3f} / {env_s['pct_refer_01']:.1f}%", "without_component": f"{m_18:.3f} / 0.292 / —", "impact": f"18–44 drops; env. trades {env_s['pct_refer_01']:.1f}% refer (race at inf.)"},
         {"component_removed": "− MICE+Indicator (use Median Imp.)", "primary_metric": "AUC @ 100% Lab Miss.", "with_component": f"{mi100:.4f}", "without_component": f"{md100:.4f}", "impact": f"{(md100-mi100)*100:+.2f} pp AUC drop"},
         {"component_removed": "− Cross-Cohort Transfer (use Retrain)", "primary_metric": "Tawam AUC @ n=25", "with_component": f"{tw_s25:.4f}", "without_component": f"{tw_m25:.4f}", "impact": f"{(tw_m25-tw_s25)*100:+.1f} pp AUC collapse"},
     ]
@@ -319,6 +322,28 @@ def main() -> None:
 
     out_json = {
         "seed": SEED,
+        "methodology_caveats": {
+            "weighting_bases": (
+                "LMIC_Bangladesh_USD uses unweighted NHANES sample fractions while "
+                "US_CMS_Medicare_USD uses CDC WTMEC2YR survey weights; the two settings "
+                "are NOT on the same weighting basis and should not be compared directly."
+            ),
+            "lmic_data_source": (
+                "LMIC_Bangladesh_USD is a cost-sensitivity illustration applying "
+                "illustrative Bangladesh lab unit prices ($4 confirmatory SCr+uACR) to "
+                "US NHANES prevalence and KIQ022 unawareness; no Bangladeshi patient data "
+                "are used."
+            ),
+            "race_at_inference_conformal": (
+                "Tier0_Conformal_TwoStage uses max_envelope_gc_mcp quantiles and "
+                "therefore requires race/ethnicity at inference time."
+            ),
+            "unrenormalized_us_weights": (
+                "WTMEC2YR weights are summed over complete-case rows without "
+                "renormalization for lab/KIQ022 missingness, so absolute US adult "
+                "projections slightly undercount the full adult population."
+            ),
+        },
         "health_economics_per_10k": econ_rows,
         "murphy_brier_decomposition": brier_rows,
         "pipeline_ablation": ablation_rows,

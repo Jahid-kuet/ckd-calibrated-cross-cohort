@@ -111,18 +111,23 @@ def main() -> None:
     y_cal_us = y_dev_s35[cal_i]
 
     # Fit unlabeled domain classifier: cal_us (0) vs tawam_uae (1) — ZERO Tawam labels!
+    # Use 5-fold stratified cross-fitting so US calibration weights are strictly out-of-sample.
     imp_d = SimpleImputer(strategy="median")
     scl_d = StandardScaler()
     X_dom = np.vstack([X_dev.iloc[cal_i].values, X_tw.values])
     y_dom = np.array([0] * len(cal_i) + [1] * len(X_tw))
-    X_dom_sc = scl_d.fit_transform(imp_d.fit_transform(X_dom))
-    dom_lr = LogisticRegression(C=0.5, max_iter=1000, random_state=SEED).fit(X_dom_sc, y_dom)
-    p_d_cal = np.clip(dom_lr.predict_proba(X_dom_sc[: len(cal_i)])[:, 1], 1e-4, 1.0 - 1e-4)
+    dom_pipe = Pipeline([
+        ("imp", imp_d),
+        ("scl", scl_d),
+        ("clf", LogisticRegression(C=0.5, max_iter=1000, random_state=SEED)),
+    ])
+    p_d_oof = cross_val_predict(dom_pipe, X_dom, y_dom, cv=cv, method="predict_proba", n_jobs=1)[:, 1]
+    p_d_cal = np.clip(p_d_oof[: len(cal_i)], 1e-4, 1.0 - 1e-4)
     w_raw = (p_d_cal / (1.0 - p_d_cal)) * (len(cal_i) / len(X_tw))
     w_cap = float(np.quantile(w_raw, 0.98))
     w_cal = np.clip(w_raw, 0.05, w_cap)
     ess = float((np.sum(w_cal) ** 2) / np.sum(w_cal ** 2))
-    print(f"  Domain shift importance weights on US cal (n={len(cal_i)}): ESS={ess:.1f} ({100*ess/len(cal_i):.1f}%), cap={w_cap:.2f}", flush=True)
+    print(f"  Cross-fitted domain shift weights on US cal (n={len(cal_i)}): ESS={ess:.1f} ({100*ess/len(cal_i):.1f}%), cap={w_cap:.2f}", flush=True)
 
     s_marg_cal = np.where(y_cal_us == 1, 1.0 - p_cal_us, p_cal_us)
     w_ones = np.ones_like(w_cal)
@@ -270,8 +275,14 @@ def main() -> None:
         "tawam_task_note": (
             "Cross-task transfer evaluation: NHANES development target is prevalent "
             "CKD Stage 3-5 (ckd_stage35), whereas UAE Tawam target is longitudinal "
-            "9-year incident CKD Stage 3-5 progression (event_ckd35)."
+            "9-year incident CKD Stage 3-5 progression (event_ckd35). Density-ratio "
+            "weighted conformal prediction assumes invariant P(Y|X) across domains, "
+            "which is violated by construction under prevalent-to-incident transfer. "
+            "Domain-classifier weights are 5-fold cross-fitted out-of-sample, and "
+            "Part A results should be interpreted as an empirical stress check rather "
+            "than a theoretical coverage guarantee."
         ),
+        "domain_weights_cross_fitted": True,
         "tawam_importance_weight_ess": round(ess, 1),
         "tawam_weighted_conformal": tw_rows,
         "online_aci_shock_t": int(shock_t),

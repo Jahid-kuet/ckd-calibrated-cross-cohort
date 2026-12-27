@@ -19,7 +19,8 @@ Script: [exp14_intersectional_conformal_and_recourse.py](../src/exp14_intersecti
 | `xgb` | `hierarchical_eb_gc_mcp` | 0.894 | 0.852 | 0.874 | 0.852 | **0.840** | 1.633 | 26.6% (0.932) |
 | **`xgb`** | **`max_envelope_gc_mcp`** | **0.957** | **0.883** | **0.951** | **0.883** | 0.823 | 1.781 | 16.2% (0.954) |
 
-- **`max_envelope_gc_mcp`** closes the Age-vs-Race trade-off simultaneously (`SimWorst` jumps **`0.565 → 0.883`, +31.8 pp**, `WorstRace = 0.950–0.951`), **at a steep referral cost**: **`Size = 1.769`, `17.8%` skip `{0}`, `77.7%` refer `{0,1}`** (XGB: `Size = 1.781`, `16.2%` skip, `78.5%` refer). By contrast, **`hierarchical_eb_gc_mcp`** keeps tighter sets (`Size = 1.633`, `26.6%` skip at `NPV = 0.932`) and lifts the worst intersectional `Age × Race` cell from **`0.500 → 0.840`** (`XGBoost`, +34.0 pp).
+- **`max_envelope_gc_mcp`** closes the Age-vs-Race trade-off simultaneously (`SimWorst` jumps **`0.565 → 0.883`, +31.8 pp**, `WorstRace = 0.950–0.951`), **at a steep referral cost**: **`Size = 1.769`, `17.8%` skip `{0}`, `76.9%` refer `{0,1}`** (XGB: `Size = 1.781`, `16.2%` skip, `78.1%` refer). By contrast, **`hierarchical_eb_gc_mcp`** keeps tighter sets (`Size = 1.633`, `26.6%` skip at `NPV = 0.932`) and lifts the worst intersectional `Age × Race` cell from **`0.500 → 0.840`** (`XGBoost`, +34.0 pp).
+- **Race-at-inference disclosure:** **`race_class_gc_mcp`, `hierarchical_eb_gc_mcp`, `max_envelope_gc_mcp`, and `Tier0_Conformal_TwoStage` all select conformal quantiles using race/ethnicity at inference** (race-conditional decisioning). For strictly race-free conformal inference, use `age_class_gc_mcp` or `class_mondrian_cp`.
 
 ### 1.2 Actionable Modifiable-Only Counterfactual Recourse (Immutable `age, sex, DM, HTN` Frozen)
 Flagged patients (`p ≥ 0.1667`): `n = 2,064 / 5,516` (`37.4%`), mean baseline risk **`35.30%`**.
@@ -41,6 +42,8 @@ Flagged patients (`p ≥ 0.1667`): `n = 2,064 / 5,516` (`37.4%`), mean baseline 
 Script: [exp15_health_economics_and_ablation.py](../src/exp15_health_economics_and_ablation.py) | Outputs: `results/exp15_*`
 
 ### 2.1 Health-Economic Cost-Effectiveness (Per 10,000 Adults; Transparent Unit Costs)
+> **Weighting-basis caveat:** `LMIC_Bangladesh_USD` is **unweighted** NHANES sample prevalence/`KIQ022` unawareness paired with illustrative Bangladesh lab unit prices (**zero Bangladeshi patient data**), while `US_CMS_Medicare_USD` uses CDC **`WTMEC2YR` survey weights** (un-renormalized complete-case sum). The two settings are **not** on the same weighting basis and should not be compared directly.
+
 - **LMIC / Bangladesh (`$4.00` SCr+uACR, unweighted NHANES sample — `us_national_savings_billions = null`):**
   - `Universal`: **`$26.96 / new case`**, `$40,000 / 10k`
   - `KDIGO Rule`: **`$18.86 / new case`** (`39.8%` saved)
@@ -69,15 +72,15 @@ Quantile binning introduces a small intra-bin variance gap (`+0.00026` to `+0.00
 | `lgbm__race_age_multical` | 0.11161 | 0.00019 | 0.02859 | +0.00220 |
 | **`lgbm__Tier_2B_RoutineNoRenal`** | **0.10734** | 0.00023 | **0.03196 (highest!)** | +0.00313 |
 
-### 2.3 Full End-to-End Pipeline Ablation
+### 2.3 Full End-to-End Pipeline Ablation (Synced Directly to `results/exp15_pipeline_ablation.csv`)
 | Component Removed | Primary Metric | With | Without | Verified Impact |
 |---|---|---:|---:|---|
-| Full Framework (Reference) | Blind AUC / ECE / Refer | `0.8033 / 0.0118 / 77.7%` | — | Ref (`Size=1.769, Skip=17.8%`) |
+| Full Framework (Reference) | Blind AUC / ECE / Refer | `0.8033 / 0.0118 / 76.9%` | — | Ref (`Size=1.769, Skip=17.8%, race at inf.`) |
 | − Multi-Cycle Scaling (`5k` only) | ROC-AUC / ECE | `0.8033 / 0.0132` | `0.7973 / 0.0198` | −0.0060 AUC, +50% ECE |
-| − Natural Prev. + Platt (`RO+TL`) | ECE / BAcc@0.167 | `0.0143 / 0.7437` | `0.2285 / 0.5636` | **16× worse ECE, −0.180 BAcc** |
-| − Cost-Sensitive Thr. (`0.50`) | Sensitivity | `0.722` | `0.238` | **−48.4 pp Sensitivity** |
-| − Race-Aware `Race×Age` Multical | NH Black `\|CITL\|` | `0.0184` | `0.0445` | +142% NH Black bias (needs race at inf.) |
-| − `Max-Envelope GC-MCP` | Worst Age / Race / Refer | `0.883 / 0.950 / 77.7%` | `0.565 / 0.292 / —` | `18–44` drops; env. trades 77.7% refer |
+| − Natural Prev. + Platt (`RO+TL`) | ECE / BAcc@0.167 | `0.0296 / 0.7437` | `0.2285 / 0.5636` | **7.7× worse ECE, −0.180 BAcc** |
+| − Cost-Sensitive Thr. (`0.50`) | Sensitivity / BAcc | `0.722 / 0.744` | `0.239 / 0.603` | **−48.4 pp Sensitivity** |
+| − Race-Aware `Race×Age` Multical | NH Black `\|CITL\|` | `0.0184` | `0.0445` | +142% NH Black bias (requires race at inf.) |
+| − `Max-Envelope GC-MCP` | Worst Age / Race / Refer | `0.883 / 0.950 / 76.9%` | `0.104 / 0.292 / —` | `18–44` drops; env. trades `76.9%` refer (race at inf.) |
 | − `MICE + MissingIndicator` | AUC @ 100% Lab Miss. | `0.7986` | `0.7900` | −0.86 pp AUC drop |
 | − Cross-Cohort Transfer | Tawam AUC @ `n=25` | `0.7827` | `0.6421` | **−14.1 pp AUC collapse** |
 

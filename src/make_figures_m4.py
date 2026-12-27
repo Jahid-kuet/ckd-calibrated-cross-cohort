@@ -57,7 +57,7 @@ def make_fig11() -> None:
     x = np.arange(len(eps))
     w = 0.19
     models = [
-        ("Bang_SCORED_2007", PAL["slate"], "Mod. Partial SCORED (2007)"),
+        ("Mod_Partial_SCORED_2007", PAL["slate"], "Mod. Partial SCORED (2007)"),
         ("Tier_0_ZeroLab_LGBM", PAL["orange"], "Tier 0 Zero-Lab ($0)"),
         ("Tier_1B_Common10_LGBM", PAL["blue"], "Tier 1B Common-10"),
         ("Tier_1C_CBC_LGBM", PAL["teal"], "Tier 1C +CBC Hgb"),
@@ -83,8 +83,8 @@ def make_fig11() -> None:
     strat = proj["strategies_millions_detected"]
     keys = [
         "Tier_1B_Bayes_5to1",
-        "Bang_SCORED_ge_4",
-        "Tier_1B_matched_to_SCORED_ge_4",
+        "Mod_Partial_SCORED_ge_4",
+        "Tier_1B_matched_to_Mod_Partial_SCORED_ge_4",
         "KDIGO_Guideline_Rule",
         "Tier_1B_matched_to_KDIGO_Rule",
     ]
@@ -174,7 +174,7 @@ def make_fig12() -> None:
     ax.set_xlabel("Empirical CKD (Class-1) Coverage @ 90% Nominal")
     ax.grid(axis="x", alpha=0.25)
     ax.legend(loc="center", frameon=True, fontsize=7.6, bbox_to_anchor=(0.56, 0.44))
-    ax.set_title("B. Race/Ethnicity CKD Coverage Guarantee")
+    ax.set_title("B. Empirical Race/Ethnicity CKD Coverage")
 
     fig.tight_layout(pad=1.6)
     fig.savefig(FIG_DIR / "fig12_group_conditional_conformal.png", dpi=300, bbox_inches="tight")

@@ -89,3 +89,50 @@ def test_requirements_txt_complete() -> None:
         "joblib", "openpyxl", "requests", "pytest",
     ]:
         assert pkg in req_txt, f"Missing dependency in requirements.txt: {pkg}"
+
+
+def test_key_prose_numbers_match_results_tables() -> None:
+    """Row-level checks ensuring headline prose matches results CSV/JSON tables."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    m6 = (ROOT / "docs" / "MILESTONE_6_FINAL_CONTRIBUTIONS.md").read_text(encoding="utf-8")
+    m5 = (ROOT / "docs" / "LITERATURE_COMPARISON_AND_MILESTONE_5.md").read_text(encoding="utf-8")
+
+    # 1. Exact exp14 max_envelope_gc_mcp referral rates (no stale 77.7% / 78.5%)
+    df14 = pd.read_csv(RESULTS_DIR / "exp14_intersectional_conformal.csv")
+    lgb_ref = float(df14[(df14["model"] == "lgbm") & (df14["method"] == "max_envelope_gc_mcp")]["pct_refer_01"].iloc[0])
+    xgb_ref = float(df14[(df14["model"] == "xgb") & (df14["method"] == "max_envelope_gc_mcp")]["pct_refer_01"].iloc[0])
+    assert f"{lgb_ref:.1f}%" in readme and f"{xgb_ref:.1f}%" in readme
+    assert f"{lgb_ref:.1f}%" in m6 and f"{xgb_ref:.1f}%" in m6
+    for txt in (readme, m6):
+        assert "77.7%` refer" not in txt
+        assert "78.5% refer" not in txt
+        assert "77.7% refer" not in txt
+
+    # 2. M6 §2.3 ablation table matches results/exp15_pipeline_ablation.csv
+    df_ab = pd.read_csv(RESULTS_DIR / "exp15_pipeline_ablation.csv")
+    ro_row = df_ab[df_ab["component_removed"].str.contains("RO\\+TL", regex=True)].iloc[0]
+    env_row = df_ab[df_ab["component_removed"].str.contains("Max-Envelope", regex=True)].iloc[0]
+    assert str(ro_row["with_component"]) in m6
+    assert str(env_row["without_component"]) in m6
+    assert "7.7× worse ECE" in m6
+    assert f"{lgb_ref:.1f}%" in str(env_row["with_component"])
+
+    # 3. Zero Bang_SCORED_2007 model keys in exp8 results outputs
+    for fn in ["exp8_baselines_comparison.csv", "exp8_survey_weighted.csv", "exp8_clinical_baselines.json"]:
+        assert "Bang_SCORED_2007" not in (RESULTS_DIR / fn).read_text(encoding="utf-8"), f"Stale key in {fn}"
+
+    # 4. Zero "Coverage Guarantee" titles in figure scripts
+    for fp in sorted((ROOT / "src").glob("make_figures*.py")):
+        assert "Coverage Guarantee" not in fp.read_text(encoding="utf-8"), f"Stale title in {fp.name}"
+
+    # 5. Cross-fitted exp13 Tawam conformal numbers match README & M5 doc
+    df13 = pd.read_csv(RESULTS_DIR / "exp13_tawam_weighted_cp.csv").set_index("method")
+    e13 = json.loads((RESULTS_DIR / "exp13_shift_conformal_readiness.json").read_text(encoding="utf-8"))
+    assert e13.get("domain_weights_cross_fitted") is True
+    for key in ["unweighted_us_mondrian_cp", "weighted_us_mondrian_cp"]:
+        cov1 = f"{df13.loc[key, 'class1_ckd_coverage']:.4f}"
+        marg = f"{df13.loc[key, 'marginal_coverage']:.4f}"
+        assert cov1 in readme and marg in readme
+        assert cov1 in m5 and marg in m5
+    assert f"{e13['tawam_importance_weight_ess']:,.1f}" in readme
+    assert f"{e13['tawam_importance_weight_ess']:,.1f}" in m5

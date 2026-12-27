@@ -1,5 +1,5 @@
 model,n_unweighted,us_adults_represented_millions,weighted_prevalence_pct,weighted_roc_auc,weighted_pr_auc,weighted_brier,weighted_ece_10q,weighted_citl
-Bang_SCORED_2007,5516,221.33,13.9,0.7783,0.3844,0.1009,0.0224,0.0202
+Mod_Partial_SCORED_2007,5516,221.33,13.9,0.7783,0.3844,0.1009,0.0224,0.0202
 Tier_0_ZeroLab_LGBM,5516,221.33,13.9,0.8054,0.4537,0.0962,0.0138,0.0125
 Tier_1B_Common10_LGBM_global,5516,221.33,13.9,0.8101,0.4822,0.0944,0.0131,0.0129
 Tier_1B_Common10_LGBM_race_age_mc,5516,221.33,13.9,0.8131,0.4854,0.0939,0.0147,0.0122

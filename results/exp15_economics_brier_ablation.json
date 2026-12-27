@@ -1,5 +1,11 @@
 {
   "seed": 42,
+  "methodology_caveats": {
+    "weighting_bases": "LMIC_Bangladesh_USD uses unweighted NHANES sample fractions while US_CMS_Medicare_USD uses CDC WTMEC2YR survey weights; the two settings are NOT on the same weighting basis and should not be compared directly.",
+    "lmic_data_source": "LMIC_Bangladesh_USD is a cost-sensitivity illustration applying illustrative Bangladesh lab unit prices ($4 confirmatory SCr+uACR) to US NHANES prevalence and KIQ022 unawareness; no Bangladeshi patient data are used.",
+    "race_at_inference_conformal": "Tier0_Conformal_TwoStage uses max_envelope_gc_mcp quantiles and therefore requires race/ethnicity at inference time.",
+    "unrenormalized_us_weights": "WTMEC2YR weights are summed over complete-case rows without renormalization for lab/KIQ022 missingness, so absolute US adult projections slightly undercount the full adult population."
+  },
   "health_economics_per_10k": [
     {
       "setting": "LMIC_Bangladesh_USD",
@@ -344,21 +350,21 @@
       "primary_metric": "Blind AUC / ECE / Refer",
       "with_component": "0.8033 / 0.0118 / 76.9%",
       "without_component": "\u2014",
-      "impact": "Ref (Size=1.769, Skip=17.8%)"
+      "impact": "Ref (Size=1.769, Skip=17.8%, race at inf.)"
     },
     {
       "component_removed": "\u2212 Multi-Cycle Scaling (5k only)",
       "primary_metric": "ROC-AUC / ECE",
       "with_component": "0.8033 / 0.0132",
       "without_component": "0.7973 / 0.0198",
-      "impact": "\u22120.0060 AUC, +50% ECE"
+      "impact": "-0.0060 AUC, +50% ECE"
     },
     {
       "component_removed": "\u2212 Natural Prev. + Platt (use RO+TL)",
       "primary_metric": "ECE / BAcc@0.167",
       "with_component": "0.0296 / 0.7437",
       "without_component": "0.2285 / 0.5636",
-      "impact": "16\u00d7 worse ECE, \u22120.180 BAcc"
+      "impact": "7.7\u00d7 worse ECE, -0.180 BAcc"
     },
     {
       "component_removed": "\u2212 Cost-Sensitive Thr. (use 0.50)",
@@ -379,7 +385,7 @@
       "primary_metric": "Worst Age / Race / Refer",
       "with_component": "0.883 / 0.950 / 76.9%",
       "without_component": "0.104 / 0.292 / \u2014",
-      "impact": "18\u201344 drops; env. trades 77.7% refer"
+      "impact": "18\u201344 drops; env. trades 76.9% refer (race at inf.)"
     },
     {
       "component_removed": "\u2212 MICE+Indicator (use Median Imp.)",

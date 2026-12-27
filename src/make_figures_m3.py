@@ -208,7 +208,7 @@ def make_fig8() -> None:
     ax.set_ylabel("Empirical CKD (Class-1) Coverage")
     ax.grid(alpha=0.25)
     ax.legend(loc="lower right", frameon=True, fontsize=8.0)
-    ax.set_title("A. CKD Coverage Guarantee (Blind NHANES)")
+    ax.set_title("A. Empirical CKD Coverage (Blind NHANES)")
 
     # Panel B: Average Set Size across treatments @ 90% nominal
     ax = axes[1]

@@ -92,7 +92,7 @@
 - **`raw`:** SHAP Spearman ρ = **`0.9025 ± 0.0654`**, Top-5 Jaccard = **`0.8102`**, PIA ρ = **`0.8390`**, SHAP-vs-PIA ρ = **`0.8198`**
 - **`smote`:** SHAP Spearman ρ = **`0.8432 ± 0.0945`**, Top-5 Jaccard = **`0.6877` (−12.25 pp!)** — SMOTE শুধু calibration নয়, **ব্যাখ্যাও (SHAP stability) অস্থির করে দেয়!**
 - **`ro_tl`:** SHAP Spearman ρ = **`0.8856 ± 0.0753`**, Top-5 Jaccard = **`0.7777`**
-- **Cross-Cohort SHAP Stability:** `NHANES_J vs NHANES_L` = **`1.0000`** | `NHANES_J vs UAE Tawam` (Stage 3–5) = **`0.9758`**
+- **Cross-Cohort SHAP Stability:** `NHANES_J vs NHANES_L` = **`1.0000`** *(Spearman rank agreement over 10 features from the same fitted model — modest sanity check, not strong external validation)* | `NHANES_J vs UAE Tawam` (Stage 3–5) = **`0.9758`**
 - **Top-5 Global Features (`raw`):** `age` (`0.5390`), `hypertension_hx` (`0.2934`), `hba1c` (`0.2180`), `sbp` (`0.1631`), `bmi` (`0.1501`) — সবকটিই সুপ্রতিষ্ঠিত non-renal cardiometabolic ঝুঁকি নির্দেশক।
 
 ### (খ) Subgroup Fairness & Calibration Audit (`xgb__raw_platt`, NHANES 2021–23, thr=0.1667)

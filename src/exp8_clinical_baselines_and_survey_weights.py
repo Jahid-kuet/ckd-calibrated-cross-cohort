@@ -225,7 +225,7 @@ def main() -> None:
         sc_lr.fit(sc_dev.reshape(-1, 1), y_dev)
         p_sc_l = sc_lr.predict_proba(sc_l.reshape(-1, 1))[:, 1]
 
-        models_ep: dict[str, np.ndarray] = {"Bang_SCORED_2007": p_sc_l}
+        models_ep: dict[str, np.ndarray] = {"Mod_Partial_SCORED_2007": p_sc_l}
         for label, feats in [
             ("Tier_0_ZeroLab_LGBM", tier0_feats),
             ("Tier_1B_Common10_LGBM", tier1b_feats),
@@ -320,8 +320,8 @@ def main() -> None:
     n_sc4 = int((scored_ge4_l.astype(bool) & valid_k).sum())
     n_kd = int((kdigo_rule_l.astype(bool) & valid_k).sum())
     matched_yield = [
-        workload_yield(scored_ge4_l.astype(bool), "Bang_SCORED_ge_4"),
-        workload_yield(match_workload_mask(p_t1b, n_sc4), "Tier_1B_LGBM_matched_to_SCORED_ge_4"),
+        workload_yield(scored_ge4_l.astype(bool), "Mod_Partial_SCORED_ge_4"),
+        workload_yield(match_workload_mask(p_t1b, n_sc4), "Tier_1B_LGBM_matched_to_Mod_Partial_SCORED_ge_4"),
         workload_yield(kdigo_rule_l.astype(bool), "KDIGO_Guideline_Rule"),
         workload_yield(match_workload_mask(p_t1b, n_kd), "Tier_1B_LGBM_matched_to_KDIGO_Rule"),
         workload_yield(p_t1b >= BAYES_5, "Tier_1B_LGBM_Bayes_5to1"),
@@ -361,7 +361,7 @@ def main() -> None:
 
     sw_rows = []
     for m_lbl, p_full in [
-        ("Bang_SCORED_2007", cached_kdigo_probs["Bang_SCORED_2007"]),
+        ("Mod_Partial_SCORED_2007", cached_kdigo_probs["Mod_Partial_SCORED_2007"]),
         ("Tier_0_ZeroLab_LGBM", cached_kdigo_probs["Tier_0_ZeroLab_LGBM"]),
         ("Tier_1B_Common10_LGBM_global", p_t1b),
         ("Tier_1B_Common10_LGBM_race_age_mc", p_t1b_mc),
@@ -416,8 +416,8 @@ def main() -> None:
         "strategies_millions_detected": {},
     }
     for s_name, mask_full in [
-        ("Bang_SCORED_ge_4", scored_ge4_l.astype(bool)),
-        ("Tier_1B_matched_to_SCORED_ge_4", match_workload_mask(p_t1b, n_sc4)),
+        ("Mod_Partial_SCORED_ge_4", scored_ge4_l.astype(bool)),
+        ("Tier_1B_matched_to_Mod_Partial_SCORED_ge_4", match_workload_mask(p_t1b, n_sc4)),
         ("KDIGO_Guideline_Rule", kdigo_rule_l.astype(bool)),
         ("Tier_1B_matched_to_KDIGO_Rule", match_workload_mask(p_t1b, n_kd)),
         ("Tier_1B_Bayes_5to1", p_t1b >= BAYES_5),
@@ -436,11 +436,16 @@ def main() -> None:
     out_json = {
         "seed": SEED,
         "bang_scored_caveat": (
-            "Model key 'Bang_SCORED_2007' denotes a modified partial non-renal proxy "
+            "Model key 'Mod_Partial_SCORED_2007' denotes a modified partial non-renal proxy "
             "omitting proteinuria/uACR (to prevent circular leakage) and peripheral "
             "vascular disease (PVD, unavailable in NHANES 2013-2023). The original "
             "Bang et al. (2007) score was developed for eGFR < 60 mL/min/1.73m2, not "
             "albuminuria-inclusive KDIGO CKD."
+        ),
+        "survey_weight_note": (
+            "us_adults_represented_millions sums WTMEC2YR over complete-case NHANES 2021-2023 "
+            "adults without renormalizing weights for missing-lab or KIQ022 exclusions, "
+            "so totals slightly undercount the full US adult population."
         ),
         "baselines_comparison": comp_rows,
         "nri_idi_delta_auc_vs_bang_scored": nri_tests,

@@ -16,25 +16,25 @@
 
 Script: [exp8_clinical_baselines_and_survey_weights.py](../src/exp8_clinical_baselines_and_survey_weights.py) | Outputs: `results/exp8_*`
 
-> **Fairness note:** Model key `Bang_SCORED_2007` denotes a **modified partial non-renal proxy** omitting proteinuria/uACR (to prevent circular leakage) and peripheral vascular disease (PVD, unavailable in NHANES 2013–2023). The original Bang et al. (2007) score was developed for `eGFR < 60 mL/min/1.73m²`, not albuminuria-inclusive KDIGO CKD.
+> **Fairness note:** Model key `Mod_Partial_SCORED_2007` denotes a **modified partial non-renal proxy** omitting proteinuria/uACR (to prevent circular leakage) and peripheral vascular disease (PVD, unavailable in NHANES 2013–2023). The original Bang et al. (2007) score was developed for `eGFR < 60 mL/min/1.73m²`, not albuminuria-inclusive KDIGO CKD.
 
-### 2.1 Blind `NHANES 2021–2023` (n = 5,516) vs Modified Partial Non-Renal `Bang_SCORED_2007`
+### 2.1 Blind `NHANES 2021–2023` (n = 5,516) vs Modified Partial Non-Renal `Mod_Partial_SCORED_2007`
 | Endpoint | Model | ROC-AUC | PR-AUC | Brier | ECE | ΔAUC (p) | cNRI | catNRI (@0.167) | IDI |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `ckd_kdigo` | `Bang_SCORED_2007` | 0.7688 | 0.4100 | 0.1203 | 0.0321 | ref | ref | ref | ref |
+| `ckd_kdigo` | `Mod_Partial_SCORED_2007` | 0.7688 | 0.4100 | 0.1203 | 0.0321 | ref | ref | ref | ref |
 | `ckd_kdigo` | **`Tier_0_ZeroLab_LGBM` ($0)** | **0.7978** | **0.4842** | 0.1140 | 0.0176 | **+0.0290 (`0.0000`)** | +0.251 | +0.090 | +0.0273 |
 | `ckd_kdigo` | **`Tier_1B_Common10_LGBM`** | **0.8033** | **0.5041** | 0.1123 | **0.0132** | **+0.0345 (`0.0000`)** | +0.251 | **+0.102** | +0.0395 |
 | `ckd_kdigo` | **`Tier_1C_CBC_LGBM`** | **0.8051** | **0.5117** | **0.1117** | 0.0157 | **+0.0363 (`0.0000`)** | **+0.351** | +0.093 | **+0.0493** |
-| `ckd_stage35` | `Bang_SCORED_2007` | 0.8490 | 0.2966 | 0.0640 | 0.0087 | ref | ref | ref | ref |
+| `ckd_stage35` | `Mod_Partial_SCORED_2007` | 0.8490 | 0.2966 | 0.0640 | 0.0087 | ref | ref | ref | ref |
 | `ckd_stage35` | **`Tier_1C_CBC_LGBM`** | **0.8675** | **0.3907** | **0.0606** | **0.0070** | **+0.0185 (`0.0000`)** | **+0.373** | **+0.072** | **+0.0296** |
-| `ckd_kdigo_high_risk` | `Bang_SCORED_2007` | 0.8464 | 0.2050 | 0.0386 | 0.0175 | ref | ref | ref | ref |
+| `ckd_kdigo_high_risk` | `Mod_Partial_SCORED_2007` | 0.8464 | 0.2050 | 0.0386 | 0.0175 | ref | ref | ref | ref |
 | `ckd_kdigo_high_risk` | **`Tier_1C_CBC_LGBM`** | **0.8701** | **0.3087** | **0.0368** | 0.0115 | **+0.0237 (`0.0020`)** | **+0.388** | **+0.101** | **+0.0464** |
 
 ### 2.2 Matched-Workload Undiagnosed CKD Yield (`KIQ022`) & US National Projections (`WTMEC2YR`)
-- **US adults represented:** **`221.3M`** | **KDIGO CKD:** **`30.8M`** | **Unaware (`KIQ022=No`):** **`26.1M (87.2% weighted)`**.
-- **Survey-weighted ROC-AUC:** `Bang_SCORED_2007` = `0.7783` (`PR 0.3844`) vs `Tier_0_ZeroLab_LGBM` = `0.8054`, `Tier_1B_Common10_LGBM_global` = `0.8101`, **`Tier_1B_Common10_LGBM_race_age_mc` = `0.8131`** (`Brier 0.0939`).
-- **Matched workload (`48.3%` screened):** `Bang_SCORED >= 4` detects **`611/786 (77.7%, NNS 4.18)`** vs `Tier_1B_LGBM` **`660/786 (84.0%, NNS 3.87)`** (**+49 more undiagnosed CKD cases**, or **+2.8M more US adults** at identical lab workload!).
-- **Lower workload (`38.8%` screened, Bayes 5:1):** `Tier_1B_LGBM` detects **`612/786 (77.9%, NNS 3.36)`** — matching `Bang_SCORED >= 4` while sparing **`9.5%` of the entire population** from unnecessary lab tests!
+- **US adults represented:** **`221.3M`** *(un-renormalized complete-case sum of `WTMEC2YR` after missing-lab/`KIQ022` exclusions — slightly undercounts total US adults)* | **KDIGO CKD:** **`30.8M`** | **Unaware (`KIQ022=No`):** **`26.1M (87.2% weighted)`**.
+- **Survey-weighted ROC-AUC:** `Mod_Partial_SCORED_2007` = `0.7783` (`PR 0.3844`) vs `Tier_0_ZeroLab_LGBM` = `0.8054`, `Tier_1B_Common10_LGBM_global` = `0.8101`, **`Tier_1B_Common10_LGBM_race_age_mc` = `0.8131`** (`Brier 0.0939`).
+- **Matched workload (`48.3%` screened):** `Mod_Partial_SCORED_ge_4` detects **`611/786 (77.7%, NNS 4.18)`** vs `Tier_1B_LGBM` **`660/786 (84.0%, NNS 3.87)`** (**+49 more undiagnosed CKD cases**, or **+2.8M more US adults** at identical lab workload!).
+- **Lower workload (`38.8%` screened, Bayes 5:1):** `Tier_1B_LGBM` detects **`612/786 (77.9%, NNS 3.36)`** — matching `Mod_Partial_SCORED_ge_4` while sparing **`9.5%` of the entire population** from unnecessary lab tests!
 
 ![Clinical baselines and CDC survey-weighted projections](../figures/fig11_clinical_baselines_and_survey_weights.png)
 
@@ -57,7 +57,7 @@ Directly solves the Milestone 3 discovery where global class-conditional Mondria
 | **`xgb`** | **`age_class_gc_mcp`** | 0.871 | **0.913** | **0.859** | 0.851 | 1.606 | 28.5% (0.922) |
 | **`xgb`** | **`race_class_gc_mcp`** | **0.927** | 0.670 | 0.670 | **0.917** | 1.592 | 28.4% (0.956) |
 
-- **Key scientific insight:** `age_class_gc_mcp` boosts young-adult (`18–44`) CKD coverage by **+33.9 pp** (LGBM) / **+30.4 pp** (XGB) with minimal efficiency cost (`+0.05` set size), while `race_class_gc_mcp` lifts worst-race CKD coverage above **91%**. Combining racial multicalibration *with* age-only quantiles slightly degrades worst-race coverage (`0.851 → 0.783`), confirming probability recalibration and conformal conditioning must target aligned strata.
+- **Key scientific insight:** `age_class_gc_mcp` boosts young-adult (`18–44`) CKD coverage by **+33.9 pp** (LGBM) / **+30.4 pp** (XGB) with minimal efficiency cost (`+0.05` set size), while `race_class_gc_mcp` *(note: **requires race/ethnicity at inference** to select the quantile stratum)* lifts worst-race CKD coverage above **91%**. Combining racial multicalibration *with* age-only quantiles slightly degrades worst-race coverage (`0.851 → 0.783`), confirming probability recalibration and conformal conditioning must target aligned strata.
 
 ![Group-conditional Mondrian conformal prediction](../figures/fig12_group_conditional_conformal.png)
 
@@ -94,7 +94,7 @@ Script: [exp11_multitask_kdigo_phenotypes.py](../src/exp11_multitask_kdigo_pheno
 | `xgb` (single-task) | 0.8020 / 0.5036 | 0.8599 / 0.3636 (0.0089) | 0.7331 | 0.8599 / 0.2510 |
 | `histgb` (single-task) | 0.8020 / **0.5081** | 0.8598 / 0.3636 (0.0098) | 0.7289 | 0.8590 / 0.2638 |
 
-- **Novel Confirmatory-Lab Routing:** On exclusive blind-test CKD cases (`311` Stage 3–5 only vs `493` Albuminuria-only), **`DualHeadTabResNet`** achieves **`BAcc = 71.9%`** (**`83.9%`** eGFR-only recall, **`59.8%`** Albuminuria-only recall), beating `DualHead_LGBM_Union` (`70.4%`).
+- **Novel Confirmatory-Lab Routing:** On exclusive blind-test CKD cases (`311` Stage 3–5 only vs `493` Albuminuria-only), **`DualHeadTabResNet`** achieves **`BAcc = 71.9%`** (**`83.9%`** eGFR-only recall, **`59.8%`** Albuminuria-only recall), beating `DualHead_LGBM_Union` (`70.4%`). *(Caveat: conditional on exclusive true CKD positives only — does not evaluate routing of false positives.)*
 
 ![Multi-task dual-head KDIGO phenotype screening](../figures/fig14_multitask_kdigo_phenotypes.png)
 

@@ -74,13 +74,15 @@ def test_enriched_nhanes_schema_and_no_cvd_leak() -> None:
     assert set(nh_l["ckd_kdigo_high_risk"].unique()).issubset({0, 1})
 
 
-def test_exp8_beats_bang_scored_and_survey_weights() -> None:
+def test_exp8_beats_mod_partial_scored_and_survey_weights() -> None:
     df_c = pd.read_csv(RESULTS_DIR / "exp8_baselines_comparison.csv")
     df_s = pd.read_csv(RESULTS_DIR / "exp8_survey_weighted.csv")
+    assert "Bang_SCORED_2007" not in set(df_c["model"])
+    assert "Bang_SCORED_2007" not in set(df_s["model"])
     for ep in ["ckd_kdigo", "ckd_stage35", "ckd_kdigo_high_risk"]:
         sub = df_c[df_c["endpoint"] == ep].set_index("model")
-        assert sub.loc["Tier_1B_Common10_LGBM", "roc_auc"] > sub.loc["Bang_SCORED_2007", "roc_auc"]
-        assert sub.loc["Tier_1C_CBC_LGBM", "roc_auc"] > sub.loc["Bang_SCORED_2007", "roc_auc"]
+        assert sub.loc["Tier_1B_Common10_LGBM", "roc_auc"] > sub.loc["Mod_Partial_SCORED_2007", "roc_auc"]
+        assert sub.loc["Tier_1C_CBC_LGBM", "roc_auc"] > sub.loc["Mod_Partial_SCORED_2007", "roc_auc"]
     assert (df_s["weighted_roc_auc"] > 0.75).all()
     assert (df_s["us_adults_represented_millions"] > 150.0).all()
 

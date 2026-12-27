@@ -59,7 +59,7 @@ FIGURES_CATALOG = [
     {"file": "fig9_deep_tabular_and_cost_ladder.png", "milestone": "M3", "title": "Fig 9 — Deep Tabular, Stacking & 4-Tier Cost Ladder"},
     {"file": "fig10_stress_and_sample_efficiency.png", "milestone": "M3", "title": "Fig 10 — Sample Efficiency, Missing-Lab & Noise Stress Tests"},
     {"file": "fig11_clinical_baselines_and_survey_weights.png", "milestone": "M4", "title": "Fig 11 — ML Tiers vs Mod. Partial SCORED (2007) & US Projections"},
-    {"file": "fig12_group_conditional_conformal.png", "milestone": "M4", "title": "Fig 12 — Group-Conditional Mondrian Conformal (GC-MCP)"},
+    {"file": "fig12_group_conditional_conformal.png", "milestone": "M4", "title": "Fig 12 — Empirical Group-Conditional Conformal (GC-MCP)"},
     {"file": "fig13_tawam_survival_transfer.png", "milestone": "M4", "title": "Fig 13 — 9-Year UAE Tawam Kaplan–Meier & Survival Transfer"},
     {"file": "fig14_multitask_kdigo_phenotypes.png", "milestone": "M4", "title": "Fig 14 — Dual-Head Multi-Task KDIGO & Lab Routing Matrix"},
     {"file": "fig15_patient_triage_vignettes.png", "milestone": "M4", "title": "Fig 15 — Patient-Level Triage Vignettes & Local SHAP"},
@@ -177,7 +177,7 @@ def load_evidence_payload() -> dict[str, Any]:
     e11 = json.loads((RESULTS_DIR / "exp11_multitask_phenotypes.json").read_text(encoding="utf-8"))
 
     # Pull exact verified headline numbers dynamically (zero hardcoding)
-    sc_row = next(r for r in e8["baselines_comparison"] if r["endpoint"] == "ckd_kdigo" and r["model"] == "Bang_SCORED_2007")
+    sc_row = next(r for r in e8["baselines_comparison"] if r["endpoint"] == "ckd_kdigo" and r["model"] == "Mod_Partial_SCORED_2007")
     t0_row = next(r for r in e8["baselines_comparison"] if r["endpoint"] == "ckd_kdigo" and r["model"] == "Tier_0_ZeroLab_LGBM")
     t1b_row = next(r for r in e8["baselines_comparison"] if r["endpoint"] == "ckd_kdigo" and r["model"] == "Tier_1B_Common10_LGBM")
     t1c_hr = next(r for r in e8["baselines_comparison"] if r["endpoint"] == "ckd_kdigo_high_risk" and r["model"] == "Tier_1C_CBC_LGBM")

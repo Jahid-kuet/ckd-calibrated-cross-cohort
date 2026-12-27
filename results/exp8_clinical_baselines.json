@@ -1,9 +1,11 @@
 {
   "seed": 42,
+  "bang_scored_caveat": "Model key 'Mod_Partial_SCORED_2007' denotes a modified partial non-renal proxy omitting proteinuria/uACR (to prevent circular leakage) and peripheral vascular disease (PVD, unavailable in NHANES 2013-2023). The original Bang et al. (2007) score was developed for eGFR < 60 mL/min/1.73m2, not albuminuria-inclusive KDIGO CKD.",
+  "survey_weight_note": "us_adults_represented_millions sums WTMEC2YR over complete-case NHANES 2021-2023 adults without renormalizing weights for missing-lab or KIQ022 exclusions, so totals slightly undercount the full US adult population.",
   "baselines_comparison": [
     {
       "endpoint": "ckd_kdigo",
-      "model": "Bang_SCORED_2007",
+      "model": "Mod_Partial_SCORED_2007",
       "roc_auc": 0.7688,
       "pr_auc": 0.41,
       "brier": 0.1203,
@@ -59,7 +61,7 @@
     },
     {
       "endpoint": "ckd_stage35",
-      "model": "Bang_SCORED_2007",
+      "model": "Mod_Partial_SCORED_2007",
       "roc_auc": 0.849,
       "pr_auc": 0.2966,
       "brier": 0.064,
@@ -115,7 +117,7 @@
     },
     {
       "endpoint": "ckd_kdigo_high_risk",
-      "model": "Bang_SCORED_2007",
+      "model": "Mod_Partial_SCORED_2007",
       "roc_auc": 0.8464,
       "pr_auc": 0.205,
       "brier": 0.0386,
@@ -435,7 +437,7 @@
   ],
   "matched_workload_undiagnosed_yield": [
     {
-      "rule": "Bang_SCORED_ge_4",
+      "rule": "Mod_Partial_SCORED_ge_4",
       "n_flagged": 2557,
       "pct_population_flagged": 48.26,
       "undiagnosed_detected": 611,
@@ -443,7 +445,7 @@
       "nns": 4.18
     },
     {
-      "rule": "Tier_1B_LGBM_matched_to_SCORED_ge_4",
+      "rule": "Tier_1B_LGBM_matched_to_Mod_Partial_SCORED_ge_4",
       "n_flagged": 2557,
       "pct_population_flagged": 48.26,
       "undiagnosed_detected": 660,
@@ -485,7 +487,7 @@
   ],
   "survey_weighted_metrics": [
     {
-      "model": "Bang_SCORED_2007",
+      "model": "Mod_Partial_SCORED_2007",
       "n_unweighted": 5516,
       "us_adults_represented_millions": 221.33,
       "weighted_prevalence_pct": 13.9,
@@ -584,12 +586,12 @@
     "us_unaware_ckd_adults_millions": 26.14,
     "us_unaware_pct_weighted": 87.21,
     "strategies_millions_detected": {
-      "Bang_SCORED_ge_4": {
+      "Mod_Partial_SCORED_ge_4": {
         "screened_millions": 74.34,
         "undiagnosed_detected_millions": 17.59,
         "pct_us_undiagnosed_detected": 67.3
       },
-      "Tier_1B_matched_to_SCORED_ge_4": {
+      "Tier_1B_matched_to_Mod_Partial_SCORED_ge_4": {
         "screened_millions": 79.56,
         "undiagnosed_detected_millions": 20.37,
         "pct_us_undiagnosed_detected": 77.91

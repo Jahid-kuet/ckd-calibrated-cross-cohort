@@ -53,7 +53,7 @@ Script: [exp13_shift_adaptive_conformal_and_readiness.py](../src/exp13_shift_ada
 - `unweighted_us_marginal_cp`: `Marg = 0.8758`, **`Cov1 = 0.0000`**, `Cov0 = 0.9885`, `Size = 0.9796`, `Neg = 98.0%`.
 - `weighted_us_marginal_cp`: `Marg = 0.8839`, **`Cov1 = 0.0000`**, `Cov0 = 0.9977`, `Size = 0.9939`, `Neg = 99.4%`.
 - **`unweighted_us_mondrian_cp`:** `Marg = 0.9084`, **`Cov1 = 0.9107`** (highest incident CKD coverage!), `Cov0 = 0.9080`, `Size = 1.3890`, `Neg = 49.5%`.
-- **`weighted_us_mondrian_cp` (`ESS = 1,137.5 / 3,149`):** `Marg = 0.9430`, **`Cov1 = 0.8929`** (slightly *below* unweighted `0.9107`), `Cov0 = 0.9494`, `Size = 1.3747`, `Neg = 56.0%`. Class-conditional Mondrian splitting itself prevents the marginal collapse; density-ratio weighting improves marginal coverage and rule-out efficiency, not minority-class coverage.
+- **`weighted_us_mondrian_cp` (5-fold cross-fitted domain weights, `ESS = 1,118.3 / 3,149`):** `Marg = 0.9430`, **`Cov1 = 0.8929`** (slightly *below* unweighted `0.9107`), `Cov0 = 0.9494`, `Size = 1.3747`, `Neg = 56.0%`. Class-conditional Mondrian splitting itself prevents the marginal collapse; density-ratio weighting improves marginal coverage and rule-out efficiency, not minority-class coverage. *(Caveat: density-ratio weighted CP assumes invariant $P(Y \mid X)$ across domains, which fails by construction under US prevalent → UAE 9-year incident transfer — interpret as an empirical stress check, not a theoretical guarantee.)*
 
 **B. Online Adaptive Conformal Inference (ACI, Gibbs & Candès NeurIPS 2021) Under Abrupt Referral-Clinic Shock (`prev 7.5% → 25.2%` @ `t=2,500`):**
 All baselines reported side by side (including `static_mondrian`):

@@ -1,7 +1,8 @@
 {
   "seed": 42,
-  "tawam_task_note": "Cross-task transfer evaluation: NHANES development target is prevalent CKD Stage 3-5 (ckd_stage35), whereas UAE Tawam target is longitudinal 9-year incident CKD Stage 3-5 progression (event_ckd35).",
-  "tawam_importance_weight_ess": 1137.5,
+  "tawam_task_note": "Cross-task transfer evaluation: NHANES development target is prevalent CKD Stage 3-5 (ckd_stage35), whereas UAE Tawam target is longitudinal 9-year incident CKD Stage 3-5 progression (event_ckd35). Density-ratio weighted conformal prediction assumes invariant P(Y|X) across domains, which is violated by construction under prevalent-to-incident transfer. Domain-classifier weights are 5-fold cross-fitted out-of-sample, and Part A results should be interpreted as an empirical stress check rather than a theoretical coverage guarantee.",
+  "domain_weights_cross_fitted": true,
+  "tawam_importance_weight_ess": 1118.3,
   "tawam_weighted_conformal": [
     {
       "method": "unweighted_us_marginal_cp",
@@ -17,8 +18,8 @@
     },
     {
       "method": "weighted_us_marginal_cp",
-      "q0": 0.4748,
-      "q1": 0.4748,
+      "q0": 0.4765,
+      "q1": 0.4765,
       "marginal_coverage": 0.8839,
       "class1_ckd_coverage": 0.0,
       "class0_nonckd_coverage": 0.9977,

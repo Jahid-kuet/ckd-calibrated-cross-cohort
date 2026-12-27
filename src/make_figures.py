@@ -165,7 +165,7 @@ def make_fig3(exp2_df: pd.DataFrame) -> None:
         if met == "roc_auc":
             ax.set_ylim(0.55, 0.90)
 
-    fig.suptitle("US NHANES 2017–18 → UAE Tawam Hospital (Stage 3–5 CKD, 20 Repeated 20/80 Splits)", fontsize=11.5, fontweight="bold", y=1.01)
+    fig.suptitle("Cross-Task Transfer: US Prevalent → UAE 9-Yr Incident CKD 3–5 (20 × 20/80 Splits)", fontsize=11.2, fontweight="bold", y=1.01)
     fig.tight_layout()
     fig.savefig(FIG_DIR / "fig3_cross_cohort_adaptation.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
