@@ -213,7 +213,12 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     # CDC complex survey design weights (used ONLY for population-weighted inference; NOT in TIER1!)
     # Note: NHANES 2021-2023 requires phlebotomy weight WTPH2YR for blood analytes (BIOPRO_L).
     out["wtmec2yr"] = pd.to_numeric(df["WTMEC2YR"], errors="coerce") if "WTMEC2YR" in df.columns else np.nan
-    out["wtph2yr"] = pd.to_numeric(df["WTPH2YR"], errors="coerce") if "WTPH2YR" in df.columns else out["wtmec2yr"]
+    if "WTPH2YR" in df.columns:
+        out["wtph2yr"] = pd.to_numeric(df["WTPH2YR"], errors="coerce")
+    elif suffix == "L":
+        raise ValueError("WTPH2YR phlebotomy weight is required for NHANES 2021-2023 (Cycle L).")
+    else:
+        out["wtph2yr"] = out["wtmec2yr"]
     out["sdmvpsu"] = pd.to_numeric(df["SDMVPSU"], errors="coerce") if "SDMVPSU" in df.columns else np.nan
     out["sdmvstra"] = pd.to_numeric(df["SDMVSTRA"], errors="coerce") if "SDMVSTRA" in df.columns else np.nan
 

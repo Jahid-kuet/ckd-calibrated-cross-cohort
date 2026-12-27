@@ -1,0 +1,5 @@
+matched_to_reference,target_w_sensitivity,model,ref_tests_per_1000,model_tests_per_1000,tests_saved_per_1000,tests_saved_ci_lo,tests_saved_ci_hi,us_millions_tests_saved,p_value
+Mod_Partial_SCORED_ge_4,0.6872,Tier_0_ZeroLab_LGBM,335.2,275.3,59.9,45.9,73.3,15.19,0.00399
+Mod_Partial_SCORED_ge_4,0.6872,Tier_1B_Common10_LGBM,335.2,260.6,74.6,60.3,87.7,18.92,0.00399
+KDIGO_Guideline_Rule,0.8021,Tier_0_ZeroLab_LGBM,460.7,422.9,37.8,27.7,47.5,9.6,0.00399
+KDIGO_Guideline_Rule,0.8021,Tier_1B_Common10_LGBM,460.7,400.3,60.4,50.4,70.7,15.33,0.00399

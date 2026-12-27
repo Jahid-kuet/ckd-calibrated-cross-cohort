@@ -22,7 +22,7 @@ A fully reproducible, leak-free, zero-private-data research repository addressin
 ckd_research/
 ├── src/
 │   ├── download_data.py                  # Fetches all 6 legal public cohorts + MCQ + SHA-256 manifest
-│   ├── harmonize.py                      # CKD-EPI 2021 & EKFC 2021 eGFR, KDIGO tiers, WTMEC2YR, metabolic surrogates
+│   ├── harmonize.py                      # CKD-EPI 2021 & EKFC 2021 eGFR, KDIGO tiers, WTMEC2YR/WTPH2YR, metabolic surrogates
 │   ├── metrics_utils.py                  # ECE, Platt, bootstrap CIs, Holm, DCA
 │   ├── survival_utils.py                 # Penalized Cox PH, Harrell C, KM, log-rank, IPCW AUC/Brier
 │   ├── audit_gaps.py                     # Milestone 1: Empirical proof of 4 research gaps
@@ -33,7 +33,7 @@ ckd_research/
 │   ├── exp5_conformal_uncertainty.py     # Milestone 3: Mondrian split conformal & selective referral
 │   ├── exp6_deep_tabular_and_cost_ladder.py # Milestone 3: TabResNet, FT-Transformer, stacking & cost ladder
 │   ├── exp7_stress_and_sample_efficiency.py # Milestone 3: sample efficiency, missing-lab & noise stress
-│   ├── exp8_clinical_baselines_and_survey_weights.py # Milestone 4: Mod. partial SCORED, NRI/IDI & WTMEC2YR
+│   ├── exp8_clinical_baselines_and_survey_weights.py # Milestone 4: Mod. partial SCORED, NRI/IDI & WTPH2YR
 │   ├── exp9_group_conditional_conformal.py # Milestone 4: Age×Class & Race×Class GC-MCP
 │   ├── exp10_survival_transfer_tawam.py  # Milestone 4: 9-yr UAE Tawam survival transfer & KM
 │   ├── exp11_multitask_kdigo_phenotypes.py # Milestone 4: DualHeadTabResNet & lab routing
@@ -42,7 +42,8 @@ ckd_research/
 │   ├── exp14_intersectional_conformal_and_recourse.py # Milestone 6: H-GC-MCP, Max-Envelope & counterfactual recourse
 │   ├── exp15_health_economics_and_ablation.py # Milestone 6: LMIC/US economics, Murphy Brier & full ablation
 │   ├── exp16_end_to_end_conformal_fair_net.py # Milestone 7: End-to-end differentiable CAL-CON-MT ablation
-│   ├── exp17_core5_publication_rigor.py  # Milestone 8: Core-5 SAP, 10-seed, PSU CIs, exact CP, 50-split Tawam
+│   ├── exp17_core5_publication_rigor.py  # Milestone 8: Core-5 SAP, 10-seed, Rao-Wu PSU CIs, exact CP, 50-split Tawam
+│   ├── exp18_survey_weighted_conformal_and_test_budget.py # Milestone 9: Race-free SD-GC-MCP & fixed test-budget triage
 │   ├── clinical_triage_engine.py         # Milestone 4: Deployable 253 KB triage engine + local SHAP
 │   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
 │   ├── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
@@ -50,7 +51,8 @@ ckd_research/
 │   ├── make_figures_m5.py                # Milestone 5 figures (fig16–fig17)
 │   ├── make_figures_m6.py                # Milestone 6 figures (fig18–fig19)
 │   ├── make_figures_m7.py                # Milestone 7 figure (fig20)
-│   └── make_figures_m8.py                # Milestone 8 figure (fig21)
+│   ├── make_figures_m8.py                # Milestone 8 figure (fig21)
+│   └── make_figures_m9.py                # Milestone 9 figure (fig22)
 ├── web/
 │   ├── app.py                            # Zero-dependency ThreadingHTTPServer API & static host
 │   └── static/                           # Offline-capable SPA (index.html, style.css, app.js)
@@ -58,8 +60,9 @@ ckd_research/
 │   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
 ├── tests/                                # Automated integrity & invariant test suite (M1–M7 + Web)
 ├── results/                              # Tracked manifests, JSON/CSV outputs & triage engine artifact
-├── figures/                              # 21 publication-quality (300 DPI) PNG figures
+├── figures/                              # 22 publication-quality (300 DPI) PNG figures
 └── docs/
+    ├── MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md # Milestone 9: Auto-generated SD-GC-MCP & test-budget tables
     ├── CORE_5_PAPER_SAP_AND_TABLES.md         # Milestone 8: Auto-generated Core-5 SAP & canonical tables
     ├── MILESTONE_1_GAP_VERIFICATION.md        # Gap audit report (Bangla + English)
     ├── MILESTONE_2_METHODOLOGY_AND_RESULTS.md # Milestone 2 methodology & results
@@ -93,7 +96,7 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (48 tests; 43 pass + 5 skip on fresh clone without raw data)
+# 4. Run full automated integrity & results test suite (52 tests; 47 pass + 5 skip on fresh clone without raw data)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 5. Launch the interactive local web demo (zero extra packages needed)
@@ -106,24 +109,37 @@ python -m venv --system-site-packages .venv
 A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + vanilla HTML/CSS/JS, works fully offline) exposing the trained `253 KB` `CKDTriageEngine`:
 
 - **Tab 1 — Patient Triage Calculator:** 5 one-click clinical vignette presets (including **Zero-Lab Rural Clinic** missing HbA1c & Cholesterol), live **90% Age×Class GC-MCP** triage badge (`SKIP_LAB` / `REFER_LAB` / `PRIORITY_REFER`), 4 calibrated risk gauges (note: `Race×Age` recalibration is **race-aware at inference**, while the base tree model is race-free), **Modified Partial Bang SCORED (2007)** lower-bound comparison, dual-phenotype first-test routing (`Serum Creatinine / eGFR` vs `Urine ACR`), and live SVG diverging **local TreeSHAP** attributions.
-- **Tab 2 — Research Evidence & 21 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2`–`M8`), and click-to-zoom lightbox viewer for all 21 300-DPI figures.
+- **Tab 2 — Research Evidence & 22 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2`–`M9`), and click-to-zoom lightbox viewer for all 22 300-DPI figures.
 - **API Endpoints:** `GET /api/health`, `GET /api/presets`, `GET /api/evidence`, `POST /api/predict` (strict input validation + path-traversal guards on `/static/` and `/figures/`).
 
 > **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
 
+## Headline Milestone 9 Results — Survey-Design-Aware Group Conformal & Fixed Lab-Test Budget (Race-Free; See `docs/MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md`)
+
+- **Survey-Design-Aware `Age×Class` Conformal (`SD-GC-MCP`, strictly race-free, `WTPH2YR` post-stratified `253.64M`, 500 Rao–Wu reps):**
+  - `unweighted_class_mondrian` drops **below 90%** in the US population (**`wCKD = 0.8791 [0.8542, 0.9037]`**, `18–44 = 0.5653`).
+  - `survey_weighted_class_mondrian` restores overall population coverage (**`wCKD = 0.9170 [0.8942, 0.9392]`**, `Size = 1.5263`, `Refer = 52.6%`).
+  - **`sd_age_class_gc_mcp`** achieves **`wCKD = 0.9373 [0.9125, 0.9635]`**, **`18–44 = 0.9429`** (and exceeds 90% point coverage on all 5 evaluated groups simultaneously — at the conservative `w_test = max(w)` trade-off of `Size = 1.7316`, `Refer = 73.2%`).
+- **Fixed Lab-Test Budget Triage (Per 1,000 US Adults, Paired Rao–Wu 95% CIs):**
+  - At **`Mod_Partial_SCORED_ge_4` budget (`335.2 / 1,000`):** `Tier_1B_Common10_LGBM` misses **`33.5`** vs `43.9` CKD / 1,000 (`Δ = −10.4`); `Tier_0_ZeroLab_LGBM` misses `36.7` (`Δ = −7.2`).
+  - At **`KDIGO_Guideline_Rule` budget (`460.7 / 1,000`):** `Tier_1B` misses **`24.1`** vs `27.8` (`Δ = −3.7`), while `SD_GC_MCP_cal_alpha_0.425` (`465.1 / 1,000`) trades higher overall misses (`42.2`) to halve **`18–44` young-adult missed CKD (`36.2 → 17.8 / 1,000` young adults)**.
+- **Lab Tests Saved at Matched Guideline CKD Sensitivity (Paired Rao–Wu 95% CIs):**
+  - Matching `Mod_Partial_SCORED_ge_4`: `Tier_1B` saves **`74.6 / 1,000 [60.3, 87.7]` (`18.9M` US tests, `p = 0.00399`)**; `Tier_0` saves **`59.9 / 1,000 [45.9, 73.3]` (`15.2M` US tests)**.
+  - Matching `KDIGO_Guideline_Rule`: `Tier_1B` saves **`60.4 / 1,000 [50.4, 70.7]` (`15.3M` US tests, `p = 0.00399`)**; `Tier_0` saves **`37.8 / 1,000 [27.7, 47.5]` (`9.6M` US tests)**.
+
 ## Headline Milestone 8 Results — Core-5 Statistical Rigor (Audit-Clean; See `docs/CORE_5_PAPER_SAP_AND_TABLES.md`)
 
 - **Post Hoc Primary Hypothesis Family (4 tests, Holm-Bonferroni, `(k+1)/(B+1)` p-value floor — zero `p=0.00000`):**
-  - `H1` (`lgbm_j_platt` vs **recalibrated** `lgbm_j_ro_tl_platt`, non-strawman): **`ΔROC-AUC = +0.0046 [+0.0014, +0.0079]`**, **`p_raw = 0.00400, p_holm = 0.01596`**.
-  - `H2` (`NHANES 2013–18` vs `2017–18` scaling): **`ΔROC-AUC = +0.0059 [+0.0018, +0.0099]`**, **`p_raw = 0.00999, p_holm = 0.01998`**.
+  - `H1` (`lgbm_j_platt` vs **recalibrated** `lgbm_j_ro_tl_platt`, primary **`ΔECE`** — zero outcome switching): **`ΔECE = −0.0022 [−0.0086, +0.0066]`**, **`p_raw = 0.76523, p_holm = 1.00000`** (**null after recalibration**: Platt rescues `RO+TL`'s calibration damage; uncalibrated `RO+TL` replication `ΔECE = −0.2152`; secondary `seed42 ΔAUC = +0.0046`, 10-seed mean `ΔAUC = +0.0024`).
+  - `H2` (`NHANES 2013–18` vs `2017–18` scaling): **`ΔROC-AUC = +0.0059 [+0.0018, +0.0099]`**, **`p_raw = 0.00999, p_holm = 0.02997`**.
   - `H3` (`Tier_1B_LGBM` vs `Mod_Partial_SCORED_2007`, Rao–Wu `m_h−1=1`, `2×` rescaled, replicate post-stratified **`WTPH2YR` `253.64M`**): **`ΔwAUC = +0.0324 [+0.0174, +0.0446]`**, **`p_raw = 0.00399, p_holm = 0.01596`**.
-  - `H4` (50-split cross-task transfer, US prevalent → UAE 9-yr incident, **Nadeau–Bengio corrected resampled t-test**, `df=49`): **`ΔROC-AUC = +0.0326 [−0.0778, +0.1430]`**, `t = 0.593`, **`p_raw = 0.55592, p_holm = 0.55592`** (**not statistically significant** after accounting for split overlap; `ΔBrier = −0.0292 [−0.0682, +0.0098]`, `p = 0.13877`).
+  - `H4` (50-split cross-task transfer, US prevalent → UAE 9-yr incident, **Nadeau–Bengio corrected resampled t-test**, `df=49`): **`ΔROC-AUC = +0.0326 [−0.0778, +0.1430]`**, `t = 0.593`, **`p_raw = 0.55592, p_holm = 1.00000`** (**not statistically significant** after accounting for split overlap; `ΔBrier = −0.0292 [−0.0682, +0.0098]`, `p = 0.13877`).
 - **Descriptive Subgroup Conformal Summary (no tautological nested-set p-value):** Exact finite-sample `age_class_gc_mcp` lifts `18–44` CKD coverage from `0.5670` → **`0.8965`** across 10 splits (`Size = 1.5914`, `Skip = 29.4%` vs legacy `0.9000 / 1.6058 / 28.1%`).
-- **Per-Variant Conformal Calibration (Part D, 80/20 split):** `Default_RaceFree__GlobalPlatt_AgeClassGC` (`Size 1.5845, Refer 58.45%, WAge 0.848, WRace 0.849`) vs `RaceFree__AgeSexMultical_AgeClassGC` (`1.5794 / 57.94% / 0.832 / 0.844`) vs `RaceAware_Prob__RaceAgeMultical_AgeClassGC` (`1.5796 / 57.96% / 0.840 / 0.783`) vs `RaceAware_Conf__GlobalPlatt_MaxEnvelopeGC` (`1.7634 / 76.34% / 0.871 / 0.949`).
+- **Per-Variant Conformal Calibration (Part D, 80/20 split):** `Default_RaceFree__GlobalPlatt_AgeClassGC` (`Size 1.5845, Refer 58.45%, WAge 0.848, WRace 0.849`) vs `RaceFree__AgeSexMultical_AgeClassGC` (`1.5794 / 57.94% / 0.832 / 0.844`) vs `RaceAware_Prob__RaceAgeMultical_AgeClassGC` (`1.5796 / 57.96% / 0.840 / 0.783` — **degrades worst-race coverage!**) vs `RaceAware_Conf__GlobalPlatt_MaxEnvelopeGC` (`1.7634 / 76.34% / 0.871 / 0.949`). **`Default_RaceFree__GlobalPlatt_AgeClassGC` remains the recommended deployable default.**
 - **10-Seed Algorithmic/CV Stability (`seeds 42..51`; `subsample_freq=0`):** `lgbm_hij_platt` **`AUC 0.8027 ± 0.0003, PR 0.5035 ± 0.0010, ECE 0.0125 ± 0.0013, NB 0.0843 ± 0.0004`**.
 - **CDC `WTPH2YR` Rao–Wu PSU-Cluster Bootstrap (500 reps, replicate post-stratification `232.27M → 253.64M`):**
   - `KDIGO_Guideline_Rule` (`60.2%` screened): **`24.0M [22.1, 25.9]`** (highest raw count because it flags the most adults).
-  - `Tier_1B_matched_to_SCORED_ge_4` (`48.3%` screened): **`23.5M [21.7, 25.2]`** vs `Mod_Partial_SCORED_ge_4` (**`20.2M [18.5, 22.2]`**).
+  - `Tier_1B_matched_to_SCORED_ge_4` (`48.3%` screened): **`23.5M [21.7, 25.2]`** vs `Mod_Partial_SCORED_ge_4` (**`20.2M [18.5, 22.2]`**; paired `Δ = +3.26M [+1.70, +4.55]`, `p = 0.00399`).
   - `Tier_1B_Common10_LGBM_global` (`Bayes 5:1`): **`wAUC 0.8097 [0.7855, 0.8319]`**, `21.2M [19.5, 22.9]`.
 
 ## Headline Milestone 6 Results (See `docs/MILESTONE_6_FINAL_CONTRIBUTIONS.md`)
@@ -145,7 +161,7 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 
 ## Headline Milestone 4 Results (See `docs/MILESTONE_4_CLINICAL_TRANSLATION.md`)
 
-- **Outperforms Modified Partial `Mod_Partial_SCORED_2007` Across 3 Endpoints (`exp8` paired bootstrap; see `exp17` for `(k+1)/(B+1)` floor `p_holm = 0.01596`):** Note that our NHANES implementation (`Mod_Partial_SCORED_2007` key) is a **modified partial non-renal proxy omitting proteinuria/uACR (to avoid leakage) and PVD (unavailable in NHANES)**; original SCORED was developed for `eGFR < 60`, not albuminuria-inclusive KDIGO CKD. On blind `NHANES 2021–2023`, `Tier_0_ZeroLab_LGBM` ($0 lab) beats this proxy by **`+0.0290` AUC** (`0.7978` vs `0.7688`, `PR +7.42 pp`), `Tier_1B_Common10_LGBM` by **`+0.0345` AUC**, and `Tier_1C_CBC_LGBM` by **`+0.0363` AUC** (`ckd_kdigo_high_risk`: **`0.8701`**, `cNRI = +0.388`).
+- **Outperforms Modified Partial `Mod_Partial_SCORED_2007` Across 3 Endpoints (`exp8` descriptive deltas; `H3` `ckd_kdigo` post-stratified `WTPH2YR` `p_holm = 0.01596`):** Note that our NHANES implementation (`Mod_Partial_SCORED_2007` key) is a **modified partial non-renal proxy omitting proteinuria/uACR (to avoid leakage) and PVD (unavailable in NHANES)**; original SCORED was developed for `eGFR < 60`, not albuminuria-inclusive KDIGO CKD. On blind `NHANES 2021–2023`, `Tier_0_ZeroLab_LGBM` ($0 lab) beats this proxy by **`+0.0290` AUC** (`0.7978` vs `0.7688`, `PR +7.42 pp`), `Tier_1B_Common10_LGBM` by **`+0.0345` AUC**, and `Tier_1C_CBC_LGBM` by **`+0.0363` AUC** (`ckd_kdigo_high_risk`: **`0.8701`**, `cNRI = +0.388`).
 - **CDC Survey-Weighted US Projections (`WTPH2YR`, `232.3M` US adults complete-case; `253.6M` post-stratified in M8):** **`27.5M (87.1%)`** of **`32.5M`** US CKD adults are unaware. Weighted `Tier_1B_race_age_mc` reaches **AUC `0.8124`** (`PR 0.4874`). At the exact `48.3%` workload of `Mod_Partial_SCORED_ge_4`, our model detects **`660` vs `611`** undiagnosed CKD cases (**`21.4M` vs `18.4M` raw `WTPH2YR`**; **`23.5M` vs `20.2M` post-stratified**).
 - **Group-Conditional Conformal (`age_class_gc_mcp` / `race_class_gc_mcp`):** Fixes young-adult (`18–44`) CKD under-coverage from **`0.565 → 0.904`** (LGBM) and **`0.609 → 0.913`** (XGB); `race_class_gc_mcp` *(requires race at inference)* lifts worst-race CKD coverage from **`0.854 → 0.912`** / **`0.872 → 0.917`**.
 - **9-Year UAE Tawam Survival Transfer (`transfer_cox_ph`):** 20-split C-index **`0.8022 ± 0.017`** (`5-yr IPCW AUC 0.8321`), beating both zero-shot (`0.7682`) and Tawam-only Cox (`0.7951`). 5-fold OOF **C-index `0.8203`**, **log-rank `χ² = 61.09`, `p = 5.42 × 10⁻¹⁴`** (Low **`0.6%`** vs High **`26.8%`**).
@@ -159,16 +175,16 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 - **Undiagnosed CKD Yield (`KIQ022`):** **`85.6%`** of CKD cases (`786/918`; **`96.1%`** of albuminuria-only) are unaware. Our model flags **`77.9%`** of undiagnosed CKD at Bayes 5:1 (`NNS = 3.4` tests per new case) and **`88.3%`** at Bayes 10:1 (`NNS = 4.4`).
 - **Mondrian Split Conformal Selective Referral:** **Observed** ≥90% CKD coverage (`0.9187–0.9271`, 90% nominal target; formal finite-sample guarantee does *not* hold under temporal shift) on blind `NHANES 2021–2023`. `lgbm__raw_platt` rules out **`31.1%`** of patients (`{0}`, `NPV = 0.956`) and sharpens set size vs `SMOTE`/`RO+TL` — while uncovering a new gap: `18–44` CKD subgroup coverage drops to **`0.5826`**.
 - **Deep Tabular, Stacking & Cost Ladder:** PyTorch `TabResNet` (`0.7982`) and `Mini-FT-Transformer` (`0.7988`) beat `LogReg` (`0.7837`); `calibrated_stack_ensemble` reaches top **PR-AUC `0.5050`**. Zero-Lab (`8` features, $0 lab) keeps **99.5%** of lipid+HbA1c AUC (`0.7987`), while `+CBC Hemoglobin` reaches **AUC `0.8054` / PR-AUC `0.5140`** (`p_holm = 0.024`).
-- **Sample Efficiency & Stress Tests:** At `n_adapt = 25` UAE Tawam patients, `regularized_stacking_transfer` beats `Mumu RO+TL` retraining by **+14.1 pp AUC** (`0.7827` vs `0.6421`) and **5× lower ECE** (`0.0470` vs `0.2374`). `xgb_mice_ind` retains **AUC `0.7986`** even at **100%** simultaneous `hba1c` + `total_chol_mmol` missingness.
+- **Sample Efficiency & Stress Tests:** At `n_adapt = 25` UAE Tawam patients, `regularized_stacking_transfer` achieves higher point AUC than `Mumu RO+TL` retraining (**`0.7827` vs `0.6421`**, +14.1 pp) and **5× lower ECE** (`0.0470` vs `0.2374`; descriptive — see M8 Nadeau–Bengio test on 50 splits). `xgb_mice_ind` retains **AUC `0.7986`** even at **100%** simultaneous `hba1c` + `total_chol_mmol` missingness.
 
 ## Headline Milestone 2 Results (See `docs/MILESTONE_2_METHODOLOGY_AND_RESULTS.md`)
 
 - **Experiment 1 (NHANES 2017–18 → 2021–23, n=5,516, 10 non-renal features):**
   - `lgbm__raw_isotonic`: **ROC-AUC `0.8003`**, **PR-AUC `0.4967`**, **Brier `0.1130`**, **ECE `0.0166`**.
-  - `xgb__raw_platt` (OOF-selected): **ROC-AUC `0.7997`** vs `xgb__smote` (`0.7895`, `p_holm = 0.00000`) and `xgb__ro_tl` (`0.7956`, `p_holm = 0.02400`).
+  - `xgb__raw_platt` (OOF-selected): **ROC-AUC `0.7997`** vs `xgb__smote` (`0.7895`, `p_holm < 0.002`) and `xgb__ro_tl` (`0.7956`, `p_holm = 0.02400`).
   - At the clinical **Bayes 5:1 threshold (`p = 0.1667`)**: `xgb__raw_platt` achieves **BAcc `0.7437`** (`Sen 0.722 / Spe 0.765`), whereas uncalibrated `xgb__ro_tl` collapses to **BAcc `0.5636`** (`Sen 0.967 / Spe 0.160`).
 - **Experiment 2 (Cross-Task Transfer: US Prevalent CKD → UAE Tawam 9-Year Incident CKD Stage 3–5, 20 repeated 20/80 splits):**
-  - `regularized_stacking_transfer` (`lgbm`): **ROC-AUC `0.8222 ± 0.015`**, **PR-AUC `0.3628 ± 0.031`**, **Brier `0.0871`**, **ECE `0.0342`** — significantly outperforming both `zero_shot_source` (`0.7585`, `p_holm = 0.00000`) and Mumu-style `RO+TL` retraining (`0.7947`, `ECE 0.0884`, `p_holm ≤ 0.00352`).
+  - `regularized_stacking_transfer` (`lgbm`): **ROC-AUC `0.8222 ± 0.015`**, **PR-AUC `0.3628 ± 0.031`**, **Brier `0.0871`**, **ECE `0.0342`** (vs `zero_shot_source` `0.7585`, and `Mumu RO+TL` retraining `0.7947`, `ECE 0.0884`). *(Note: overlapping-split Wilcoxon tests in `exp2` overstate significance; under the proper 50-split **Nadeau–Bengio corrected t-test** in Milestone 8, `ΔAUC = +0.0326`, **`p = 0.55592`**, not significant.)*
 - **Experiment 3 (XAI Stability & Fairness Audit):**
   - `raw` LightGBM achieves **SHAP Spearman ρ `0.9025`** & **Top-5 Jaccard `0.8102`** vs `smote` (`0.8432`, Top-5 Jaccard **`0.6877`**).
   - Cross-cohort SHAP rank agreement (10 features, same fitted model — modest sanity check): `NHANES_J vs NHANES_L` = **`1.0000`**, `NHANES_J vs UAE Tawam` = **`0.9758`**.

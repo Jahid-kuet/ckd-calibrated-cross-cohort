@@ -7,7 +7,7 @@
 ## 1. One-Command Verification Checklist
 
 ```powershell
-# 1. Run full automated audit suite (48 tests across Milestones 1–8 + Web Demo)
+# 1. Run full automated audit suite (52 tests across Milestones 1–9 + Web Demo)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 2. (Optional) Re-download & verify SHA-256 checksums of all 6 public cohorts
@@ -33,7 +33,7 @@
 
 ---
 
-## 2. Complete Index of Experiments (17) & Figures (21)
+## 2. Complete Index of Experiments (18) & Figures (22)
 
 | Milestone | Scripts | Primary Outputs | Figures | Doc Log |
 |---|---|---|---|---|
@@ -45,6 +45,7 @@
 | **M6** Intersectional CP, Recourse, Econ & Ablation | `exp14_*`, `exp15_*` | `exp14_*`, `exp15_*` | `fig18`–`fig19` | [MILESTONE_6_FINAL_CONTRIBUTIONS.md](MILESTONE_6_FINAL_CONTRIBUTIONS.md) |
 | **M7** End-to-End `CAL-CON-MT` & Audit Polish | `exp16_end_to_end_conformal_fair_net.py` | `exp16_cal_con_mt*` | `fig20` | This guide |
 | **M8** Core-5 SAP, 10-Seed, PSU CIs & 50-Split | `exp17_core5_publication_rigor.py` | `exp17_*` | `fig21` | [CORE_5_PAPER_SAP_AND_TABLES.md](CORE_5_PAPER_SAP_AND_TABLES.md) |
+| **M9** Race-Free `SD-GC-MCP` & Test-Budget Triage | `exp18_survey_weighted_conformal_and_test_budget.py` | `exp18_*` | `fig22` | [MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md](MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md) |
 
 ---
 
@@ -75,7 +76,7 @@ Strict 80/20 split of `NHANES 2013–2018` (`fit=12,596`, `cal=3,149`) → blind
 5. **Single-seed deep learning sweeps locally:** Deterministic `seed=42` on CPU; multi-seed GPU scaling (`TabResNet` / `FT-Transformer`) is packaged cleanly in [kaggle_gpu_deep_tabular_ckd.ipynb](../notebooks/kaggle_gpu_deep_tabular_ckd.ipynb).
 6. **Research prototype only:** Explicitly not a cleared medical device or clinical diagnostic tool.
 7. **Race-aware recalibration, conformal race-conditioning & modified partial SCORED:** `race_age_multical` uses a race-free base model plus **race-aware post-hoc recalibration (requires race/ethnicity at inference)**; use `age_sex_multical` when race-free inference is required. Likewise, **`race_class_gc_mcp`, `hierarchical_eb_gc_mcp`, `max_envelope_gc_mcp`, and `Tier0_Conformal_TwoStage` select quantiles using race/ethnicity at inference** (race-conditional decisioning); use `age_class_gc_mcp` or `class_mondrian_cp` for race-free conformal inference. Model key `Mod_Partial_SCORED_2007` is a **modified partial non-renal proxy omitting proteinuria & PVD** (originally developed for `eGFR < 60`, not albuminuria-inclusive KDIGO CKD).
-8. **Fresh-clone test portability:** Tests that require gitignored `data/raw/*` or `data/processed/*.csv` are decorated with `@pytest.mark.skipif` so fresh clones pass cleanly without failing on absent raw files (43 passed, 5 skipped); running `download_data.py` + `harmonize.py` runs all 48 tests locally with 0 skips (including SEQN-overlap, schema, SHA-256, and CVD-leakage checks).
+8. **Fresh-clone test portability:** Tests that require gitignored `data/raw/*` or `data/processed/*.csv` are decorated with `@pytest.mark.skipif` so fresh clones pass cleanly without failing on absent raw files (47 passed, 5 skipped); running `download_data.py` + `harmonize.py` runs all 52 tests locally with 0 skips (including SEQN-overlap, schema, SHA-256, and CVD-leakage checks).
 9. **Conservative off-by-one conformal rank (resolved in M8):** Legacy `exp5` / `exp9` used `ceil((n+1)(1-alpha))/n` + `method="higher"` (one rank conservative, e.g., rank 92 vs 91 at `n=100`). `exp17` introduces exact `exact_conformal_quantile` (unit-tested in `test_milestone8.py`) and benchmarks exact vs legacy across 10 splits.
 10. **Download-time SHA-256 checksums & `WTPH2YR` survey weights (updated in M8):** `results/data_manifest.json` logs checksums computed at download time (integrity log, not pre-pinned provenance hashes). `exp8`, `exp15`, and `exp17` all use CDC **phlebotomy weight `WTPH2YR`** (required for blood analytes in NHANES 2021–2023; `232.27M` complete-case vs `253.64M` full `BIOPRO_L` adult target). `exp17` uses a **Rao–Wu (`m_h−1=1`, `2×` rescaled) PSU-cluster bootstrap (500 reps)** with post-stratification **re-estimated inside each replicate**.
 11. **Post hoc family, Nadeau–Bengio, multiplicity & tautological leakage demo:** `exp17` consolidates a **post hoc 4-hypothesis Holm-adjusted primary family** (using `(k+1)/(B+1)` p-value floors), **10-seed algorithmic/CV stability** (`subsample_freq=0` default), **per-variant conformal calibration**, and a **Nadeau–Bengio corrected resampled t-test** on 50 overlapping Tawam splits (`ΔAUC = +0.0326`, **`p = 0.55592`**, not significant!). In `audit_gaps.py`, adding creatinine to a creatinine-defined label (`0.49 → 0.74` PR-AUC) remains a **tautological magnitude illustration** of circular leakage.

@@ -9,7 +9,7 @@ Endpoints:
     GET  /figures/<file>       -> figures/*.png (path-traversal guarded)
     GET  /api/health           -> engine version & cohort status
     GET  /api/presets          -> 5 clinical vignette presets (incl. Zero-Lab Rural)
-    GET  /api/evidence         -> live verified metrics + 21 figures catalog
+    GET  /api/evidence         -> live verified metrics + 22 figures catalog
     POST /api/predict          -> validated CKDTriageEngine prediction + Mod. Partial SCORED
 """
 
@@ -69,6 +69,7 @@ FIGURES_CATALOG = [
     {"file": "fig19_health_economics_and_brier_decomp.png", "milestone": "M6", "title": "Fig 19 — Survey-Weighted Economics & 10-Bin Murphy Brier"},
     {"file": "fig20_cal_con_mt_ablation.png", "milestone": "M7", "title": "Fig 20 — End-to-End Differentiable CAL-CON-MT Ablation"},
     {"file": "fig21_core5_publication_rigor.png", "milestone": "M8", "title": "Fig 21 — Core-5 Publication Rigor (10-Seed, PSU CIs, 50-Split)"},
+    {"file": "fig22_survey_conformal_and_test_budget.png", "milestone": "M9", "title": "Fig 22 — Survey-Design-Aware Conformal & Fixed Test-Budget Triage"},
 ]
 
 ZERO_LAB_PRESET = {

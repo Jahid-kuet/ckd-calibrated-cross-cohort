@@ -815,8 +815,11 @@ def main() -> None:
 
     psu_rows = []
     full_idx = np.arange(len(y_l))
+    matched_diff_summary = {}
     for basis_lbl, w_vec, rep_ws in [("raw_wtph2yr", w_raw, rep_w_raw), ("post_stratified_wtph2yr", w_ps, rep_w_ps)]:
         tot_m = float(np.sum(w_vec) / 1e6)
+        rep_det_cache: dict[str, np.ndarray] = {}
+        pt_det_cache: dict[str, float] = {}
         for m_lbl, pr, fl in survey_models:
             pt = calc_sw(full_idx, w_vec, pr, fl)
             bm = {k: np.empty(N_BOOT_PSU, dtype=float) for k in pt.keys()}
@@ -824,18 +827,35 @@ def main() -> None:
                 bv = calc_sw(rep_idx[b], rep_ws[b], pr, fl)
                 for k, v in bv.items():
                     bm[k][b] = v
+            rep_det_cache[m_lbl] = bm["us_undiag_detected_millions"]
+            pt_det_cache[m_lbl] = pt["us_undiag_detected_millions"]
             row = {"weight_basis": basis_lbl, "us_adults_millions": round(tot_m, 2), "model": m_lbl}
             for k in pt.keys():
-                lo, hi = ci_pct(bm[k])
-                row[k] = round(pt[k], 4)
-                row[f"{k}_ci_lo"] = round(lo, 4)
-                row[f"{k}_ci_hi"] = round(hi, 4)
+                if k == "weighted_ece":
+                    # L1 ECE percentile bootstrap is upwardly biased; report point + Rao-Wu SD only
+                    row[k] = round(pt[k], 4)
+                    row["weighted_ece_rw_sd"] = round(float(np.std(bm[k], ddof=1)), 4)
+                else:
+                    lo, hi = ci_pct(bm[k])
+                    row[k] = round(pt[k], 4)
+                    row[f"{k}_ci_lo"] = round(lo, 4)
+                    row[f"{k}_ci_hi"] = round(hi, 4)
             psu_rows.append(row)
             print(
                 f"  [{basis_lbl[:3]}] {m_lbl:34s} | wAUC={row['weighted_roc_auc']:.4f} [{row['weighted_roc_auc_ci_lo']:.4f}, {row['weighted_roc_auc_ci_hi']:.4f}] "
                 f"| Det={row['us_undiag_detected_millions']:.1f}M [{row['us_undiag_detected_millions_ci_lo']:.1f}, {row['us_undiag_detected_millions_ci_hi']:.1f}]",
                 flush=True,
             )
+        # Paired Rao-Wu CI: Tier_1B_matched_to_SCORED_ge_4 minus Mod_Partial_SCORED_2007
+        md_pt = pt_det_cache["Tier_1B_matched_to_SCORED_ge_4"] - pt_det_cache["Mod_Partial_SCORED_2007"]
+        md_diffs = rep_det_cache["Tier_1B_matched_to_SCORED_ge_4"] - rep_det_cache["Mod_Partial_SCORED_2007"]
+        md_lo, md_hi = ci_pct(md_diffs)
+        matched_diff_summary[basis_lbl] = {
+            "delta_millions": round(float(md_pt), 2),
+            "ci_lo": round(float(md_lo), 2),
+            "ci_hi": round(float(md_hi), 2),
+            "p_value": round(boot_two_sided_pvalue(md_diffs), 5),
+        }
         # KDIGO Guideline Rule detected millions row
         pt_kd = float(np.sum(w_vec[kdigo_rule & unaw_flag]) / 1e6)
         bkd = np.array([float(np.sum(rep_ws[b][kdigo_rule[rep_idx[b]] & unaw_flag[rep_idx[b]]]) / 1e6) for b in range(N_BOOT_PSU)])
@@ -845,7 +865,7 @@ def main() -> None:
             "weighted_roc_auc": None, "weighted_roc_auc_ci_lo": None, "weighted_roc_auc_ci_hi": None,
             "weighted_pr_auc": None, "weighted_pr_auc_ci_lo": None, "weighted_pr_auc_ci_hi": None,
             "weighted_brier": None, "weighted_brier_ci_lo": None, "weighted_brier_ci_hi": None,
-            "weighted_ece": None, "weighted_ece_ci_lo": None, "weighted_ece_ci_hi": None,
+            "weighted_ece": None, "weighted_ece_rw_sd": None,
             "weighted_nb_167": None, "weighted_nb_167_ci_lo": None, "weighted_nb_167_ci_hi": None,
             "us_undiag_detected_millions": round(pt_kd, 4),
             "us_undiag_detected_millions_ci_lo": round(lo_k, 4),
@@ -951,10 +971,12 @@ def main() -> None:
     # PART A: Post Hoc Primary Hypothesis Family (4 Tests, Holm-Bonferroni)
     # ------------------------------------------------------------------
     print("\n=== Part A: Post Hoc Primary Hypothesis Family (4 Tests, Holm-Bonferroni) ===", flush=True)
-    # H1 (non-strawman): natural-prev + Platt vs RO+TL + OOF Platt on ROC-AUC
-    h1_auc = paired_strat_boot(y_l, canon["lgbm_j_only_platt"], canon["lgbm_j_only_ro_tl_platt"], fast_auc, n_boot=N_BOOT_IND, seed=SEED)
+    # H1 (original primary metric delta_ece_10q vs RECALIBRATED RO+TL + Platt — zero outcome switching!)
     h1_ece_cal = paired_strat_boot(y_l, canon["lgbm_j_only_platt"], canon["lgbm_j_only_ro_tl_platt"], lambda yy, pp: compute_ece(yy, pp, 10), n_boot=N_BOOT_IND, seed=SEED)
+    h1_auc = paired_strat_boot(y_l, canon["lgbm_j_only_platt"], canon["lgbm_j_only_ro_tl_platt"], fast_auc, n_boot=N_BOOT_IND, seed=SEED)
     h1_ece_raw = paired_strat_boot(y_l, canon["lgbm_j_only_platt"], canon["lgbm_j_only_ro_tl"], lambda yy, pp: compute_ece(yy, pp, 10), n_boot=N_BOOT_IND, seed=SEED)
+    ms_j_auc = float(next(r["mean"] for r in ms_rows if r["experiment_model"] == "core1__lgbm_j_only_platt" and r["metric"] == "roc_auc"))
+    ms_rt_auc = float(next(r["mean"] for r in ms_rows if r["experiment_model"] == "core1__lgbm_j_only_ro_tl_platt" and r["metric"] == "roc_auc"))
     # H2: Multi-cycle scaling AUC gain (NHANES 2013-18 vs 2017-18 -> blind 2021-23)
     h2_auc = paired_strat_boot(y_l, canon["lgbm_hij_platt"], canon["lgbm_j_only_platt"], fast_auc, n_boot=N_BOOT_IND, seed=SEED)
     # H3: Rao-Wu WTPH2YR post-stratified wAUC (Tier 1B global vs Mod_Partial_SCORED_2007)
@@ -968,14 +990,14 @@ def main() -> None:
         {
             "hypothesis": "H1_NaturalPrev_vs_RecalROTL",
             "comparison": "lgbm_j_platt minus lgbm_j_ro_tl_platt",
-            "primary_metric": "delta_roc_auc",
-            "estimate": h1_auc["obs_diff"],
-            "ci_lo": h1_auc["ci_lo"],
-            "ci_hi": h1_auc["ci_hi"],
-            "p_raw": h1_auc["p_value"],
+            "primary_metric": "delta_ece_10q",
+            "estimate": h1_ece_cal["obs_diff"],
+            "ci_lo": h1_ece_cal["ci_lo"],
+            "ci_hi": h1_ece_cal["ci_hi"],
+            "p_raw": h1_ece_cal["p_value"],
             "secondary_summary": (
-                f"vs recal RO+TL dECE={h1_ece_cal['obs_diff']:+.4f} [{h1_ece_cal['ci_lo']:+.4f}, {h1_ece_cal['ci_hi']:+.4f}]; "
-                f"uncal RO+TL repl. dECE={h1_ece_raw['obs_diff']:+.4f}"
+                f"Null after recalibration (uncal RO+TL repl. dECE={h1_ece_raw['obs_diff']:+.4f}); "
+                f"seed42 dAUC={h1_auc['obs_diff']:+.4f}, 10-seed mean dAUC={ms_j_auc - ms_rt_auc:+.4f}"
             ),
         },
         {
@@ -1028,6 +1050,7 @@ def main() -> None:
         "n_tawam_splits": N_TAWAM_SPLITS,
         "sap_status": "post_hoc_consolidated_primary_family_after_milestones_1_to_7",
         "post_stratification_meta": ps_meta,
+        "matched_workload_paired_diff_millions": matched_diff_summary,
         "primary_hypotheses_sap": sap_rows,
         "tawam_nadeau_bengio": {"roc_auc": nb_auc, "brier": nb_br},
         "conformal_descriptive_18_44": desc_18_44,
@@ -1103,13 +1126,20 @@ def main() -> None:
 
     md_lines += [
         "",
+        "> Note: `RaceAware_Prob__RaceAgeMultical_AgeClassGC` degrades worst-race CKD coverage (`0.849 → 0.783`) and its `delta_max_race_abs_citl` CI spans/touches zero; **`Default_RaceFree__GlobalPlatt_AgeClassGC` remains the recommended deployable default**.",
+        "",
         f"## 4. CDC `WTPH2YR` Rao–Wu PSU-Cluster Bootstrap (500 Reps; Raw `{ps_meta['raw_complete_case_millions']:.2f}M` vs Post-Stratified `{ps_meta['post_stratified_millions']:.2f}M`)",
         "",
         f"Uses CDC phlebotomy weight **`WTPH2YR`** (`BIOPRO_L` + `DEMO_L` adult target = `{ps_meta['biopro_l_target_millions']:.2f}M`, `n = {ps_meta['biopro_l_adults_n']}`). "
         f"Each replicate draws `m_h - 1 = 1` PSU per stratum (15 strata) with `2.0×` weight rescaling and **re-estimates post-stratification scaling inside each replicate** "
-        f"(2-way fallback triggered in `{ps_meta['n_bootstrap_replicates_2way_fallback']}` / `{N_BOOT_PSU}` reps).",
+        f"(2-way fallback triggered in `{ps_meta['n_bootstrap_replicates_2way_fallback']}` / `{N_BOOT_PSU}` reps). "
+        f"Matched-workload (`48.3%`) paired difference (`Tier_1B − Mod_Partial_SCORED_ge_4`): "
+        f"**`{matched_diff_summary['post_stratified_wtph2yr']['delta_millions']:+.2f}M [{matched_diff_summary['post_stratified_wtph2yr']['ci_lo']:+.2f}, {matched_diff_summary['post_stratified_wtph2yr']['ci_hi']:+.2f}]`** (`p = {matched_diff_summary['post_stratified_wtph2yr']['p_value']:.5f}`, post-stratified) / "
+        f"**`{matched_diff_summary['raw_wtph2yr']['delta_millions']:+.2f}M [{matched_diff_summary['raw_wtph2yr']['ci_lo']:+.2f}, {matched_diff_summary['raw_wtph2yr']['ci_hi']:+.2f}]`** (raw).",
         "",
-        "| Weight Basis | Model | wROC-AUC [95% CI] | wPR-AUC [95% CI] | wECE [95% CI] | Undiag. Detected (Millions) [95% CI] |",
+        "> Note: `wECE` reports point estimate ± Rao–Wu SD only (no percentile CI, because L1 ECE bootstrap distributions are upwardly biased in finite PSU replicates).",
+        "",
+        "| Weight Basis | Model | wROC-AUC [95% CI] | wPR-AUC [95% CI] | wECE (± RW SD) | Undiag. Detected (Millions) [95% CI] |",
         "|---|---|---:|---:|---:|---:|",
     ]
     for r in psu_rows:
@@ -1123,7 +1153,7 @@ def main() -> None:
                 f"| `{r['weight_basis']}` | `{r['model']}` | "
                 f"{r['weighted_roc_auc']:.4f} [{r['weighted_roc_auc_ci_lo']:.4f}, {r['weighted_roc_auc_ci_hi']:.4f}] | "
                 f"{r['weighted_pr_auc']:.4f} [{r['weighted_pr_auc_ci_lo']:.4f}, {r['weighted_pr_auc_ci_hi']:.4f}] | "
-                f"{r['weighted_ece']:.4f} [{r['weighted_ece_ci_lo']:.4f}, {r['weighted_ece_ci_hi']:.4f}] | "
+                f"{r['weighted_ece']:.4f} (± {r['weighted_ece_rw_sd']:.4f}) | "
                 f"{r['us_undiag_detected_millions']:.2f}M [{r['us_undiag_detected_millions_ci_lo']:.2f}, {r['us_undiag_detected_millions_ci_hi']:.2f}] |"
             )
 

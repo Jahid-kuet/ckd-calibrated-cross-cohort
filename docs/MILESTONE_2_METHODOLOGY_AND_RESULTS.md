@@ -82,6 +82,8 @@
   - `logreg`: ROC-AUC **`+0.0397`** (`p_holm = 0.00000`), Brier **`−0.0781`** (`p_holm = 0.00000`), ECE **`−0.1494`** (`p_holm = 0.00000`)!
   - `lgbm`: ROC-AUC **`+0.0275`** (`p_holm = 0.00352`), Brier **`−0.0271`** (`p_holm = 0.00000`), ECE **`−0.0541`** (`p_holm = 0.00000`)!
 
+> **Statistical caveat (added in Milestone 8 audit):** The 20-split Wilcoxon tests above treat overlapping 20/80 splits as independent, which severely overstates significance (`p_holm = 0.00000` is an artifact of that assumption). Using the proper **Nadeau–Bengio (2003) corrected resampled t-test** across 50 splits in [exp17_core5_publication_rigor.py](../src/exp17_core5_publication_rigor.py) (`df = 49`), `LightGBM` stacking vs `RO+TL` gives **`ΔROC-AUC = +0.0326 [−0.0778, +0.1430]`, `p = 0.55592`** (**not statistically significant** on AUC) and `ΔBrier = −0.0292 [−0.0682, +0.0098]`, `p = 0.13877`.
+
 ---
 
 ## ৪. Experiment 3 — XAI Rank Stability & Subgroup Fairness Audit

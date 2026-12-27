@@ -1,5 +1,5 @@
 hypothesis,comparison,primary_metric,estimate,ci_lo,ci_hi,p_raw,secondary_summary,p_holm
-H1_NaturalPrev_vs_RecalROTL,lgbm_j_platt minus lgbm_j_ro_tl_platt,delta_roc_auc,0.0046,0.0014,0.0079,0.004,"vs recal RO+TL dECE=-0.0022 [-0.0086, +0.0066]; uncal RO+TL repl. dECE=-0.2152",0.01596
-H2_MultiCycle_Scaling,lgbm_hij_platt minus lgbm_j_platt,delta_roc_auc,0.0059,0.0018,0.0099,0.00999,"NHANES 2013-18 (15,745) vs 2017-18 (5,016) -> blind 2021-23",0.01998
+H1_NaturalPrev_vs_RecalROTL,lgbm_j_platt minus lgbm_j_ro_tl_platt,delta_ece_10q,-0.0022,-0.0086,0.0066,0.76523,"Null after recalibration (uncal RO+TL repl. dECE=-0.2152); seed42 dAUC=+0.0046, 10-seed mean dAUC=+0.0024",1.0
+H2_MultiCycle_Scaling,lgbm_hij_platt minus lgbm_j_platt,delta_roc_auc,0.0059,0.0018,0.0099,0.00999,"NHANES 2013-18 (15,745) vs 2017-18 (5,016) -> blind 2021-23",0.02997
 H3_RaoWu_WTPH2YR_vs_SCORED,Tier_1B_LGBM minus Mod_Partial_SCORED_2007,delta_poststrat_wAUC,0.0324,0.0174,0.0446,0.00399,"Rao-Wu (m_h-1=1, 2x scale, repl. post-strat); dNB@0.167=+0.0142 [+0.0076, +0.0190]",0.01596
-H4_CrossTask_Tawam_NadeauBengio,stacking_transfer minus mumu_retrain_ro_tl (50 splits),mean_delta_roc_auc,0.0326,-0.0778,0.143,0.55592,"NB t=0.593 (df=49); dBrier=-0.0292 [-0.0682, +0.0098], p=0.13877",0.55592
+H4_CrossTask_Tawam_NadeauBengio,stacking_transfer minus mumu_retrain_ro_tl (50 splits),mean_delta_roc_auc,0.0326,-0.0778,0.143,0.55592,"NB t=0.593 (df=49); dBrier=-0.0292 [-0.0682, +0.0098], p=0.13877",1.0

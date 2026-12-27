@@ -6,10 +6,10 @@
 
 | Hypothesis | Comparison | Primary Metric | Estimate | 95% CI | `p_raw` | `p_holm` | Secondary Note |
 |---|---|---|---:|---:|---:|---:|---|
-| `H1_NaturalPrev_vs_RecalROTL` | lgbm_j_platt minus lgbm_j_ro_tl_platt | `delta_roc_auc` | `+0.0046` | `[+0.0014, +0.0079]` | `0.00400` | **`0.01596`** | vs recal RO+TL dECE=-0.0022 [-0.0086, +0.0066]; uncal RO+TL repl. dECE=-0.2152 |
-| `H2_MultiCycle_Scaling` | lgbm_hij_platt minus lgbm_j_platt | `delta_roc_auc` | `+0.0059` | `[+0.0018, +0.0099]` | `0.00999` | **`0.01998`** | NHANES 2013-18 (15,745) vs 2017-18 (5,016) -> blind 2021-23 |
+| `H1_NaturalPrev_vs_RecalROTL` | lgbm_j_platt minus lgbm_j_ro_tl_platt | `delta_ece_10q` | `-0.0022` | `[-0.0086, +0.0066]` | `0.76523` | **`1.00000`** | Null after recalibration (uncal RO+TL repl. dECE=-0.2152); seed42 dAUC=+0.0046, 10-seed mean dAUC=+0.0024 |
+| `H2_MultiCycle_Scaling` | lgbm_hij_platt minus lgbm_j_platt | `delta_roc_auc` | `+0.0059` | `[+0.0018, +0.0099]` | `0.00999` | **`0.02997`** | NHANES 2013-18 (15,745) vs 2017-18 (5,016) -> blind 2021-23 |
 | `H3_RaoWu_WTPH2YR_vs_SCORED` | Tier_1B_LGBM minus Mod_Partial_SCORED_2007 | `delta_poststrat_wAUC` | `+0.0324` | `[+0.0174, +0.0446]` | `0.00399` | **`0.01596`** | Rao-Wu (m_h-1=1, 2x scale, repl. post-strat); dNB@0.167=+0.0142 [+0.0076, +0.0190] |
-| `H4_CrossTask_Tawam_NadeauBengio` | stacking_transfer minus mumu_retrain_ro_tl (50 splits) | `mean_delta_roc_auc` | `+0.0326` | `[-0.0778, +0.1430]` | `0.55592` | **`0.55592`** | NB t=0.593 (df=49); dBrier=-0.0292 [-0.0682, +0.0098], p=0.13877 |
+| `H4_CrossTask_Tawam_NadeauBengio` | stacking_transfer minus mumu_retrain_ro_tl (50 splits) | `mean_delta_roc_auc` | `+0.0326` | `[-0.0778, +0.1430]` | `0.55592` | **`1.00000`** | NB t=0.593 (df=49); dBrier=-0.0292 [-0.0682, +0.0098], p=0.13877 |
 
 ### Descriptive Subgroup Conformal Summary (`18–44` CKD, No Tautological p-Value)
 
@@ -36,25 +36,29 @@
 | `RaceAware_Prob__RaceAgeMultical_AgeClassGC` | `Yes` | 0.8056 [0.7900, 0.8211] | 0.0150 [0.0116, 0.0247] | 0.0250 | 1.5796 (-0.0049) | 57.96% (-0.49%) | 0.840 | 0.783 |
 | `RaceAware_Conf__GlobalPlatt_MaxEnvelopeGC` | `Yes` | 0.8024 [0.7866, 0.8177] | 0.0157 [0.0133, 0.0266] | 0.0425 | 1.7634 (+0.1789) | 76.34% (+17.89%) | 0.871 | 0.949 |
 
+> Note: `RaceAware_Prob__RaceAgeMultical_AgeClassGC` degrades worst-race CKD coverage (`0.849 → 0.783`) and its `delta_max_race_abs_citl` CI spans/touches zero; **`Default_RaceFree__GlobalPlatt_AgeClassGC` remains the recommended deployable default**.
+
 ## 4. CDC `WTPH2YR` Rao–Wu PSU-Cluster Bootstrap (500 Reps; Raw `232.27M` vs Post-Stratified `253.64M`)
 
-Uses CDC phlebotomy weight **`WTPH2YR`** (`BIOPRO_L` + `DEMO_L` adult target = `253.64M`, `n = 6337`). Each replicate draws `m_h - 1 = 1` PSU per stratum (15 strata) with `2.0×` weight rescaling and **re-estimates post-stratification scaling inside each replicate** (2-way fallback triggered in `0` / `500` reps).
+Uses CDC phlebotomy weight **`WTPH2YR`** (`BIOPRO_L` + `DEMO_L` adult target = `253.64M`, `n = 6337`). Each replicate draws `m_h - 1 = 1` PSU per stratum (15 strata) with `2.0×` weight rescaling and **re-estimates post-stratification scaling inside each replicate** (2-way fallback triggered in `0` / `500` reps). Matched-workload (`48.3%`) paired difference (`Tier_1B − Mod_Partial_SCORED_ge_4`): **`+3.26M [+1.70, +4.55]`** (`p = 0.00399`, post-stratified) / **`+3.00M [+1.61, +4.30]`** (raw).
 
-| Weight Basis | Model | wROC-AUC [95% CI] | wPR-AUC [95% CI] | wECE [95% CI] | Undiag. Detected (Millions) [95% CI] |
+> Note: `wECE` reports point estimate ± Rao–Wu SD only (no percentile CI, because L1 ECE bootstrap distributions are upwardly biased in finite PSU replicates).
+
+| Weight Basis | Model | wROC-AUC [95% CI] | wPR-AUC [95% CI] | wECE (± RW SD) | Undiag. Detected (Millions) [95% CI] |
 |---|---|---:|---:|---:|---:|
-| `raw_wtph2yr` | `Mod_Partial_SCORED_2007` | 0.7769 [0.7530, 0.7999] | 0.3834 [0.3512, 0.4209] | 0.0224 [0.0176, 0.0333] | 18.38M [16.15, 20.39] |
-| `raw_wtph2yr` | `Tier_1B_matched_to_SCORED_ge_4` | 0.8095 [0.7870, 0.8313] | 0.4843 [0.4341, 0.5351] | 0.0128 [0.0111, 0.0261] | 21.37M [19.42, 23.62] |
-| `raw_wtph2yr` | `Tier_0_ZeroLab_LGBM` | 0.8045 [0.7809, 0.8259] | 0.4550 [0.4169, 0.4970] | 0.0131 [0.0138, 0.0260] | 19.22M [17.28, 21.35] |
-| `raw_wtph2yr` | `Tier_1B_Common10_LGBM_global` | 0.8095 [0.7870, 0.8313] | 0.4843 [0.4341, 0.5351] | 0.0128 [0.0111, 0.0261] | 19.27M [17.55, 21.18] |
-| `raw_wtph2yr` | `Tier_1B_Common10_LGBM_race_age_mc` | 0.8124 [0.7895, 0.8334] | 0.4874 [0.4372, 0.5382] | 0.0141 [0.0103, 0.0266] | 19.16M [17.46, 21.08] |
-| `raw_wtph2yr` | `Tier_1C_CBC_LGBM` | 0.8103 [0.7867, 0.8317] | 0.4861 [0.4381, 0.5348] | 0.0152 [0.0120, 0.0274] | 19.28M [17.39, 21.40] |
+| `raw_wtph2yr` | `Mod_Partial_SCORED_2007` | 0.7769 [0.7530, 0.7999] | 0.3834 [0.3512, 0.4209] | 0.0224 (± 0.0042) | 18.38M [16.15, 20.39] |
+| `raw_wtph2yr` | `Tier_1B_matched_to_SCORED_ge_4` | 0.8095 [0.7870, 0.8313] | 0.4843 [0.4341, 0.5351] | 0.0128 (± 0.0040) | 21.37M [19.42, 23.62] |
+| `raw_wtph2yr` | `Tier_0_ZeroLab_LGBM` | 0.8045 [0.7809, 0.8259] | 0.4550 [0.4169, 0.4970] | 0.0131 (± 0.0032) | 19.22M [17.28, 21.35] |
+| `raw_wtph2yr` | `Tier_1B_Common10_LGBM_global` | 0.8095 [0.7870, 0.8313] | 0.4843 [0.4341, 0.5351] | 0.0128 (± 0.0040) | 19.27M [17.55, 21.18] |
+| `raw_wtph2yr` | `Tier_1B_Common10_LGBM_race_age_mc` | 0.8124 [0.7895, 0.8334] | 0.4874 [0.4372, 0.5382] | 0.0141 (± 0.0042) | 19.16M [17.46, 21.08] |
+| `raw_wtph2yr` | `Tier_1C_CBC_LGBM` | 0.8103 [0.7867, 0.8317] | 0.4861 [0.4381, 0.5348] | 0.0152 (± 0.0039) | 19.28M [17.39, 21.40] |
 | `raw_wtph2yr` | `KDIGO_Guideline_Rule` | — | — | — | 21.84M [20.03, 23.71] |
-| `post_stratified_wtph2yr` | `Mod_Partial_SCORED_2007` | 0.7772 [0.7545, 0.7992] | 0.3854 [0.3496, 0.4257] | 0.0237 [0.0175, 0.0340] | 20.20M [18.48, 22.20] |
-| `post_stratified_wtph2yr` | `Tier_1B_matched_to_SCORED_ge_4` | 0.8097 [0.7855, 0.8319] | 0.4859 [0.4312, 0.5395] | 0.0128 [0.0115, 0.0265] | 23.46M [21.66, 25.17] |
-| `post_stratified_wtph2yr` | `Tier_0_ZeroLab_LGBM` | 0.8047 [0.7811, 0.8257] | 0.4564 [0.4140, 0.5008] | 0.0131 [0.0135, 0.0249] | 21.10M [19.51, 22.77] |
-| `post_stratified_wtph2yr` | `Tier_1B_Common10_LGBM_global` | 0.8097 [0.7855, 0.8319] | 0.4859 [0.4312, 0.5395] | 0.0128 [0.0115, 0.0265] | 21.17M [19.49, 22.87] |
-| `post_stratified_wtph2yr` | `Tier_1B_Common10_LGBM_race_age_mc` | 0.8127 [0.7882, 0.8346] | 0.4890 [0.4351, 0.5418] | 0.0135 [0.0103, 0.0274] | 21.06M [19.47, 22.69] |
-| `post_stratified_wtph2yr` | `Tier_1C_CBC_LGBM` | 0.8105 [0.7862, 0.8320] | 0.4875 [0.4369, 0.5395] | 0.0151 [0.0117, 0.0272] | 21.19M [19.65, 22.70] |
+| `post_stratified_wtph2yr` | `Mod_Partial_SCORED_2007` | 0.7772 [0.7545, 0.7992] | 0.3854 [0.3496, 0.4257] | 0.0237 (± 0.0041) | 20.20M [18.48, 22.20] |
+| `post_stratified_wtph2yr` | `Tier_1B_matched_to_SCORED_ge_4` | 0.8097 [0.7855, 0.8319] | 0.4859 [0.4312, 0.5395] | 0.0128 (± 0.0041) | 23.46M [21.66, 25.17] |
+| `post_stratified_wtph2yr` | `Tier_0_ZeroLab_LGBM` | 0.8047 [0.7811, 0.8257] | 0.4564 [0.4140, 0.5008] | 0.0131 (± 0.0032) | 21.10M [19.51, 22.77] |
+| `post_stratified_wtph2yr` | `Tier_1B_Common10_LGBM_global` | 0.8097 [0.7855, 0.8319] | 0.4859 [0.4312, 0.5395] | 0.0128 (± 0.0041) | 21.17M [19.49, 22.87] |
+| `post_stratified_wtph2yr` | `Tier_1B_Common10_LGBM_race_age_mc` | 0.8127 [0.7882, 0.8346] | 0.4890 [0.4351, 0.5418] | 0.0135 (± 0.0044) | 21.06M [19.47, 22.69] |
+| `post_stratified_wtph2yr` | `Tier_1C_CBC_LGBM` | 0.8105 [0.7862, 0.8320] | 0.4875 [0.4369, 0.5395] | 0.0151 (± 0.0040) | 21.19M [19.65, 22.70] |
 | `post_stratified_wtph2yr` | `KDIGO_Guideline_Rule` | — | — | — | 23.96M [22.11, 25.92] |
 
 ## 5. 50-Split Cross-Task Transfer (`US Prevalent` → `UAE Tawam 9-Yr Incident`, LightGBM)

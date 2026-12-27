@@ -52,11 +52,18 @@ def test_exp17_json_csvs_and_statistical_guards() -> None:
     # 1. Post hoc 4-hypothesis family: strictly positive p-values (no p=0.00000 floor violation)
     sap = data["primary_hypotheses_sap"]
     assert len(sap) == 4
+    sap_map = {r["hypothesis"]: r for r in sap}
+    assert sap_map["H1_NaturalPrev_vs_RecalROTL"]["primary_metric"] == "delta_ece_10q", "H1 outcome switching guard failed!"
     for r in sap:
         assert math.isfinite(r["estimate"])
         assert math.isfinite(r["ci_lo"]) and math.isfinite(r["ci_hi"])
         assert r["ci_lo"] <= r["ci_hi"]
         assert 0.0 < r["p_raw"] <= r["p_holm"] <= 1.0, f"Invalid p-value floor in {r}"
+
+    # Also verify README does not reintroduce stale Tawam superiority or p_holm = 0.00000 claims
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "significantly outperforming" not in readme
+    assert "p_holm = 0.00000" not in readme
 
     # 2. Verify Nadeau-Bengio corrected resampled t-test directly from saved 50 per-split CSV
     df_ps50 = pd.read_csv(RESULTS_DIR / "exp17_tawam_50splits_per_split.csv")

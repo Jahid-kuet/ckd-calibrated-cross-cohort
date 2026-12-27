@@ -142,7 +142,7 @@ def make_fig21() -> None:
     ax.set_yticklabels([lbl for _, lbl in m_ord], fontsize=8.0)
     ax.set_xlabel("Undiagnosed US CKD Adults Detected (Millions, Rao–Wu 95% CI)")
     ax.grid(axis="x", alpha=0.22)
-    ax.legend(loc="lower right", fontsize=7.4, frameon=True)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=7.4, frameon=True)
     ax.set_title("C. Rao–Wu PSU-Cluster 95% CIs (WTPH2YR, 500 Replicates)")
 
     # Panel D: Dot-and-CI 50-Split Cross-Task Transfer (US Prevalent -> UAE 9-Yr Incident)

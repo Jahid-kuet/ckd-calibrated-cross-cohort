@@ -7,7 +7,7 @@
 ## 1. Non-Breaking Data Enrichment (`NHANES 2013–2023`, `n = 21,261`)
 
 - Added `MCQ_H/I/J/L.xpt` strictly to derive `cvd_hx` and `chf_hx` for the published **Bang et al. (2007) SCORED** baseline (**NOT** in `TIER1_COMMON_FEATURES`).
-- Extracted CDC complex survey weights (`wtmec2yr`, `sdmvpsu`, `sdmvstra`) strictly for nationally representative population inference (`221.3M` US adults represented in `NHANES 2021–2023`).
+- Extracted CDC complex survey weights (`wtmec2yr`, `sdmvpsu`, `sdmvstra`, plus NHANES 2021–2023 phlebotomy weight **`wtph2yr`** required for blood analytes) strictly for nationally representative population inference (`232.3M` complete-case `WTPH2YR`, `253.64M` post-stratified in M8).
 - Added official KDIGO prognosis targets: `ckd_albuminuria_only` (`uACR >= 30 & eGFR >= 60`, `8.94%` in blind `NHANES_L`) and `ckd_kdigo_high_risk` (`eGFR < 45` OR `G3a + uACR >= 30` OR `uACR >= 300`, `4.50%` in blind `NHANES_L`).
 
 ---
