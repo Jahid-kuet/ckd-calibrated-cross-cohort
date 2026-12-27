@@ -65,6 +65,8 @@ FIGURES_CATALOG = [
     {"file": "fig15_patient_triage_vignettes.png", "milestone": "M4", "title": "Fig 15 — Patient-Level Triage Vignettes & Local SHAP"},
     {"file": "fig16_ekfc_age_adapted_and_biomarker_ladder.png", "milestone": "M5", "title": "Fig 16 — EKFC / Age-Adapted CKD & 6-Tier Biomarker Ladder"},
     {"file": "fig17_shift_adaptive_conformal_and_readiness.png", "milestone": "M5", "title": "Fig 17 — Online ACI Shift Recovery & 8-Criterion Readiness"},
+    {"file": "fig18_intersectional_conformal_and_recourse.png", "milestone": "M6", "title": "Fig 18 — Intersectional GC-MCP & Counterfactual Recourse"},
+    {"file": "fig19_health_economics_and_brier_decomp.png", "milestone": "M6", "title": "Fig 19 — Health Economics (LMIC/US) & Murphy Brier Decomp."},
 ]
 
 ZERO_LAB_PRESET = {

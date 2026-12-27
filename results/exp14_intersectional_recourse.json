@@ -1,0 +1,1382 @@
+{
+  "seed": 42,
+  "alpha": 0.1,
+  "intersectional_conformal": {
+    "lgbm": {
+      "class_mondrian_cp": {
+        "summary": {
+          "class1_ckd_coverage": 0.9176,
+          "class0_nonckd_coverage": 0.9138,
+          "worst_age_ckd_cov": 0.5652,
+          "worst_race_ckd_cov": 0.8542,
+          "worst_sex_ckd_cov": 0.9104,
+          "simultaneous_worst_marginal": 0.5652,
+          "worst_intersectional_cell_npos15": 0.4545,
+          "n_cells_below_085": 4,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.5377,
+          "pct_conf_neg_0": 31.54,
+          "pct_refer_01": 53.77,
+          "npv_inside_neg": 0.9552
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.5333,
+            "pct_refer": 32.02
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.7727,
+            "pct_refer": 47.06
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.4545,
+            "pct_refer": 29.7
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.5882,
+            "pct_refer": 29.53
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 64.06
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 0.9333,
+            "pct_refer": 70.19
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8868,
+            "pct_refer": 74.34
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.8548,
+            "pct_refer": 67.5
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.88,
+            "pct_refer": 68.72
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 65.09
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 1.0,
+            "pct_refer": 55.17
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 66.2
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 1.0,
+            "pct_refer": 50.63
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 1.0,
+            "pct_refer": 65.32
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 1.0,
+            "pct_refer": 55.2
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 1.0,
+            "pct_refer": 53.47
+          }
+        ]
+      },
+      "age_class_gc_mcp": {
+        "summary": {
+          "class1_ckd_coverage": 0.8722,
+          "class0_nonckd_coverage": 0.9232,
+          "worst_age_ckd_cov": 0.8594,
+          "worst_race_ckd_cov": 0.8507,
+          "worst_sex_ckd_cov": 0.8531,
+          "simultaneous_worst_marginal": 0.8507,
+          "worst_intersectional_cell_npos15": 0.8226,
+          "n_cells_below_085": 2,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.5912,
+          "pct_conf_neg_0": 30.17,
+          "pct_refer_01": 59.12,
+          "npv_inside_neg": 0.9273
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 63.55
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.9545,
+            "pct_refer": 64.31
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.8864,
+            "pct_refer": 62.96
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.9412,
+            "pct_refer": 69.69
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 46.09
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 49.04
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8679,
+            "pct_refer": 62.83
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.8226,
+            "pct_refer": 54.22
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.84,
+            "pct_refer": 53.85
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 0.9565,
+            "pct_refer": 51.89
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 0.9412,
+            "pct_refer": 62.07
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 0.913,
+            "pct_refer": 47.89
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 0.8765,
+            "pct_refer": 63.92
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 0.8557,
+            "pct_refer": 58.45
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 0.8889,
+            "pct_refer": 60.8
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 0.9677,
+            "pct_refer": 59.41
+          }
+        ]
+      },
+      "race_class_gc_mcp": {
+        "summary": {
+          "class1_ckd_coverage": 0.924,
+          "class0_nonckd_coverage": 0.9302,
+          "worst_age_ckd_cov": 0.6435,
+          "worst_race_ckd_cov": 0.9119,
+          "worst_sex_ckd_cov": 0.9167,
+          "simultaneous_worst_marginal": 0.6435,
+          "worst_intersectional_cell_npos15": 0.4091,
+          "n_cells_below_085": 4,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.5671,
+          "pct_conf_neg_0": 30.82,
+          "pct_refer_01": 56.71,
+          "npv_inside_neg": 0.9576
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.8,
+            "pct_refer": 57.14
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.7727,
+            "pct_refer": 39.61
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.4091,
+            "pct_refer": 23.71
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.8824,
+            "pct_refer": 58.66
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 72.66
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 1.0,
+            "pct_refer": 74.04
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8868,
+            "pct_refer": 71.68
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.8226,
+            "pct_refer": 61.56
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.92,
+            "pct_refer": 86.67
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 64.15
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 1.0,
+            "pct_refer": 48.28
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 47.89
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 1.0,
+            "pct_refer": 50.63
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 0.9974,
+            "pct_refer": 74.45
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 1.0,
+            "pct_refer": 56.8
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 1.0,
+            "pct_refer": 50.5
+          }
+        ]
+      },
+      "hierarchical_eb_gc_mcp": {
+        "summary": {
+          "class1_ckd_coverage": 0.8997,
+          "class0_nonckd_coverage": 0.9367,
+          "worst_age_ckd_cov": 0.8348,
+          "worst_race_ckd_cov": 0.8846,
+          "worst_sex_ckd_cov": 0.8794,
+          "simultaneous_worst_marginal": 0.8348,
+          "worst_intersectional_cell_npos15": 0.7955,
+          "n_cells_below_085": 2,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.636,
+          "pct_conf_neg_0": 26.74,
+          "pct_refer_01": 63.6,
+          "npv_inside_neg": 0.9356
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 64.53
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.8636,
+            "pct_refer": 72.16
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.7955,
+            "pct_refer": 59.5
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.8824,
+            "pct_refer": 64.57
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 70.31
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 0.9333,
+            "pct_refer": 62.5
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8868,
+            "pct_refer": 70.8
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.871,
+            "pct_refer": 63.42
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.8,
+            "pct_refer": 56.41
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 65.09
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 0.9412,
+            "pct_refer": 68.97
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 71.83
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 0.8889,
+            "pct_refer": 65.82
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 0.9021,
+            "pct_refer": 65.0
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 1.0,
+            "pct_refer": 79.2
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 1.0,
+            "pct_refer": 61.39
+          }
+        ]
+      },
+      "max_envelope_gc_mcp": {
+        "summary": {
+          "class1_ckd_coverage": 0.9556,
+          "class0_nonckd_coverage": 0.9753,
+          "worst_age_ckd_cov": 0.8828,
+          "worst_race_ckd_cov": 0.9496,
+          "worst_sex_ckd_cov": 0.9386,
+          "simultaneous_worst_marginal": 0.8828,
+          "worst_intersectional_cell_npos15": 0.8226,
+          "n_cells_below_085": 1,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.7689,
+          "pct_conf_neg_0": 17.77,
+          "pct_refer_01": 76.89,
+          "npv_inside_neg": 0.9571
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 72.91
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.9545,
+            "pct_refer": 83.92
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.8864,
+            "pct_refer": 72.09
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.9412,
+            "pct_refer": 75.59
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 72.66
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 1.0,
+            "pct_refer": 75.0
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8868,
+            "pct_refer": 71.68
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.8226,
+            "pct_refer": 61.56
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.92,
+            "pct_refer": 86.67
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 64.15
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 1.0,
+            "pct_refer": 82.76
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 85.92
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 1.0,
+            "pct_refer": 85.44
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 0.9974,
+            "pct_refer": 92.08
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 1.0,
+            "pct_refer": 87.2
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 1.0,
+            "pct_refer": 84.16
+          }
+        ]
+      }
+    },
+    "xgb": {
+      "class_mondrian_cp": {
+        "summary": {
+          "class1_ckd_coverage": 0.9261,
+          "class0_nonckd_coverage": 0.9098,
+          "worst_age_ckd_cov": 0.6087,
+          "worst_race_ckd_cov": 0.8718,
+          "worst_sex_ckd_cov": 0.9246,
+          "simultaneous_worst_marginal": 0.6087,
+          "worst_intersectional_cell_npos15": 0.5,
+          "n_cells_below_085": 4,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.5557,
+          "pct_conf_neg_0": 29.13,
+          "pct_refer_01": 55.57,
+          "npv_inside_neg": 0.9564
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.6667,
+            "pct_refer": 37.93
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.7727,
+            "pct_refer": 49.41
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.5,
+            "pct_refer": 33.58
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.5294,
+            "pct_refer": 32.68
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 63.28
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 70.19
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8868,
+            "pct_refer": 73.89
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.879,
+            "pct_refer": 70.75
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.92,
+            "pct_refer": 67.18
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 69.81
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 1.0,
+            "pct_refer": 53.45
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 64.79
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 1.0,
+            "pct_refer": 49.37
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 1.0,
+            "pct_refer": 64.11
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 1.0,
+            "pct_refer": 54.4
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 1.0,
+            "pct_refer": 55.45
+          }
+        ]
+      },
+      "age_class_gc_mcp": {
+        "summary": {
+          "class1_ckd_coverage": 0.8712,
+          "class0_nonckd_coverage": 0.9227,
+          "worst_age_ckd_cov": 0.8594,
+          "worst_race_ckd_cov": 0.8507,
+          "worst_sex_ckd_cov": 0.8487,
+          "simultaneous_worst_marginal": 0.8487,
+          "worst_intersectional_cell_npos15": 0.8145,
+          "n_cells_below_085": 2,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.6057,
+          "pct_conf_neg_0": 28.46,
+          "pct_refer_01": 60.57,
+          "npv_inside_neg": 0.9223
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 63.55
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.9545,
+            "pct_refer": 65.88
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.9091,
+            "pct_refer": 63.69
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.9412,
+            "pct_refer": 71.26
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 48.44
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 54.81
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8679,
+            "pct_refer": 62.83
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.8145,
+            "pct_refer": 58.12
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.84,
+            "pct_refer": 57.44
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 53.77
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 0.9412,
+            "pct_refer": 62.07
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 0.913,
+            "pct_refer": 50.7
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 0.8765,
+            "pct_refer": 62.66
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 0.8557,
+            "pct_refer": 58.53
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 0.8611,
+            "pct_refer": 59.2
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 0.9355,
+            "pct_refer": 62.38
+          }
+        ]
+      },
+      "race_class_gc_mcp": {
+        "summary": {
+          "class1_ckd_coverage": 0.9271,
+          "class0_nonckd_coverage": 0.9304,
+          "worst_age_ckd_cov": 0.6696,
+          "worst_race_ckd_cov": 0.9173,
+          "worst_sex_ckd_cov": 0.9189,
+          "simultaneous_worst_marginal": 0.6696,
+          "worst_intersectional_cell_npos15": 0.4773,
+          "n_cells_below_085": 3,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.5919,
+          "pct_conf_neg_0": 28.39,
+          "pct_refer_01": 59.19,
+          "npv_inside_neg": 0.9559
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 66.5
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.7727,
+            "pct_refer": 50.2
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.4773,
+            "pct_refer": 26.23
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.8824,
+            "pct_refer": 60.24
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 75.78
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 1.0,
+            "pct_refer": 73.08
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8868,
+            "pct_refer": 75.66
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.8226,
+            "pct_refer": 65.0
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.92,
+            "pct_refer": 85.64
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 60.38
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 1.0,
+            "pct_refer": 50.0
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 47.89
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 1.0,
+            "pct_refer": 52.53
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 0.9974,
+            "pct_refer": 75.67
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 1.0,
+            "pct_refer": 58.4
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 1.0,
+            "pct_refer": 51.49
+          }
+        ]
+      },
+      "hierarchical_eb_gc_mcp": {
+        "summary": {
+          "class1_ckd_coverage": 0.8944,
+          "class0_nonckd_coverage": 0.9346,
+          "worst_age_ckd_cov": 0.8522,
+          "worst_race_ckd_cov": 0.8741,
+          "worst_sex_ckd_cov": 0.8728,
+          "simultaneous_worst_marginal": 0.8522,
+          "worst_intersectional_cell_npos15": 0.84,
+          "n_cells_below_085": 2,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.6334,
+          "pct_conf_neg_0": 26.61,
+          "pct_refer_01": 63.34,
+          "npv_inside_neg": 0.9319
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 63.55
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.8636,
+            "pct_refer": 69.41
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.8409,
+            "pct_refer": 62.01
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.9412,
+            "pct_refer": 66.14
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 69.53
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 61.54
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8679,
+            "pct_refer": 71.24
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.879,
+            "pct_refer": 64.35
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.84,
+            "pct_refer": 56.41
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 63.21
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 1.0,
+            "pct_refer": 65.52
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 66.2
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 0.9136,
+            "pct_refer": 69.62
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 0.8763,
+            "pct_refer": 62.09
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 1.0,
+            "pct_refer": 77.6
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 1.0,
+            "pct_refer": 59.41
+          }
+        ]
+      },
+      "max_envelope_gc_mcp": {
+        "summary": {
+          "class1_ckd_coverage": 0.9567,
+          "class0_nonckd_coverage": 0.9735,
+          "worst_age_ckd_cov": 0.8828,
+          "worst_race_ckd_cov": 0.9514,
+          "worst_sex_ckd_cov": 0.9408,
+          "simultaneous_worst_marginal": 0.8828,
+          "worst_intersectional_cell_npos15": 0.8226,
+          "n_cells_below_085": 1,
+          "n_cells_evaluated": 16,
+          "avg_set_size": 1.781,
+          "pct_conf_neg_0": 16.24,
+          "pct_refer_01": 78.1,
+          "npv_inside_neg": 0.9542
+        },
+        "cells": [
+          {
+            "cell": "18-44__Mexican American",
+            "n": 203,
+            "n_pos": 15,
+            "ckd_coverage": 0.8667,
+            "pct_refer": 74.38
+          },
+          {
+            "cell": "18-44__Non-Hispanic Black",
+            "n": 255,
+            "n_pos": 22,
+            "ckd_coverage": 0.9545,
+            "pct_refer": 85.1
+          },
+          {
+            "cell": "18-44__Non-Hispanic White",
+            "n": 953,
+            "n_pos": 44,
+            "ckd_coverage": 0.9091,
+            "pct_refer": 73.24
+          },
+          {
+            "cell": "18-44__Other Hispanic",
+            "n": 254,
+            "n_pos": 17,
+            "ckd_coverage": 0.9412,
+            "pct_refer": 77.95
+          },
+          {
+            "cell": "45-64__Mexican American",
+            "n": 128,
+            "n_pos": 16,
+            "ckd_coverage": 1.0,
+            "pct_refer": 75.78
+          },
+          {
+            "cell": "45-64__Non-Hispanic Asian",
+            "n": 104,
+            "n_pos": 15,
+            "ckd_coverage": 1.0,
+            "pct_refer": 75.96
+          },
+          {
+            "cell": "45-64__Non-Hispanic Black",
+            "n": 226,
+            "n_pos": 53,
+            "ckd_coverage": 0.8868,
+            "pct_refer": 75.66
+          },
+          {
+            "cell": "45-64__Non-Hispanic White",
+            "n": 1077,
+            "n_pos": 124,
+            "ckd_coverage": 0.8226,
+            "pct_refer": 65.0
+          },
+          {
+            "cell": "45-64__Other Hispanic",
+            "n": 195,
+            "n_pos": 25,
+            "ckd_coverage": 0.92,
+            "pct_refer": 85.64
+          },
+          {
+            "cell": "45-64__Other/Multi-Racial",
+            "n": 106,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 60.38
+          },
+          {
+            "cell": "65+__Mexican American",
+            "n": 58,
+            "n_pos": 17,
+            "ckd_coverage": 1.0,
+            "pct_refer": 82.76
+          },
+          {
+            "cell": "65+__Non-Hispanic Asian",
+            "n": 71,
+            "n_pos": 23,
+            "ckd_coverage": 1.0,
+            "pct_refer": 85.92
+          },
+          {
+            "cell": "65+__Non-Hispanic Black",
+            "n": 158,
+            "n_pos": 81,
+            "ckd_coverage": 1.0,
+            "pct_refer": 84.81
+          },
+          {
+            "cell": "65+__Non-Hispanic White",
+            "n": 1237,
+            "n_pos": 388,
+            "ckd_coverage": 0.9974,
+            "pct_refer": 92.08
+          },
+          {
+            "cell": "65+__Other Hispanic",
+            "n": 125,
+            "n_pos": 36,
+            "ckd_coverage": 1.0,
+            "pct_refer": 86.4
+          },
+          {
+            "cell": "65+__Other/Multi-Racial",
+            "n": 101,
+            "n_pos": 31,
+            "ckd_coverage": 1.0,
+            "pct_refer": 86.14
+          }
+        ]
+      }
+    }
+  },
+  "counterfactual_recourse": [
+    {
+      "intervention": "bp_control_lt_130_80",
+      "label": "BP Control (<130/80 mmHg)",
+      "n_flagged": 2064,
+      "mean_risk_before": 0.353,
+      "mean_risk_after": 0.3113,
+      "mean_delta_p": -0.0416,
+      "median_delta_p": -0.0003,
+      "relative_risk_reduction_pct": 11.8,
+      "pct_reclassified_below_bayes5": 12.02,
+      "high_risk_mean_delta_p": -0.059
+    },
+    {
+      "intervention": "glycemic_control_lt_7",
+      "label": "Glycemic Control (HbA1c \u22646.8%)",
+      "n_flagged": 2064,
+      "mean_risk_before": 0.353,
+      "mean_risk_after": 0.3263,
+      "mean_delta_p": -0.0267,
+      "median_delta_p": 0.0,
+      "relative_risk_reduction_pct": 7.55,
+      "pct_reclassified_below_bayes5": 3.78,
+      "high_risk_mean_delta_p": -0.0427
+    },
+    {
+      "intervention": "weight_loss_10pct",
+      "label": "Weight Loss (-10% BMI if >25)",
+      "n_flagged": 2064,
+      "mean_risk_before": 0.353,
+      "mean_risk_after": 0.3444,
+      "mean_delta_p": -0.0085,
+      "median_delta_p": 0.0,
+      "relative_risk_reduction_pct": 2.42,
+      "pct_reclassified_below_bayes5": 3.49,
+      "high_risk_mean_delta_p": -0.0107
+    },
+    {
+      "intervention": "smoking_cessation",
+      "label": "Smoking Cessation",
+      "n_flagged": 2064,
+      "mean_risk_before": 0.353,
+      "mean_risk_after": 0.3435,
+      "mean_delta_p": -0.0095,
+      "median_delta_p": 0.0,
+      "relative_risk_reduction_pct": 2.69,
+      "pct_reclassified_below_bayes5": 3.05,
+      "high_risk_mean_delta_p": -0.0114
+    },
+    {
+      "intervention": "combined_cardiorenal_control",
+      "label": "Combined (BP + HbA1c + Weight)",
+      "n_flagged": 2064,
+      "mean_risk_before": 0.353,
+      "mean_risk_after": 0.2795,
+      "mean_delta_p": -0.0735,
+      "median_delta_p": -0.0294,
+      "relative_risk_reduction_pct": 20.82,
+      "pct_reclassified_below_bayes5": 20.49,
+      "high_risk_mean_delta_p": -0.1066
+    }
+  ]
+}

@@ -37,25 +37,29 @@ ckd_research/
 │   ├── exp11_multitask_kdigo_phenotypes.py # Milestone 4: DualHeadTabResNet & lab routing
 │   ├── exp12_ekfc_age_adapted_and_metabolic_panel.py # Milestone 5: EKFC, age-adapted CKD & 6-tier metabolic ladder
 │   ├── exp13_shift_adaptive_conformal_and_readiness.py # Milestone 5: weighted CP, Online ACI & 8-criterion scorecard
+│   ├── exp14_intersectional_conformal_and_recourse.py # Milestone 6: H-GC-MCP, Max-Envelope & counterfactual recourse
+│   ├── exp15_health_economics_and_ablation.py # Milestone 6: LMIC/US economics, Murphy Brier & full ablation
 │   ├── clinical_triage_engine.py         # Milestone 4: Deployable 253 KB triage engine + local SHAP
 │   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
 │   ├── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
 │   ├── make_figures_m4.py                # Milestone 4 figures (fig11–fig15)
-│   └── make_figures_m5.py                # Milestone 5 figures (fig16–fig17)
+│   ├── make_figures_m5.py                # Milestone 5 figures (fig16–fig17)
+│   └── make_figures_m6.py                # Milestone 6 figures (fig18–fig19)
 ├── web/
 │   ├── app.py                            # Zero-dependency ThreadingHTTPServer API & static host
 │   └── static/                           # Offline-capable SPA (index.html, style.css, app.js)
 ├── notebooks/
 │   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
-├── tests/                                # Automated integrity & invariant test suite (M1–M5 + Web)
+├── tests/                                # Automated integrity & invariant test suite (M1–M6 + Web)
 ├── results/                              # Tracked manifests, JSON/CSV outputs & triage engine artifact
-├── figures/                              # 17 publication-quality (300 DPI) PNG figures
+├── figures/                              # 19 publication-quality (300 DPI) PNG figures
 └── docs/
     ├── MILESTONE_1_GAP_VERIFICATION.md        # Gap audit report (Bangla + English)
     ├── MILESTONE_2_METHODOLOGY_AND_RESULTS.md # Milestone 2 methodology & results
     ├── MILESTONE_3_ADVANCED_EXTENSIONS.md     # Milestone 3 technical experiment log
     ├── MILESTONE_4_CLINICAL_TRANSLATION.md    # Milestone 4 clinical translation log
-    └── LITERATURE_COMPARISON_AND_MILESTONE_5.md # 2023–2026 literature matrix & Milestone 5 log
+    ├── LITERATURE_COMPARISON_AND_MILESTONE_5.md # 2023–2026 literature matrix & Milestone 5 log
+    └── MILESTONE_6_FINAL_CONTRIBUTIONS.md     # Intersectional CP, recourse, economics & ablation
 ```
 
 ## Quick Verification (For Any User or Independent Auditor Agent)
@@ -81,7 +85,7 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (34 tests)
+# 4. Run full automated integrity & results test suite (37 tests)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 5. Launch the interactive local web demo (zero extra packages needed)
@@ -98,6 +102,13 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 - **API Endpoints:** `GET /api/health`, `GET /api/presets`, `GET /api/evidence`, `POST /api/predict` (strict input validation + path-traversal guards on `/static/` and `/figures/`).
 
 > **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
+
+## Headline Milestone 6 Results (See `docs/MILESTONE_6_FINAL_CONTRIBUTIONS.md`)
+
+- **Joint Intersectional Conformal (`max_envelope_gc_mcp` / `hierarchical_eb_gc_mcp`):** Closes Age & Race coverage gaps simultaneously (`SimWorst`: **`0.565 → 0.883`**, `WorstRace`: **`0.950–0.951`**), while `hierarchical_eb_gc_mcp` lifts the worst `Age × Race` cell from **`0.500 → 0.840`** (`XGBoost`).
+- **Actionable Modifiable-Only Counterfactual Recourse:** With immutable `age, sex, DM, HTN` frozen, combined `BP (<130/80) + HbA1c (≤6.8%) + 10% Weight Loss` cuts mean CKD risk by **`−20.8%` relative** (`Δp = −0.0735`, **`−0.1066`** in high-risk) and reclassifies **`20.5%`** below Bayes 5:1.
+- **Dual-Setting Health Economics (LMIC/Bangladesh & US CMS):** **`Tier0_ZeroLab_Bayes5`** cuts cost per new undiagnosed CKD case by **~49–61%**: **`$13.73` vs `$26.96`** (`$4` LMIC) and **`$82.38` vs `$161.77`** (`$24` US CMS) — saving **`60.6%`** of total screening budget vs universal testing!
+- **Exact Murphy (1973) Brier Decomposition:** `xgb__ro_tl` inflates **Reliability error 304×** (`0.07292` vs `0.00024` `raw_platt`), `lgbm__race_age_multical` hits the lowest **Reliability (`0.00019`)**, and `lgbm__Tier_2B_RoutineNoRenal` achieves peak **Resolution (`0.03196`)**.
 
 ## Headline Milestone 5 Results & 2023–2026 Literature Comparison (See `docs/LITERATURE_COMPARISON_AND_MILESTONE_5.md`)
 

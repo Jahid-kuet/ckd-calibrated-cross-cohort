@@ -1,0 +1,161 @@
+model,method,cell,n,n_pos,ckd_coverage,pct_refer
+lgbm,class_mondrian_cp,18-44__Mexican American,203,15,0.5333,32.02
+lgbm,class_mondrian_cp,18-44__Non-Hispanic Black,255,22,0.7727,47.06
+lgbm,class_mondrian_cp,18-44__Non-Hispanic White,953,44,0.4545,29.7
+lgbm,class_mondrian_cp,18-44__Other Hispanic,254,17,0.5882,29.53
+lgbm,class_mondrian_cp,45-64__Mexican American,128,16,1.0,64.06
+lgbm,class_mondrian_cp,45-64__Non-Hispanic Asian,104,15,0.9333,70.19
+lgbm,class_mondrian_cp,45-64__Non-Hispanic Black,226,53,0.8868,74.34
+lgbm,class_mondrian_cp,45-64__Non-Hispanic White,1077,124,0.8548,67.5
+lgbm,class_mondrian_cp,45-64__Other Hispanic,195,25,0.88,68.72
+lgbm,class_mondrian_cp,45-64__Other/Multi-Racial,106,23,1.0,65.09
+lgbm,class_mondrian_cp,65+__Mexican American,58,17,1.0,55.17
+lgbm,class_mondrian_cp,65+__Non-Hispanic Asian,71,23,1.0,66.2
+lgbm,class_mondrian_cp,65+__Non-Hispanic Black,158,81,1.0,50.63
+lgbm,class_mondrian_cp,65+__Non-Hispanic White,1237,388,1.0,65.32
+lgbm,class_mondrian_cp,65+__Other Hispanic,125,36,1.0,55.2
+lgbm,class_mondrian_cp,65+__Other/Multi-Racial,101,31,1.0,53.47
+lgbm,age_class_gc_mcp,18-44__Mexican American,203,15,0.8667,63.55
+lgbm,age_class_gc_mcp,18-44__Non-Hispanic Black,255,22,0.9545,64.31
+lgbm,age_class_gc_mcp,18-44__Non-Hispanic White,953,44,0.8864,62.96
+lgbm,age_class_gc_mcp,18-44__Other Hispanic,254,17,0.9412,69.69
+lgbm,age_class_gc_mcp,45-64__Mexican American,128,16,1.0,46.09
+lgbm,age_class_gc_mcp,45-64__Non-Hispanic Asian,104,15,0.8667,49.04
+lgbm,age_class_gc_mcp,45-64__Non-Hispanic Black,226,53,0.8679,62.83
+lgbm,age_class_gc_mcp,45-64__Non-Hispanic White,1077,124,0.8226,54.22
+lgbm,age_class_gc_mcp,45-64__Other Hispanic,195,25,0.84,53.85
+lgbm,age_class_gc_mcp,45-64__Other/Multi-Racial,106,23,0.9565,51.89
+lgbm,age_class_gc_mcp,65+__Mexican American,58,17,0.9412,62.07
+lgbm,age_class_gc_mcp,65+__Non-Hispanic Asian,71,23,0.913,47.89
+lgbm,age_class_gc_mcp,65+__Non-Hispanic Black,158,81,0.8765,63.92
+lgbm,age_class_gc_mcp,65+__Non-Hispanic White,1237,388,0.8557,58.45
+lgbm,age_class_gc_mcp,65+__Other Hispanic,125,36,0.8889,60.8
+lgbm,age_class_gc_mcp,65+__Other/Multi-Racial,101,31,0.9677,59.41
+lgbm,race_class_gc_mcp,18-44__Mexican American,203,15,0.8,57.14
+lgbm,race_class_gc_mcp,18-44__Non-Hispanic Black,255,22,0.7727,39.61
+lgbm,race_class_gc_mcp,18-44__Non-Hispanic White,953,44,0.4091,23.71
+lgbm,race_class_gc_mcp,18-44__Other Hispanic,254,17,0.8824,58.66
+lgbm,race_class_gc_mcp,45-64__Mexican American,128,16,1.0,72.66
+lgbm,race_class_gc_mcp,45-64__Non-Hispanic Asian,104,15,1.0,74.04
+lgbm,race_class_gc_mcp,45-64__Non-Hispanic Black,226,53,0.8868,71.68
+lgbm,race_class_gc_mcp,45-64__Non-Hispanic White,1077,124,0.8226,61.56
+lgbm,race_class_gc_mcp,45-64__Other Hispanic,195,25,0.92,86.67
+lgbm,race_class_gc_mcp,45-64__Other/Multi-Racial,106,23,1.0,64.15
+lgbm,race_class_gc_mcp,65+__Mexican American,58,17,1.0,48.28
+lgbm,race_class_gc_mcp,65+__Non-Hispanic Asian,71,23,1.0,47.89
+lgbm,race_class_gc_mcp,65+__Non-Hispanic Black,158,81,1.0,50.63
+lgbm,race_class_gc_mcp,65+__Non-Hispanic White,1237,388,0.9974,74.45
+lgbm,race_class_gc_mcp,65+__Other Hispanic,125,36,1.0,56.8
+lgbm,race_class_gc_mcp,65+__Other/Multi-Racial,101,31,1.0,50.5
+lgbm,hierarchical_eb_gc_mcp,18-44__Mexican American,203,15,0.8667,64.53
+lgbm,hierarchical_eb_gc_mcp,18-44__Non-Hispanic Black,255,22,0.8636,72.16
+lgbm,hierarchical_eb_gc_mcp,18-44__Non-Hispanic White,953,44,0.7955,59.5
+lgbm,hierarchical_eb_gc_mcp,18-44__Other Hispanic,254,17,0.8824,64.57
+lgbm,hierarchical_eb_gc_mcp,45-64__Mexican American,128,16,1.0,70.31
+lgbm,hierarchical_eb_gc_mcp,45-64__Non-Hispanic Asian,104,15,0.9333,62.5
+lgbm,hierarchical_eb_gc_mcp,45-64__Non-Hispanic Black,226,53,0.8868,70.8
+lgbm,hierarchical_eb_gc_mcp,45-64__Non-Hispanic White,1077,124,0.871,63.42
+lgbm,hierarchical_eb_gc_mcp,45-64__Other Hispanic,195,25,0.8,56.41
+lgbm,hierarchical_eb_gc_mcp,45-64__Other/Multi-Racial,106,23,1.0,65.09
+lgbm,hierarchical_eb_gc_mcp,65+__Mexican American,58,17,0.9412,68.97
+lgbm,hierarchical_eb_gc_mcp,65+__Non-Hispanic Asian,71,23,1.0,71.83
+lgbm,hierarchical_eb_gc_mcp,65+__Non-Hispanic Black,158,81,0.8889,65.82
+lgbm,hierarchical_eb_gc_mcp,65+__Non-Hispanic White,1237,388,0.9021,65.0
+lgbm,hierarchical_eb_gc_mcp,65+__Other Hispanic,125,36,1.0,79.2
+lgbm,hierarchical_eb_gc_mcp,65+__Other/Multi-Racial,101,31,1.0,61.39
+lgbm,max_envelope_gc_mcp,18-44__Mexican American,203,15,0.8667,72.91
+lgbm,max_envelope_gc_mcp,18-44__Non-Hispanic Black,255,22,0.9545,83.92
+lgbm,max_envelope_gc_mcp,18-44__Non-Hispanic White,953,44,0.8864,72.09
+lgbm,max_envelope_gc_mcp,18-44__Other Hispanic,254,17,0.9412,75.59
+lgbm,max_envelope_gc_mcp,45-64__Mexican American,128,16,1.0,72.66
+lgbm,max_envelope_gc_mcp,45-64__Non-Hispanic Asian,104,15,1.0,75.0
+lgbm,max_envelope_gc_mcp,45-64__Non-Hispanic Black,226,53,0.8868,71.68
+lgbm,max_envelope_gc_mcp,45-64__Non-Hispanic White,1077,124,0.8226,61.56
+lgbm,max_envelope_gc_mcp,45-64__Other Hispanic,195,25,0.92,86.67
+lgbm,max_envelope_gc_mcp,45-64__Other/Multi-Racial,106,23,1.0,64.15
+lgbm,max_envelope_gc_mcp,65+__Mexican American,58,17,1.0,82.76
+lgbm,max_envelope_gc_mcp,65+__Non-Hispanic Asian,71,23,1.0,85.92
+lgbm,max_envelope_gc_mcp,65+__Non-Hispanic Black,158,81,1.0,85.44
+lgbm,max_envelope_gc_mcp,65+__Non-Hispanic White,1237,388,0.9974,92.08
+lgbm,max_envelope_gc_mcp,65+__Other Hispanic,125,36,1.0,87.2
+lgbm,max_envelope_gc_mcp,65+__Other/Multi-Racial,101,31,1.0,84.16
+xgb,class_mondrian_cp,18-44__Mexican American,203,15,0.6667,37.93
+xgb,class_mondrian_cp,18-44__Non-Hispanic Black,255,22,0.7727,49.41
+xgb,class_mondrian_cp,18-44__Non-Hispanic White,953,44,0.5,33.58
+xgb,class_mondrian_cp,18-44__Other Hispanic,254,17,0.5294,32.68
+xgb,class_mondrian_cp,45-64__Mexican American,128,16,1.0,63.28
+xgb,class_mondrian_cp,45-64__Non-Hispanic Asian,104,15,0.8667,70.19
+xgb,class_mondrian_cp,45-64__Non-Hispanic Black,226,53,0.8868,73.89
+xgb,class_mondrian_cp,45-64__Non-Hispanic White,1077,124,0.879,70.75
+xgb,class_mondrian_cp,45-64__Other Hispanic,195,25,0.92,67.18
+xgb,class_mondrian_cp,45-64__Other/Multi-Racial,106,23,1.0,69.81
+xgb,class_mondrian_cp,65+__Mexican American,58,17,1.0,53.45
+xgb,class_mondrian_cp,65+__Non-Hispanic Asian,71,23,1.0,64.79
+xgb,class_mondrian_cp,65+__Non-Hispanic Black,158,81,1.0,49.37
+xgb,class_mondrian_cp,65+__Non-Hispanic White,1237,388,1.0,64.11
+xgb,class_mondrian_cp,65+__Other Hispanic,125,36,1.0,54.4
+xgb,class_mondrian_cp,65+__Other/Multi-Racial,101,31,1.0,55.45
+xgb,age_class_gc_mcp,18-44__Mexican American,203,15,0.8667,63.55
+xgb,age_class_gc_mcp,18-44__Non-Hispanic Black,255,22,0.9545,65.88
+xgb,age_class_gc_mcp,18-44__Non-Hispanic White,953,44,0.9091,63.69
+xgb,age_class_gc_mcp,18-44__Other Hispanic,254,17,0.9412,71.26
+xgb,age_class_gc_mcp,45-64__Mexican American,128,16,1.0,48.44
+xgb,age_class_gc_mcp,45-64__Non-Hispanic Asian,104,15,0.8667,54.81
+xgb,age_class_gc_mcp,45-64__Non-Hispanic Black,226,53,0.8679,62.83
+xgb,age_class_gc_mcp,45-64__Non-Hispanic White,1077,124,0.8145,58.12
+xgb,age_class_gc_mcp,45-64__Other Hispanic,195,25,0.84,57.44
+xgb,age_class_gc_mcp,45-64__Other/Multi-Racial,106,23,1.0,53.77
+xgb,age_class_gc_mcp,65+__Mexican American,58,17,0.9412,62.07
+xgb,age_class_gc_mcp,65+__Non-Hispanic Asian,71,23,0.913,50.7
+xgb,age_class_gc_mcp,65+__Non-Hispanic Black,158,81,0.8765,62.66
+xgb,age_class_gc_mcp,65+__Non-Hispanic White,1237,388,0.8557,58.53
+xgb,age_class_gc_mcp,65+__Other Hispanic,125,36,0.8611,59.2
+xgb,age_class_gc_mcp,65+__Other/Multi-Racial,101,31,0.9355,62.38
+xgb,race_class_gc_mcp,18-44__Mexican American,203,15,0.8667,66.5
+xgb,race_class_gc_mcp,18-44__Non-Hispanic Black,255,22,0.7727,50.2
+xgb,race_class_gc_mcp,18-44__Non-Hispanic White,953,44,0.4773,26.23
+xgb,race_class_gc_mcp,18-44__Other Hispanic,254,17,0.8824,60.24
+xgb,race_class_gc_mcp,45-64__Mexican American,128,16,1.0,75.78
+xgb,race_class_gc_mcp,45-64__Non-Hispanic Asian,104,15,1.0,73.08
+xgb,race_class_gc_mcp,45-64__Non-Hispanic Black,226,53,0.8868,75.66
+xgb,race_class_gc_mcp,45-64__Non-Hispanic White,1077,124,0.8226,65.0
+xgb,race_class_gc_mcp,45-64__Other Hispanic,195,25,0.92,85.64
+xgb,race_class_gc_mcp,45-64__Other/Multi-Racial,106,23,1.0,60.38
+xgb,race_class_gc_mcp,65+__Mexican American,58,17,1.0,50.0
+xgb,race_class_gc_mcp,65+__Non-Hispanic Asian,71,23,1.0,47.89
+xgb,race_class_gc_mcp,65+__Non-Hispanic Black,158,81,1.0,52.53
+xgb,race_class_gc_mcp,65+__Non-Hispanic White,1237,388,0.9974,75.67
+xgb,race_class_gc_mcp,65+__Other Hispanic,125,36,1.0,58.4
+xgb,race_class_gc_mcp,65+__Other/Multi-Racial,101,31,1.0,51.49
+xgb,hierarchical_eb_gc_mcp,18-44__Mexican American,203,15,0.8667,63.55
+xgb,hierarchical_eb_gc_mcp,18-44__Non-Hispanic Black,255,22,0.8636,69.41
+xgb,hierarchical_eb_gc_mcp,18-44__Non-Hispanic White,953,44,0.8409,62.01
+xgb,hierarchical_eb_gc_mcp,18-44__Other Hispanic,254,17,0.9412,66.14
+xgb,hierarchical_eb_gc_mcp,45-64__Mexican American,128,16,1.0,69.53
+xgb,hierarchical_eb_gc_mcp,45-64__Non-Hispanic Asian,104,15,0.8667,61.54
+xgb,hierarchical_eb_gc_mcp,45-64__Non-Hispanic Black,226,53,0.8679,71.24
+xgb,hierarchical_eb_gc_mcp,45-64__Non-Hispanic White,1077,124,0.879,64.35
+xgb,hierarchical_eb_gc_mcp,45-64__Other Hispanic,195,25,0.84,56.41
+xgb,hierarchical_eb_gc_mcp,45-64__Other/Multi-Racial,106,23,1.0,63.21
+xgb,hierarchical_eb_gc_mcp,65+__Mexican American,58,17,1.0,65.52
+xgb,hierarchical_eb_gc_mcp,65+__Non-Hispanic Asian,71,23,1.0,66.2
+xgb,hierarchical_eb_gc_mcp,65+__Non-Hispanic Black,158,81,0.9136,69.62
+xgb,hierarchical_eb_gc_mcp,65+__Non-Hispanic White,1237,388,0.8763,62.09
+xgb,hierarchical_eb_gc_mcp,65+__Other Hispanic,125,36,1.0,77.6
+xgb,hierarchical_eb_gc_mcp,65+__Other/Multi-Racial,101,31,1.0,59.41
+xgb,max_envelope_gc_mcp,18-44__Mexican American,203,15,0.8667,74.38
+xgb,max_envelope_gc_mcp,18-44__Non-Hispanic Black,255,22,0.9545,85.1
+xgb,max_envelope_gc_mcp,18-44__Non-Hispanic White,953,44,0.9091,73.24
+xgb,max_envelope_gc_mcp,18-44__Other Hispanic,254,17,0.9412,77.95
+xgb,max_envelope_gc_mcp,45-64__Mexican American,128,16,1.0,75.78
+xgb,max_envelope_gc_mcp,45-64__Non-Hispanic Asian,104,15,1.0,75.96
+xgb,max_envelope_gc_mcp,45-64__Non-Hispanic Black,226,53,0.8868,75.66
+xgb,max_envelope_gc_mcp,45-64__Non-Hispanic White,1077,124,0.8226,65.0
+xgb,max_envelope_gc_mcp,45-64__Other Hispanic,195,25,0.92,85.64
+xgb,max_envelope_gc_mcp,45-64__Other/Multi-Racial,106,23,1.0,60.38
+xgb,max_envelope_gc_mcp,65+__Mexican American,58,17,1.0,82.76
+xgb,max_envelope_gc_mcp,65+__Non-Hispanic Asian,71,23,1.0,85.92
+xgb,max_envelope_gc_mcp,65+__Non-Hispanic Black,158,81,1.0,84.81
+xgb,max_envelope_gc_mcp,65+__Non-Hispanic White,1237,388,0.9974,92.08
+xgb,max_envelope_gc_mcp,65+__Other Hispanic,125,36,1.0,86.4
+xgb,max_envelope_gc_mcp,65+__Other/Multi-Racial,101,31,1.0,86.14

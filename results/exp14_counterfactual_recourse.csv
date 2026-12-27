@@ -1,0 +1,6 @@
+intervention,label,n_flagged,mean_risk_before,mean_risk_after,mean_delta_p,median_delta_p,relative_risk_reduction_pct,pct_reclassified_below_bayes5,high_risk_mean_delta_p
+bp_control_lt_130_80,BP Control (<130/80 mmHg),2064,0.353,0.3113,-0.0416,-0.0003,11.8,12.02,-0.059
+glycemic_control_lt_7,Glycemic Control (HbA1c ≤6.8%),2064,0.353,0.3263,-0.0267,0.0,7.55,3.78,-0.0427
+weight_loss_10pct,Weight Loss (-10% BMI if >25),2064,0.353,0.3444,-0.0085,0.0,2.42,3.49,-0.0107
+smoking_cessation,Smoking Cessation,2064,0.353,0.3435,-0.0095,0.0,2.69,3.05,-0.0114
+combined_cardiorenal_control,Combined (BP + HbA1c + Weight),2064,0.353,0.2795,-0.0735,-0.0294,20.82,20.49,-0.1066
