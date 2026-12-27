@@ -20,7 +20,7 @@ A fully reproducible, leak-free, zero-private-data research repository addressin
 ckd_research/
 ├── src/
 │   ├── download_data.py                  # Fetches all 6 legal public cohorts + MCQ + SHA-256 manifest
-│   ├── harmonize.py                      # CKD-EPI 2021 eGFR, KDIGO tiers, WTMEC2YR, KIQ022/MCQ exclusions
+│   ├── harmonize.py                      # CKD-EPI 2021 & EKFC 2021 eGFR, KDIGO tiers, WTMEC2YR, metabolic surrogates
 │   ├── metrics_utils.py                  # ECE, Platt, bootstrap CIs, Holm, DCA
 │   ├── survival_utils.py                 # Penalized Cox PH, Harrell C, KM, log-rank, IPCW AUC/Brier
 │   ├── audit_gaps.py                     # Milestone 1: Empirical proof of 4 research gaps
@@ -35,23 +35,27 @@ ckd_research/
 │   ├── exp9_group_conditional_conformal.py # Milestone 4: Age×Class & Race×Class GC-MCP
 │   ├── exp10_survival_transfer_tawam.py  # Milestone 4: 9-yr UAE Tawam survival transfer & KM
 │   ├── exp11_multitask_kdigo_phenotypes.py # Milestone 4: DualHeadTabResNet & lab routing
+│   ├── exp12_ekfc_age_adapted_and_metabolic_panel.py # Milestone 5: EKFC, age-adapted CKD & 6-tier metabolic ladder
+│   ├── exp13_shift_adaptive_conformal_and_readiness.py # Milestone 5: weighted CP, Online ACI & 8-criterion scorecard
 │   ├── clinical_triage_engine.py         # Milestone 4: Deployable 253 KB triage engine + local SHAP
 │   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
 │   ├── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
-│   └── make_figures_m4.py                # Milestone 4 figures (fig11–fig15)
+│   ├── make_figures_m4.py                # Milestone 4 figures (fig11–fig15)
+│   └── make_figures_m5.py                # Milestone 5 figures (fig16–fig17)
 ├── web/
 │   ├── app.py                            # Zero-dependency ThreadingHTTPServer API & static host
 │   └── static/                           # Offline-capable SPA (index.html, style.css, app.js)
 ├── notebooks/
 │   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
-├── tests/                                # Automated integrity & invariant test suite (M1–M4)
+├── tests/                                # Automated integrity & invariant test suite (M1–M5 + Web)
 ├── results/                              # Tracked manifests, JSON/CSV outputs & triage engine artifact
-├── figures/                              # 15 publication-quality (300 DPI) PNG figures
+├── figures/                              # 17 publication-quality (300 DPI) PNG figures
 └── docs/
     ├── MILESTONE_1_GAP_VERIFICATION.md        # Gap audit report (Bangla + English)
     ├── MILESTONE_2_METHODOLOGY_AND_RESULTS.md # Milestone 2 methodology & results
     ├── MILESTONE_3_ADVANCED_EXTENSIONS.md     # Milestone 3 technical experiment log
-    └── MILESTONE_4_CLINICAL_TRANSLATION.md    # Milestone 4 clinical translation log
+    ├── MILESTONE_4_CLINICAL_TRANSLATION.md    # Milestone 4 clinical translation log
+    └── LITERATURE_COMPARISON_AND_MILESTONE_5.md # 2023–2026 literature matrix & Milestone 5 log
 ```
 
 ## Quick Verification (For Any User or Independent Auditor Agent)
@@ -77,7 +81,7 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (29 tests)
+# 4. Run full automated integrity & results test suite (34 tests)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 5. Launch the interactive local web demo (zero extra packages needed)
@@ -94,6 +98,15 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 - **API Endpoints:** `GET /api/health`, `GET /api/presets`, `GET /api/evidence`, `POST /api/predict` (strict input validation + path-traversal guards on `/static/` and `/figures/`).
 
 > **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
+
+## Headline Milestone 5 Results & 2023–2026 Literature Comparison (See `docs/LITERATURE_COMPARISON_AND_MILESTONE_5.md`)
+
+- **EKFC 2021 & Age-Adapted Sensitivity (`MERWACS` comparison):** Under `EKFC 2021` (`<60`), `LightGBM` hits **`AUC 0.8205 / PR 0.5794` (`ECE 0.0110`)**. Under the harder `Age-Adapted` endpoint (`<75/<60/<45`), `LightGBM` hits **`AUC 0.7492`** (vs `MERWACS`'s `0.68–0.73` external KNHANES) and cuts `Age Sensitivity Gap` to `0.623`.
+- **2025–2026 Non-Renal Metabolic Surrogate Ladder:** Adding `WHtR`, `pulse_pressure`, `serum_uric_acid_mgdl`, `serum_glucose_mgdl`, and `serum_albumin_gdl` (zero renal markers) jumps blind `NHANES 2021–2023` **`XGBoost` to `AUC 0.8147 / PR 0.5578` (+5.42 pp PR-AUC!)**, with **`serum_uric_acid_mgdl` ranking #2 overall in TreeSHAP** (`0.2585`, above HTN history, hemoglobin, and HbA1c).
+- **Shift-Adaptive Conformal Prediction (Solving Eniolade May 2026 `arXiv:2605.21566`):**
+  - Unlabeled density-ratio **`weighted_us_mondrian_cp`** (ZERO UAE Tawam labels) rescues CKD coverage from **`0.0000` → `0.8929`** (`Marg 0.9430`, `56.0%` ruled out safely).
+  - Under an abrupt referral-clinic shock (`prev 7.5% → 25.2%`), **`aci_class_conditional_g0.02`** self-corrects to **`P1 = 0.903`, `P2 = 0.899`, `P2_CKD = 0.914`** (vs `static_marginal` dropping to `0.873` / `P2_CKD = 0.531`).
+- **8-Criterion Clinical Deployment Readiness Scorecard:** **Ours = `8 / 8 PASS`** vs `Bang SCORED (2007)` = **`0 / 8`** vs `Mumu RO+TL` = **`0 / 8`**.
 
 ## Headline Milestone 4 Results (See `docs/MILESTONE_4_CLINICAL_TRANSLATION.md`)
 

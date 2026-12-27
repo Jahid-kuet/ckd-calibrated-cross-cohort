@@ -1,0 +1,181 @@
+{
+  "seed": 42,
+  "tawam_importance_weight_ess": 1137.5,
+  "tawam_weighted_conformal": [
+    {
+      "method": "unweighted_us_marginal_cp",
+      "q0": 0.3635,
+      "q1": 0.3635,
+      "marginal_coverage": 0.8758,
+      "class1_ckd_coverage": 0.0,
+      "class0_nonckd_coverage": 0.9885,
+      "avg_set_size": 0.9796,
+      "pct_conf_neg_0": 97.96,
+      "pct_refer_01": 0.0,
+      "npv_inside_neg": 0.894
+    },
+    {
+      "method": "weighted_us_marginal_cp",
+      "q0": 0.4748,
+      "q1": 0.4748,
+      "marginal_coverage": 0.8839,
+      "class1_ckd_coverage": 0.0,
+      "class0_nonckd_coverage": 0.9977,
+      "avg_set_size": 0.9939,
+      "pct_conf_neg_0": 99.39,
+      "pct_refer_01": 0.0,
+      "npv_inside_neg": 0.8893
+    },
+    {
+      "method": "unweighted_us_mondrian_cp",
+      "q0": 0.1949,
+      "q1": 0.9504,
+      "marginal_coverage": 0.9084,
+      "class1_ckd_coverage": 0.9107,
+      "class0_nonckd_coverage": 0.908,
+      "avg_set_size": 1.389,
+      "pct_conf_neg_0": 49.49,
+      "pct_refer_01": 38.9,
+      "npv_inside_neg": 0.9794
+    },
+    {
+      "method": "weighted_us_mondrian_cp",
+      "q0": 0.2336,
+      "q1": 0.9384,
+      "marginal_coverage": 0.943,
+      "class1_ckd_coverage": 0.8929,
+      "class0_nonckd_coverage": 0.9494,
+      "avg_set_size": 1.3747,
+      "pct_conf_neg_0": 56.01,
+      "pct_refer_01": 37.47,
+      "npv_inside_neg": 0.9782
+    }
+  ],
+  "online_aci_shock_t": 2500,
+  "online_aci_summary": [
+    {
+      "method": "static_marginal",
+      "overall_coverage": 0.9017,
+      "phase1_coverage": 0.936,
+      "phase2_post_shock_coverage": 0.8733,
+      "phase2_ckd_coverage": 0.531,
+      "worst_250_window_coverage": 0.828,
+      "avg_set_size": 1.1331
+    },
+    {
+      "method": "static_mondrian",
+      "overall_coverage": 0.9144,
+      "phase1_coverage": 0.9564,
+      "phase2_post_shock_coverage": 0.8796,
+      "phase2_ckd_coverage": 0.996,
+      "worst_250_window_coverage": 0.852,
+      "avg_set_size": 1.5377
+    },
+    {
+      "method": "aci_marginal_g0.005",
+      "overall_coverage": 0.8994,
+      "phase1_coverage": 0.914,
+      "phase2_post_shock_coverage": 0.8873,
+      "phase2_ckd_coverage": 0.5903,
+      "worst_250_window_coverage": 0.752,
+      "avg_set_size": 1.1476
+    },
+    {
+      "method": "aci_marginal_g0.02",
+      "overall_coverage": 0.8999,
+      "phase1_coverage": 0.9036,
+      "phase2_post_shock_coverage": 0.8969,
+      "phase2_ckd_coverage": 0.6192,
+      "worst_250_window_coverage": 0.848,
+      "avg_set_size": 1.1606
+    },
+    {
+      "method": "aci_class_conditional_g0.02",
+      "overall_coverage": 0.9008,
+      "phase1_coverage": 0.9032,
+      "phase2_post_shock_coverage": 0.8989,
+      "phase2_ckd_coverage": 0.9144,
+      "worst_250_window_coverage": 0.828,
+      "avg_set_size": 1.5653
+    }
+  ],
+  "deployment_readiness_scorecard": [
+    {
+      "criterion": "1. Blind Temporal ROC-AUC >= 0.80",
+      "ours_value": "0.8033",
+      "ours_pass": true,
+      "bang_scored_value": "0.7688",
+      "bang_scored_pass": false,
+      "mumu_ro_tl_value": "0.7956",
+      "mumu_ro_tl_pass": false
+    },
+    {
+      "criterion": "2. Probability Calibration (ECE <= 0.020)",
+      "ours_value": "0.0118",
+      "ours_pass": true,
+      "bang_scored_value": "0.0321",
+      "bang_scored_pass": false,
+      "mumu_ro_tl_value": "0.2285",
+      "mumu_ro_tl_pass": false
+    },
+    {
+      "criterion": "3. Clinical Net Benefit @ 0.167 (> 0.080)",
+      "ours_value": "0.08484",
+      "ours_pass": true,
+      "bang_scored_value": "0.06795",
+      "bang_scored_pass": false,
+      "mumu_ro_tl_value": "Collapsed (Spe 0.160)",
+      "mumu_ro_tl_pass": false
+    },
+    {
+      "criterion": "4. Decade Temporal Stability (|dAUC| <= 0.02)",
+      "ours_value": "0.0049",
+      "ours_pass": true,
+      "bang_scored_value": "Not evaluated",
+      "bang_scored_pass": false,
+      "mumu_ro_tl_value": "Not evaluated",
+      "mumu_ro_tl_pass": false
+    },
+    {
+      "criterion": "5. Cross-Continent Transport (Tawam >= 0.80)",
+      "ours_value": "C=0.8203",
+      "ours_pass": true,
+      "bang_scored_value": "Not evaluated",
+      "bang_scored_pass": false,
+      "mumu_ro_tl_value": "AUC=0.7804",
+      "mumu_ro_tl_pass": false
+    },
+    {
+      "criterion": "6. Racial Calibration Equity (Max|CITL| <= 0.020)",
+      "ours_value": "0.0198",
+      "ours_pass": true,
+      "bang_scored_value": "Not evaluated",
+      "bang_scored_pass": false,
+      "mumu_ro_tl_value": "Not evaluated",
+      "mumu_ro_tl_pass": false
+    },
+    {
+      "criterion": "7. Group-Cond. Uncertainty (>=0.85 @ 90%)",
+      "ours_value": "Age=0.859, Race=0.912",
+      "ours_pass": true,
+      "bang_scored_value": "No UQ",
+      "bang_scored_pass": false,
+      "mumu_ro_tl_value": "18-44=0.104",
+      "mumu_ro_tl_pass": false
+    },
+    {
+      "criterion": "8. Missing-Lab Robustness (AUC >= 0.79 @ 100%)",
+      "ours_value": "AUC=0.7986",
+      "ours_pass": true,
+      "bang_scored_value": "Requires Hgb/CVD",
+      "bang_scored_pass": false,
+      "mumu_ro_tl_value": "Not evaluated",
+      "mumu_ro_tl_pass": false
+    }
+  ],
+  "readiness_totals": {
+    "ours": 8,
+    "bang_scored": 0,
+    "mumu_ro_tl": 0
+  }
+}

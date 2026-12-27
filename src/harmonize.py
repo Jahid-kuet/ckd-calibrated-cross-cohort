@@ -43,6 +43,7 @@ TIER1_NHANES_EXTRA = [
 EXCLUDED_LEAKAGE_FEATURES = [
     "serum_creatinine_mgdl",
     "egfr_ckdepi2021",
+    "egfr_ekfc2021",
     "uacr_mg_g",
     "urine_albumin_ug_ml",
     "bun_mgdl",
@@ -76,6 +77,31 @@ def ckd_epi_2021_egfr(scr_mgdl: np.ndarray | pd.Series, age: np.ndarray | pd.Ser
     return egfr
 
 
+def ekfc_2021_egfr(scr_mgdl: np.ndarray | pd.Series, age: np.ndarray | pd.Series, sex_female: np.ndarray | pd.Series) -> np.ndarray:
+    """Compute EKFC 2021 full-age-spectrum eGFR (mL/min/1.73 m^2).
+
+    Reference: Pottel et al., Ann Intern Med 2021; 174:183-191.
+    """
+    scr = np.asarray(scr_mgdl, dtype=float)
+    a = np.asarray(age, dtype=float)
+    fem = np.asarray(sex_female, dtype=float) == 1.0
+    a_pos = np.maximum(a, 1.0)
+    ln_a = np.log(a_pos)
+
+    q_f_young = np.exp(3.080 + 0.177 * a_pos - 0.223 * ln_a - 0.00596 * (a_pos ** 2) + 0.0000686 * (a_pos ** 3)) / 88.4
+    q_m_young = np.exp(3.200 + 0.259 * a_pos - 0.543 * ln_a - 0.00763 * (a_pos ** 2) + 0.0000790 * (a_pos ** 3)) / 88.4
+    q_f = np.where(a >= 25.0, 0.70, q_f_young)
+    q_m = np.where(a >= 25.0, 0.90, q_m_young)
+    q = np.where(fem, q_f, q_m)
+
+    ratio = scr / np.maximum(q, 1e-6)
+    base = np.where(ratio < 1.0, 107.3 * np.power(np.maximum(ratio, 1e-6), -0.322), 107.3 * np.power(np.maximum(ratio, 1e-6), -1.132))
+    age_mult = np.where(a > 40.0, np.power(0.990, a - 40.0), 1.0)
+    egfr = base * age_mult
+    egfr = np.where(np.isfinite(scr) & (scr > 0) & np.isfinite(a), egfr, np.nan)
+    return egfr
+
+
 def _mean_valid(df: pd.DataFrame, cols: list[str]) -> pd.Series:
     present = [c for c in cols if c in df.columns]
     if not present:
@@ -102,11 +128,15 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     demo_raw = rd("DEMO")
     demo_cols = [c for c in ["SEQN", "RIAGENDR", "RIDAGEYR", "RIDRETH3", "RIDEXPRG", "WTMEC2YR", "SDMVPSU", "SDMVSTRA"] if c in demo_raw.columns]
     demo = demo_raw[demo_cols]
-    biopro = rd("BIOPRO")[["SEQN", "LBXSCR", "LBXSBU"]]
+    bio_raw = rd("BIOPRO")
+    bio_cols = [c for c in ["SEQN", "LBXSCR", "LBXSBU", "LBXSUA", "LBXSGL", "LBXSAL"] if c in bio_raw.columns]
+    biopro = bio_raw[bio_cols]
     alb = rd("ALB_CR")[["SEQN", "URXUMA", "URDACT"]]
     cbc = rd("CBC")[["SEQN", "LBXHGB"]]
     ghb = rd("GHB")[["SEQN", "LBXGH"]]
-    bmx = rd("BMX")[["SEQN", "BMXBMI"]]
+    bmx_raw = rd("BMX")
+    bmx_cols = [c for c in ["SEQN", "BMXBMI", "BMXWAIST", "BMXHT"] if c in bmx_raw.columns]
+    bmx = bmx_raw[bmx_cols]
     tchol = rd("TCHOL")[["SEQN", "LBDTCSI"]]
     bpq = rd("BPQ")[["SEQN", "BPQ020"]]
     diq = rd("DIQ")[["SEQN", "DIQ010"]]
@@ -167,6 +197,16 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     out["hypertension_hx"] = _yes_no_to_binary(df["BPQ020"])
     out["smoking_hx"] = _yes_no_to_binary(df["SMQ020"])
     out["hemoglobin"] = pd.to_numeric(df["LBXHGB"], errors="coerce")
+    # Non-invasive anthropometrics & hemodynamic marker (zero-lab friendly)
+    out["waist_cm"] = pd.to_numeric(df["BMXWAIST"], errors="coerce") if "BMXWAIST" in df.columns else np.nan
+    out["height_cm"] = pd.to_numeric(df["BMXHT"], errors="coerce") if "BMXHT" in df.columns else np.nan
+    out["whtr"] = np.where(out["height_cm"] > 0, out["waist_cm"] / out["height_cm"], np.nan)
+    pp = out["sbp"] - out["dbp"]
+    out["pulse_pressure"] = np.where(pp > 0, pp, np.nan)
+    # Routine non-renal metabolic surrogates (2025-2026 literature benchmarks; NOT in TIER1_COMMON_FEATURES)
+    out["serum_uric_acid_mgdl"] = pd.to_numeric(df["LBXSUA"], errors="coerce") if "LBXSUA" in df.columns else np.nan
+    out["serum_glucose_mgdl"] = pd.to_numeric(df["LBXSGL"], errors="coerce") if "LBXSGL" in df.columns else np.nan
+    out["serum_albumin_gdl"] = pd.to_numeric(df["LBXSAL"], errors="coerce") if "LBXSAL" in df.columns else np.nan
     # Self-reported prior CKD diagnosis/awareness (STRICTLY excluded from model features!)
     out["ckd_awareness_kiq022"] = _yes_no_to_binary(df["KIQ022"])
 
@@ -196,6 +236,9 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     out["egfr_ckdepi2021"] = ckd_epi_2021_egfr(
         out["serum_creatinine_mgdl"], out["age"], out["sex_female"]
     )
+    out["egfr_ekfc2021"] = ekfc_2021_egfr(
+        out["serum_creatinine_mgdl"], out["age"], out["sex_female"]
+    )
 
     out["ckd_stage35"] = (out["egfr_ckdepi2021"] < 60.0).astype(int)
     out["albuminuria"] = (out["uacr_mg_g"] >= 30.0).astype(int)
@@ -207,6 +250,10 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
         | ((out["egfr_ckdepi2021"] < 60.0) & (out["uacr_mg_g"] >= 30.0))
         | (out["uacr_mg_g"] >= 300.0)
     ).astype(int)
+    # EKFC 2021 fixed <60 & Age-Adapted KDIGO (Delanaye et al., JASN 2019: <75 / <60 / <45)
+    out["ckd_ekfc_kdigo"] = ((out["egfr_ekfc2021"] < 60.0) | (out["uacr_mg_g"] >= 30.0)).astype(int)
+    age_thr = np.where(out["age"] < 40.0, 75.0, np.where(out["age"] < 65.0, 60.0, 45.0))
+    out["ckd_age_adapted"] = ((out["egfr_ckdepi2021"] < age_thr) | (out["uacr_mg_g"] >= 30.0)).astype(int)
 
     out = out.reset_index(drop=True)
     return out

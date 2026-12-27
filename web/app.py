@@ -63,6 +63,8 @@ FIGURES_CATALOG = [
     {"file": "fig13_tawam_survival_transfer.png", "milestone": "M4", "title": "Fig 13 — 9-Year UAE Tawam Kaplan–Meier & Survival Transfer"},
     {"file": "fig14_multitask_kdigo_phenotypes.png", "milestone": "M4", "title": "Fig 14 — Dual-Head Multi-Task KDIGO & Lab Routing Matrix"},
     {"file": "fig15_patient_triage_vignettes.png", "milestone": "M4", "title": "Fig 15 — Patient-Level Triage Vignettes & Local SHAP"},
+    {"file": "fig16_ekfc_age_adapted_and_biomarker_ladder.png", "milestone": "M5", "title": "Fig 16 — EKFC / Age-Adapted CKD & 6-Tier Biomarker Ladder"},
+    {"file": "fig17_shift_adaptive_conformal_and_readiness.png", "milestone": "M5", "title": "Fig 17 — Online ACI Shift Recovery & 8-Criterion Readiness"},
 ]
 
 ZERO_LAB_PRESET = {
