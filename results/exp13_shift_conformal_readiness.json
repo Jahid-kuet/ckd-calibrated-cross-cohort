@@ -1,5 +1,6 @@
 {
   "seed": 42,
+  "tawam_task_note": "Cross-task transfer evaluation: NHANES development target is prevalent CKD Stage 3-5 (ckd_stage35), whereas UAE Tawam target is longitudinal 9-year incident CKD Stage 3-5 progression (event_ckd35).",
   "tawam_importance_weight_ess": 1137.5,
   "tawam_weighted_conformal": [
     {
@@ -98,84 +99,5 @@
       "worst_250_window_coverage": 0.828,
       "avg_set_size": 1.5653
     }
-  ],
-  "deployment_readiness_scorecard": [
-    {
-      "criterion": "1. Blind Temporal ROC-AUC >= 0.80",
-      "ours_value": "0.8033",
-      "ours_pass": true,
-      "bang_scored_value": "0.7688",
-      "bang_scored_pass": false,
-      "mumu_ro_tl_value": "0.7956",
-      "mumu_ro_tl_pass": false
-    },
-    {
-      "criterion": "2. Probability Calibration (ECE <= 0.020)",
-      "ours_value": "0.0118",
-      "ours_pass": true,
-      "bang_scored_value": "0.0321",
-      "bang_scored_pass": false,
-      "mumu_ro_tl_value": "0.2285",
-      "mumu_ro_tl_pass": false
-    },
-    {
-      "criterion": "3. Clinical Net Benefit @ 0.167 (> 0.080)",
-      "ours_value": "0.08484",
-      "ours_pass": true,
-      "bang_scored_value": "0.06795",
-      "bang_scored_pass": false,
-      "mumu_ro_tl_value": "Collapsed (Spe 0.160)",
-      "mumu_ro_tl_pass": false
-    },
-    {
-      "criterion": "4. Decade Temporal Stability (|dAUC| <= 0.02)",
-      "ours_value": "0.0049",
-      "ours_pass": true,
-      "bang_scored_value": "Not evaluated",
-      "bang_scored_pass": false,
-      "mumu_ro_tl_value": "Not evaluated",
-      "mumu_ro_tl_pass": false
-    },
-    {
-      "criterion": "5. Cross-Continent Transport (Tawam >= 0.80)",
-      "ours_value": "C=0.8203",
-      "ours_pass": true,
-      "bang_scored_value": "Not evaluated",
-      "bang_scored_pass": false,
-      "mumu_ro_tl_value": "AUC=0.7804",
-      "mumu_ro_tl_pass": false
-    },
-    {
-      "criterion": "6. Racial Calibration Equity (Max|CITL| <= 0.020)",
-      "ours_value": "0.0198",
-      "ours_pass": true,
-      "bang_scored_value": "Not evaluated",
-      "bang_scored_pass": false,
-      "mumu_ro_tl_value": "Not evaluated",
-      "mumu_ro_tl_pass": false
-    },
-    {
-      "criterion": "7. Group-Cond. Uncertainty (>=0.85 @ 90%)",
-      "ours_value": "Age=0.859, Race=0.912",
-      "ours_pass": true,
-      "bang_scored_value": "No UQ",
-      "bang_scored_pass": false,
-      "mumu_ro_tl_value": "18-44=0.104",
-      "mumu_ro_tl_pass": false
-    },
-    {
-      "criterion": "8. Missing-Lab Robustness (AUC >= 0.79 @ 100%)",
-      "ours_value": "AUC=0.7986",
-      "ours_pass": true,
-      "bang_scored_value": "Requires Hgb/CVD",
-      "bang_scored_pass": false,
-      "mumu_ro_tl_value": "Not evaluated",
-      "mumu_ro_tl_pass": false
-    }
-  ],
-  "readiness_totals": {
-    "ours": 8,
-    "bang_scored": 0,
-    "mumu_ro_tl": 0
-  }
+  ]
 }

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -62,6 +63,10 @@ def test_no_leakage_features_in_tier1() -> None:
     assert tier1_all.isdisjoint(excluded), f"Leakage overlap: {tier1_all & excluded}"
 
 
+@pytest.mark.skipif(
+    not (PROC_DIR / "nhanes_2017_2018.csv").exists() or not (PROC_DIR / "nhanes_2021_2023.csv").exists(),
+    reason="Gitignored data/processed/ not present in fresh clone; run src/download_data.py && src/harmonize.py.",
+)
 def test_zero_seqn_overlap_between_nhanes_cycles() -> None:
     j = pd.read_csv(PROC_DIR / "nhanes_2017_2018.csv")
     l = pd.read_csv(PROC_DIR / "nhanes_2021_2023.csv")
@@ -69,6 +74,10 @@ def test_zero_seqn_overlap_between_nhanes_cycles() -> None:
     assert len(overlap) == 0, f"Found {len(overlap)} overlapping SEQNs!"
 
 
+@pytest.mark.skipif(
+    not all((PROC_DIR / f).exists() for f in ["nhanes_2017_2018.csv", "nhanes_2021_2023.csv", "tawam_uae.csv", "uci857_enam_audit.csv"]),
+    reason="Gitignored data/processed/ not present in fresh clone; run src/download_data.py && src/harmonize.py.",
+)
 def test_processed_cohorts_schema_and_targets() -> None:
     j = pd.read_csv(PROC_DIR / "nhanes_2017_2018.csv")
     l = pd.read_csv(PROC_DIR / "nhanes_2021_2023.csv")
@@ -86,6 +95,10 @@ def test_processed_cohorts_schema_and_targets() -> None:
             assert f in df.columns, f"Missing {f} in {df['cohort'].iloc[0]}"
 
 
+@pytest.mark.skipif(
+    not RAW_DIR.exists(),
+    reason="Gitignored data/raw/ not present in fresh clone; run src/download_data.py.",
+)
 def test_raw_manifest_sha256_integrity() -> None:
     manifest = json.loads((RESULTS_DIR / "data_manifest.json").read_text(encoding="utf-8"))
     for key in ["nhanes_2017_2018", "nhanes_2021_2023"]:

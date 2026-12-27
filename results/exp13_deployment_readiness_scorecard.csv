@@ -1,9 +1,0 @@
-criterion,ours_value,ours_pass,bang_scored_value,bang_scored_pass,mumu_ro_tl_value,mumu_ro_tl_pass
-1. Blind Temporal ROC-AUC >= 0.80,0.8033,True,0.7688,False,0.7956,False
-2. Probability Calibration (ECE <= 0.020),0.0118,True,0.0321,False,0.2285,False
-3. Clinical Net Benefit @ 0.167 (> 0.080),0.08484,True,0.06795,False,Collapsed (Spe 0.160),False
-4. Decade Temporal Stability (|dAUC| <= 0.02),0.0049,True,Not evaluated,False,Not evaluated,False
-5. Cross-Continent Transport (Tawam >= 0.80),C=0.8203,True,Not evaluated,False,AUC=0.7804,False
-6. Racial Calibration Equity (Max|CITL| <= 0.020),0.0198,True,Not evaluated,False,Not evaluated,False
-7. Group-Cond. Uncertainty (>=0.85 @ 90%),"Age=0.859, Race=0.912",True,No UQ,False,18-44=0.104,False
-8. Missing-Lab Robustness (AUC >= 0.79 @ 100%),AUC=0.7986,True,Requires Hgb/CVD,False,Not evaluated,False

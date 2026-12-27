@@ -12,11 +12,13 @@
 
 ---
 
-## 2. Experiment 8 — Published Clinical Baselines (Bang SCORED 2007, KDIGO Rule), NRI/IDI & Survey-Weighted Inference
+## 2. Experiment 8 — Modified Partial Clinical Baseline (Modified Partial Bang SCORED 2007), KDIGO Rule, NRI/IDI & Survey-Weighted Inference
 
 Script: [exp8_clinical_baselines_and_survey_weights.py](../src/exp8_clinical_baselines_and_survey_weights.py) | Outputs: `results/exp8_*`
 
-### 2.1 Blind `NHANES 2021–2023` (n = 5,516) vs Published Non-Renal `Bang_SCORED_2007`
+> **Fairness note:** Model key `Bang_SCORED_2007` denotes a **modified partial non-renal proxy** omitting proteinuria/uACR (to prevent circular leakage) and peripheral vascular disease (PVD, unavailable in NHANES 2013–2023). The original Bang et al. (2007) score was developed for `eGFR < 60 mL/min/1.73m²`, not albuminuria-inclusive KDIGO CKD.
+
+### 2.1 Blind `NHANES 2021–2023` (n = 5,516) vs Modified Partial Non-Renal `Bang_SCORED_2007`
 | Endpoint | Model | ROC-AUC | PR-AUC | Brier | ECE | ΔAUC (p) | cNRI | catNRI (@0.167) | IDI |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `ckd_kdigo` | `Bang_SCORED_2007` | 0.7688 | 0.4100 | 0.1203 | 0.0321 | ref | ref | ref | ref |

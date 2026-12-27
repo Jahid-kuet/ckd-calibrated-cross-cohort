@@ -93,20 +93,20 @@ def make_fig18() -> None:
 
 
 def make_fig19() -> None:
-    """Fig 19: Health-Economic Cost-Effectiveness Frontier & Murphy Brier Decomposition."""
+    """Fig 19: Health-Economic Cost-Effectiveness Frontier (Survey-Weighted) & 10-Bin Murphy Brier."""
     df_he = pd.read_csv(RESULTS_DIR / "exp15_health_economics.csv")
     df_br = pd.read_csv(RESULTS_DIR / "exp15_brier_decomposition.csv")
 
     fig, axes = plt.subplots(1, 2, figsize=(13.6, 5.0))
 
-    # Panel A: US CMS Cost per 10k vs Undiagnosed CKD Detected per 10k
+    # Panel A: US CMS Cost per 10k vs Undiagnosed CKD Detected per 10k (CDC WTMEC2YR weighted)
     ax = axes[0]
     us = df_he[df_he["setting"] == "US_CMS_Medicare_USD"].copy()
     short = {
         "Universal_Lab_Testing": "Universal\n(100%)",
         "KDIGO_Guideline_Rule": "KDIGO Rule",
-        "Bang_SCORED_ge_4_CBC_new": "SCORED\n(+CBC)",
-        "Bang_SCORED_ge_4_EHR": "SCORED\n(EHR)",
+        "Mod_Partial_SCORED_ge_4_CBC_new": "Mod. SCORED\n(+CBC)",
+        "Mod_Partial_SCORED_ge_4_EHR": "Mod. SCORED\n(EHR)",
         "Tier0_ZeroLab_Bayes5": "T0 Zero-Lab\n(Bayes 5:1)",
         "Tier0_ZeroLab_Bayes10": "T0 Zero-Lab\n(Bayes 10:1)",
         "Tier0_Conformal_TwoStage": "T0 Conformal\n(90% Env.)",
@@ -114,15 +114,15 @@ def make_fig19() -> None:
         "Tier1B_Common10_NewLabs": "T1B\n(New Labs)",
     }
     offsets = {
-        "Universal_Lab_Testing": (10, 8),
-        "KDIGO_Guideline_Rule": (10, -4),
-        "Bang_SCORED_ge_4_CBC_new": (12, -4),
-        "Bang_SCORED_ge_4_EHR": (4, 18),
-        "Tier0_ZeroLab_Bayes5": (-4, -34),
-        "Tier0_ZeroLab_Bayes10": (-68, 8),
-        "Tier0_Conformal_TwoStage": (-76, -16),
-        "Tier1B_Common10_EHR": (-12, 14),
-        "Tier1B_Common10_NewLabs": (-32, 12),
+        "Universal_Lab_Testing": (-18, 12),
+        "KDIGO_Guideline_Rule": (10, -10),
+        "Mod_Partial_SCORED_ge_4_CBC_new": (12, -8),
+        "Mod_Partial_SCORED_ge_4_EHR": (10, -34),
+        "Tier0_ZeroLab_Bayes5": (-2, 18),
+        "Tier0_ZeroLab_Bayes10": (-56, 12),
+        "Tier0_Conformal_TwoStage": (-76, -12),
+        "Tier1B_Common10_EHR": (-18, -32),
+        "Tier1B_Common10_NewLabs": (-26, 14),
     }
     for _, r in us.iterrows():
         pol = r["policy"]
@@ -134,13 +134,13 @@ def make_fig19() -> None:
                     xytext=(dx, dy), textcoords="offset points", fontsize=6.9, fontweight="bold", color="#222",
                     arrowprops=dict(arrowstyle="-", color="#777", lw=0.6))
     ax.set_xlabel("Total Screening Cost per 10,000 Adults (US CMS, $ Thousands)")
-    ax.set_ylabel("Undiagnosed CKD Cases Detected per 10,000")
-    ax.set_xlim(55, 405)
-    ax.set_ylim(1070, 1590)
+    ax.set_ylabel("Undiagnosed CKD Detected / 10k (WTMEC2YR)")
+    ax.set_xlim(38, 355)
+    ax.set_ylim(735, 1300)
     ax.grid(alpha=0.25)
-    ax.set_title("A. Cost-Effectiveness Frontier (US CMS Medicare)")
+    ax.set_title("A. Survey-Weighted Cost Frontier (US CMS Medicare)")
 
-    # Panel B: Exact Murphy (1973) Brier Decomposition (Reliability vs Resolution)
+    # Panel B: Binned 10-Bin Murphy (1973) Brier Decomposition (Reliability vs Resolution)
     ax = axes[1]
     sub_b = df_br.sort_values("brier", ascending=False).reset_index(drop=True)
     yb = np.arange(len(sub_b))
@@ -148,7 +148,7 @@ def make_fig19() -> None:
     lbl_map = {
         "xgb__ro_tl": "XGB RO+TL",
         "xgb__smote": "XGB SMOTE",
-        "Bang_SCORED_2007": "Bang SCORED",
+        "Mod_Partial_SCORED_2007": "Mod. Partial SCORED",
         "xgb__raw": "XGB Raw",
         "lgbm__Tier_0_Basic": "LGBM T0 ($0)",
         "lgbm__raw_platt": "LGBM Platt",
@@ -162,7 +162,7 @@ def make_fig19() -> None:
     ax.set_xlabel("Brier Component Value (UNC = 0.1422 fixed)")
     ax.grid(axis="x", alpha=0.25)
     ax.legend(loc="lower right", frameon=True, fontsize=7.9)
-    ax.set_title("B. Exact Murphy (1973) Brier Decomposition")
+    ax.set_title("B. 10-Bin Murphy (1973) Brier Decomposition")
 
     fig.tight_layout(pad=1.6)
     fig.savefig(FIG_DIR / "fig19_health_economics_and_brier_decomp.png", dpi=300, bbox_inches="tight")

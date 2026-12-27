@@ -84,7 +84,7 @@ def make_fig16() -> None:
 
     ax.plot(xt, sub_l["roc_auc"], "o-", color=PAL["blue"], lw=2.2, ms=7, label="LightGBM ROC-AUC")
     ax.plot(xt, sub_x["roc_auc"], "s--", color=PAL["teal"], lw=2.0, ms=6.5, label="XGBoost ROC-AUC")
-    ax.axhline(0.7688, color=PAL["slate"], ls=":", lw=1.3, label="Bang SCORED 2007 (0.769)")
+    ax.axhline(0.7688, color=PAL["slate"], ls=":", lw=1.3, label="Mod. Partial SCORED (0.769)")
     ax.axhline(0.7300, color=PAL["red"], ls="-.", lw=1.2, alpha=0.75, label="MERWACS ext. upper (0.73)")
     ax.set_xticks(xt)
     ax.set_xticklabels(t_lbls, fontsize=7.6)
@@ -100,71 +100,58 @@ def make_fig16() -> None:
 
 
 def make_fig17() -> None:
-    """Fig 17: Online ACI Shift Recovery & 8-Criterion Deployment Readiness Scorecard."""
+    """Fig 17: Online ACI Shift Recovery & Cross-Task UAE Tawam Unlabeled Conformal Comparison."""
     df_st = pd.read_csv(RESULTS_DIR / "exp13_online_aci_stream.csv")
     e13 = json.loads((RESULTS_DIR / "exp13_shift_conformal_readiness.json").read_text(encoding="utf-8"))
     shock_t = e13["online_aci_shock_t"]
+    tw = pd.DataFrame(e13["tawam_weighted_conformal"])
 
     fig, axes = plt.subplots(1, 2, figsize=(13.8, 5.1), gridspec_kw={"width_ratios": [1.15, 1.0]})
 
     # Panel A: Online ACI vs Static Split Conformal under abrupt shift @ t=2500
     ax = axes[0]
     t = df_st["t"]
-    ax.plot(t, df_st["static_marginal"], color=PAL["red"], lw=2.0, alpha=0.90, label="Static Marginal CP (collapses)")
-    ax.plot(t, df_st["static_mondrian"], color=PAL["orange"], lw=1.8, ls="--", label="Static Class Mondrian")
-    ax.plot(t, df_st["aci_marginal_g002"], color=PAL["blue"], lw=2.1, label="Online ACI Marginal (γ=0.02)")
-    ax.plot(t, df_st["aci_mondrian_g002"], color=PAL["teal"], lw=2.0, ls=":", label="Online ACI Mondrian (γ=0.02)")
-    ax.axhline(0.90, color="#111", ls="--", lw=1.1, alpha=0.7, label="90% Target Coverage")
+    ax.plot(t, df_st["static_marginal"], color=PAL["red"], lw=2.0, alpha=0.90, label="Static Marginal CP (P2=0.873)")
+    ax.plot(t, df_st["static_mondrian"], color=PAL["orange"], lw=1.9, ls="--", label="Static Mondrian (P2=0.880, CKD=0.996)")
+    ax.plot(t, df_st["aci_marginal_g002"], color=PAL["blue"], lw=2.1, label="Online ACI Marginal γ=0.02 (P2=0.897)")
+    ax.plot(t, df_st["aci_mondrian_g002"], color=PAL["teal"], lw=2.0, ls=":", label="Online ACI Mondrian γ=0.02 (P2=0.899)")
+    ax.axhline(0.90, color="#111", ls="--", lw=1.1, alpha=0.7, label="90% Nominal Target")
     ax.axvline(shock_t, color="#444", ls="-.", lw=1.3)
     ax.text(shock_t + 60, 0.72, "Abrupt High-Risk\nReferral Shock →", fontsize=7.6, color="#333", fontweight="bold")
     ax.set_xlabel("Streaming Patient Index (Blind NHANES 2021–23)")
     ax.set_ylabel("Rolling 250-Patient Coverage")
-    ax.set_ylim(0.68, 1.01)
+    ax.set_ylim(0.68, 1.02)
     ax.grid(alpha=0.25)
-    ax.legend(loc="lower left", frameon=True, fontsize=7.4)
-    ax.set_title("A. Shift-Adaptive Conformal Recovery (Solving Eniolade 2026)")
+    ax.legend(loc="lower left", frameon=True, fontsize=7.1)
+    ax.set_title("A. Online ACI vs Static Baselines Under Abrupt Shift")
 
-    # Panel B: 8-Criterion Clinical Deployment Readiness Scorecard Heatmap
+    # Panel B: Apples-to-apples Unlabeled Conformal Comparison (US prev -> UAE Tawam 9-yr incident)
     ax = axes[1]
-    sc = e13["deployment_readiness_scorecard"]
-    labels = [r["criterion"].replace(" ", "\n", 1).replace("(", "\n(") if len(r["criterion"]) > 40 else r["criterion"] for r in sc]
-    short_labels = [
-        "1. Blind AUC ≥ 0.80",
-        "2. Calibration ECE ≤ 0.02",
-        "3. Net Benefit > 0.080",
-        "4. Decade Stability ≤ 0.02",
-        "5. Tawam Transport ≥ 0.80",
-        "6. Race Equity |CITL| ≤ 0.02",
-        "7. Group-Cond. UQ ≥ 0.85",
-        "8. 100% Lab-Missing ≥ 0.79",
+    order = [
+        "unweighted_us_marginal_cp",
+        "weighted_us_marginal_cp",
+        "unweighted_us_mondrian_cp",
+        "weighted_us_mondrian_cp",
     ]
-    mat = np.array([
-        [1.0 if r["ours_pass"] else 0.0, 1.0 if r["bang_scored_pass"] else 0.0, 1.0 if r["mumu_ro_tl_pass"] else 0.0]
-        for r in sc
-    ])
-    ax.imshow(mat, cmap="RdYlGn", vmin=-0.15, vmax=1.15, aspect="auto")
-    for i in range(len(sc)):
-        for j, (key_p, key_v) in enumerate([("ours_pass", "ours_value"), ("bang_scored_pass", "bang_scored_value"), ("mumu_ro_tl_pass", "mumu_ro_tl_value")]):
-            passed = sc[i][key_p]
-            txt = "PASS" if passed else "FAIL"
-            ax.text(j, i, txt, ha="center", va="center", fontsize=8.8, fontweight="bold",
-                    color="#0d4a22" if passed else "#6b1111")
-
-    totals = e13["readiness_totals"]
-    ax.set_xticks([0, 1, 2])
-    ax.set_xticklabels([
-        f"Ours\n({totals['ours']}/8)",
-        f"Bang SCORED\n({totals['bang_scored']}/8)",
-        f"Mumu RO+TL\n({totals['mumu_ro_tl']}/8)",
-    ], fontsize=8.8, fontweight="bold")
-    ax.set_yticks(np.arange(len(short_labels)))
-    ax.set_yticklabels(short_labels, fontsize=8.2)
-    ax.set_title("B. 8-Criterion Clinical Deployment Readiness")
-    # Grid lines separating cells cleanly
-    ax.set_xticks(np.arange(-0.5, 3, 1), minor=True)
-    ax.set_yticks(np.arange(-0.5, len(sc), 1), minor=True)
-    ax.grid(which="minor", color="white", linewidth=2.0)
-    ax.tick_params(which="minor", bottom=False, left=False)
+    tw_s = tw.set_index("method").loc[order]
+    lbls = ["Unweighted\nMarginal", "Weighted\nMarginal", "Unweighted\nMondrian", "Weighted\nMondrian"]
+    x = np.arange(len(order))
+    w = 0.25
+    b1 = ax.bar(x - w, tw_s["marginal_coverage"], w, color=PAL["blue"], alpha=0.90, label="Marginal Cov")
+    b2 = ax.bar(x, tw_s["class1_ckd_coverage"], w, color=PAL["orange"], alpha=0.90, label="Incident CKD Cov (n=56)")
+    b3 = ax.bar(x + w, tw_s["pct_conf_neg_0"] / 100.0, w, color=PAL["teal"], alpha=0.88, label="Conf. Rule-Out {0}")
+    for bars in [b1, b2, b3]:
+        for b in bars:
+            h = b.get_height()
+            ax.text(b.get_x() + b.get_width() / 2, h + 0.015, f"{h:.2f}", ha="center", va="bottom", fontsize=7.0, rotation=90)
+    ax.axhline(0.90, color="#111", ls="--", lw=1.1, label="90% Nominal Target")
+    ax.set_xticks(x)
+    ax.set_xticklabels(lbls, fontsize=8.1)
+    ax.set_ylim(0.0, 1.24)
+    ax.set_ylabel("Empirical Coverage / Rule-Out Fraction")
+    ax.grid(axis="y", alpha=0.25)
+    ax.legend(loc="upper center", frameon=True, fontsize=7.3, ncol=2)
+    ax.set_title("B. US Prevalent → UAE 9-yr Incident Conformal (No Tawam Labels)")
 
     fig.tight_layout(pad=1.6)
     fig.savefig(FIG_DIR / "fig17_shift_adaptive_conformal_and_readiness.png", dpi=300, bbox_inches="tight")

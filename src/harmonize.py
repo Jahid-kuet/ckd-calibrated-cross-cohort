@@ -287,8 +287,10 @@ def load_tawam() -> pd.DataFrame:
         out["serum_creatinine_mgdl"], out["age"], out["sex_female"]
     )
     out["time_to_event_months"] = pd.to_numeric(df["TimeToEventMonths"], errors="coerce")
+    # IMPORTANT: Longitudinal 9-year INCIDENT CKD Stage 3-5 progression (NOT prevalent CKD).
+    # Used for cross-task transfer evaluation from NHANES prevalent CKD models.
     out["event_ckd35"] = pd.to_numeric(df["EventCKD35"], errors="coerce").astype(int)
-    # Unified alias for stage 3-5 outcome
+    # Unified stage 3-5 column name for pipeline compatibility (incident in Tawam vs prevalent in NHANES)
     out["ckd_stage35"] = out["event_ckd35"]
     return out
 

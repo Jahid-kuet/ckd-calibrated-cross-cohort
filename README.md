@@ -31,12 +31,12 @@ ckd_research/
 │   ├── exp5_conformal_uncertainty.py     # Milestone 3: Mondrian split conformal & selective referral
 │   ├── exp6_deep_tabular_and_cost_ladder.py # Milestone 3: TabResNet, FT-Transformer, stacking & cost ladder
 │   ├── exp7_stress_and_sample_efficiency.py # Milestone 3: sample efficiency, missing-lab & noise stress
-│   ├── exp8_clinical_baselines_and_survey_weights.py # Milestone 4: Bang SCORED, NRI/IDI & WTMEC2YR
+│   ├── exp8_clinical_baselines_and_survey_weights.py # Milestone 4: Mod. partial SCORED, NRI/IDI & WTMEC2YR
 │   ├── exp9_group_conditional_conformal.py # Milestone 4: Age×Class & Race×Class GC-MCP
 │   ├── exp10_survival_transfer_tawam.py  # Milestone 4: 9-yr UAE Tawam survival transfer & KM
 │   ├── exp11_multitask_kdigo_phenotypes.py # Milestone 4: DualHeadTabResNet & lab routing
 │   ├── exp12_ekfc_age_adapted_and_metabolic_panel.py # Milestone 5: EKFC, age-adapted CKD & 6-tier metabolic ladder
-│   ├── exp13_shift_adaptive_conformal_and_readiness.py # Milestone 5: weighted CP, Online ACI & 8-criterion scorecard
+│   ├── exp13_shift_adaptive_conformal_and_readiness.py # Milestone 5: weighted CP & Online ACI vs static baselines
 │   ├── exp14_intersectional_conformal_and_recourse.py # Milestone 6: H-GC-MCP, Max-Envelope & counterfactual recourse
 │   ├── exp15_health_economics_and_ablation.py # Milestone 6: LMIC/US economics, Murphy Brier & full ablation
 │   ├── exp16_end_to_end_conformal_fair_net.py # Milestone 7: End-to-end differentiable CAL-CON-MT ablation
@@ -100,31 +100,32 @@ python -m venv --system-site-packages .venv
 
 A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + vanilla HTML/CSS/JS, works fully offline) exposing the trained `253 KB` `CKDTriageEngine`:
 
-- **Tab 1 — Patient Triage Calculator:** 5 one-click clinical vignette presets (including **Zero-Lab Rural Clinic** missing HbA1c & Cholesterol), live **90% Age×Class GC-MCP** triage badge (`SKIP_LAB` / `REFER_LAB` / `PRIORITY_REFER`), 4 calibrated risk gauges, **Bang SCORED (2007)** partial-score comparison, dual-phenotype first-test routing (`Serum Creatinine / eGFR` vs `Urine ACR`), and live SVG diverging **local TreeSHAP** attributions.
-- **Tab 2 — Research Evidence & 15 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2` / `M3` / `M4`), and click-to-zoom lightbox viewer for all 15 300-DPI figures.
+- **Tab 1 — Patient Triage Calculator:** 5 one-click clinical vignette presets (including **Zero-Lab Rural Clinic** missing HbA1c & Cholesterol), live **90% Age×Class GC-MCP** triage badge (`SKIP_LAB` / `REFER_LAB` / `PRIORITY_REFER`), 4 calibrated risk gauges (note: `Race×Age` recalibration is **race-aware at inference**, while the base tree model is race-free), **Modified Partial Bang SCORED (2007)** lower-bound comparison, dual-phenotype first-test routing (`Serum Creatinine / eGFR` vs `Urine ACR`), and live SVG diverging **local TreeSHAP** attributions.
+- **Tab 2 — Research Evidence & 20 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2`–`M7`), and click-to-zoom lightbox viewer for all 20 300-DPI figures.
 - **API Endpoints:** `GET /api/health`, `GET /api/presets`, `GET /api/evidence`, `POST /api/predict` (strict input validation + path-traversal guards on `/static/` and `/figures/`).
 
 > **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
 
 ## Headline Milestone 6 Results (See `docs/MILESTONE_6_FINAL_CONTRIBUTIONS.md`)
 
-- **Joint Intersectional Conformal (`max_envelope_gc_mcp` / `hierarchical_eb_gc_mcp`):** Closes Age & Race coverage gaps simultaneously (`SimWorst`: **`0.565 → 0.883`**, `WorstRace`: **`0.950–0.951`**), while `hierarchical_eb_gc_mcp` lifts the worst `Age × Race` cell from **`0.500 → 0.840`** (`XGBoost`).
+- **Joint Intersectional Conformal (`max_envelope_gc_mcp` / `hierarchical_eb_gc_mcp`):** Closes Age & Race coverage gaps simultaneously (`SimWorst`: **`0.565 → 0.883`**, `WorstRace`: **`0.950–0.951`**), at the explicit efficiency trade-off of wider sets (**LGBM `Size 1.769`, `17.8%` skip `{0}`, `77.7%` refer `{0,1}`**; XGB `Size 1.781`, `16.2%` skip, `78.5%` refer). `hierarchical_eb_gc_mcp` preserves tighter sets (`Size 1.633`, `26.6%` skip) while lifting the worst `Age × Race` cell from **`0.500 → 0.840`** (`XGBoost`).
 - **Actionable Modifiable-Only Counterfactual Recourse:** With immutable `age, sex, DM, HTN` frozen, combined `BP (<130/80) + HbA1c (≤6.8%) + 10% Weight Loss` cuts mean CKD risk by **`−20.8%` relative** (`Δp = −0.0735`, **`−0.1066`** in high-risk) and reclassifies **`20.5%`** below Bayes 5:1.
-- **Dual-Setting Health Economics (LMIC/Bangladesh & US CMS):** **`Tier0_ZeroLab_Bayes5`** cuts cost per new undiagnosed CKD case by **~49–61%**: **`$13.73` vs `$26.96`** (`$4` LMIC) and **`$82.38` vs `$161.77`** (`$24` US CMS) — saving **`60.6%`** of total screening budget vs universal testing!
-- **Exact Murphy (1973) Brier Decomposition:** `xgb__ro_tl` inflates **Reliability error 304×** (`0.07292` vs `0.00024` `raw_platt`), `lgbm__race_age_multical` hits the lowest **Reliability (`0.00019`)**, and `lgbm__Tier_2B_RoutineNoRenal` achieves peak **Resolution (`0.03196`)**.
+- **Dual-Setting Health Economics (LMIC/Bangladesh & US CMS):**
+  - **LMIC/Bangladesh (`$4` SCr+uACR, unweighted NHANES sample):** **`Tier0_ZeroLab_Bayes5`** cuts cost per new undiagnosed CKD case to **`$13.73` vs `$26.96`** universal (**`60.6%` saved**).
+  - **US CMS Medicare (`$24` SCr+uACR, CDC `WTMEC2YR` survey-weighted):** **`Tier0_ZeroLab_Bayes5`** yields **`$82.34` vs `$197.02`** universal (**`70.7%` saved**), and `Tier0_ZeroLab_Bayes10` detects **`84.2%`** of undiagnosed CKD at **`$112.84 / case`** (`51.8%` saved).
+- **10-Bin Murphy (1973) Brier Decomposition (binned approximation; intra-bin gap `+0.00026` to `+0.00313`):** `xgb__ro_tl` (`0.07292`) and `xgb__smote` (`0.04440`) massively inflate **Reliability error** vs calibrated models (`0.00019–0.00024`), while `lgbm__Tier_2B_RoutineNoRenal` achieves peak **Resolution (`0.03196`)**. (Tiny differences between `0.00019` and `0.00024` are within binning noise and not ranked as meaningful wins.)
 
 ## Headline Milestone 5 Results & 2023–2026 Literature Comparison (See `docs/LITERATURE_COMPARISON_AND_MILESTONE_5.md`)
 
 - **EKFC 2021 & Age-Adapted Sensitivity (`MERWACS` comparison):** Under `EKFC 2021` (`<60`), `LightGBM` hits **`AUC 0.8205 / PR 0.5794` (`ECE 0.0110`)**. Under the harder `Age-Adapted` endpoint (`<75/<60/<45`), `LightGBM` hits **`AUC 0.7492`** (vs `MERWACS`'s `0.68–0.73` external KNHANES) and cuts `Age Sensitivity Gap` to `0.623`.
-- **2025–2026 Non-Renal Metabolic Surrogate Ladder:** Adding `WHtR`, `pulse_pressure`, `serum_uric_acid_mgdl`, `serum_glucose_mgdl`, and `serum_albumin_gdl` (zero renal markers) jumps blind `NHANES 2021–2023` **`XGBoost` to `AUC 0.8147 / PR 0.5578` (+5.42 pp PR-AUC!)**, with **`serum_uric_acid_mgdl` ranking #2 overall in TreeSHAP** (`0.2585`, above HTN history, hemoglobin, and HbA1c).
-- **Shift-Adaptive Conformal Prediction (Solving Eniolade May 2026 `arXiv:2605.21566`):**
-  - Unlabeled density-ratio **`weighted_us_mondrian_cp`** (ZERO UAE Tawam labels) rescues CKD coverage from **`0.0000` → `0.8929`** (`Marg 0.9430`, `56.0%` ruled out safely).
-  - Under an abrupt referral-clinic shock (`prev 7.5% → 25.2%`), **`aci_class_conditional_g0.02`** self-corrects to **`P1 = 0.903`, `P2 = 0.899`, `P2_CKD = 0.914`** (vs `static_marginal` dropping to `0.873` / `P2_CKD = 0.531`).
-- **8-Criterion Clinical Deployment Readiness Scorecard:** **Ours = `8 / 8 PASS`** vs `Bang SCORED (2007)` = **`0 / 8`** vs `Mumu RO+TL` = **`0 / 8`**.
+- **2025–2026 Non-Renal Metabolic Surrogate Ladder:** Adding `WHtR`, `pulse_pressure`, `serum_uric_acid_mgdl`, `serum_glucose_mgdl`, and `serum_albumin_gdl` (zero renal markers) jumps blind `NHANES 2021–2023` **`XGBoost` to `AUC 0.8147 / PR 0.5562`** (`Tier_2A`: `PR 0.5578`, +5.42 pp PR-AUC), with **`serum_uric_acid_mgdl` ranking #2 overall in TreeSHAP** (`0.2585`, above HTN history, hemoglobin, and HbA1c).
+- **Shift-Adaptive Conformal Prediction (Cross-Task & Abrupt Shift; Eniolade May 2026 `arXiv:2605.21566`):**
+  - On cross-task transfer **US prevalent CKD 3–5 → UAE Tawam 9-year incident CKD 3–5** (ZERO Tawam labels), **class-conditional Mondrian splitting** itself prevents the marginal CP collapse (`Cov1 = 0.0000 → 0.9107` unweighted). Density-ratio **`weighted_us_mondrian_cp`** gives **`Cov1 = 0.8929`** (slightly *below* unweighted `0.9107`), while raising marginal coverage (`0.9084 → 0.9430`), `Cov0` (`0.9080 → 0.9494`), and safe rule-out (`49.5% → 56.0%`).
+  - Under an abrupt referral-clinic shock (`prev 7.5% → 25.2%`), reporting **all** baselines side by side: `static_marginal` (`P2=0.873, P2_CKD=0.531, WorstWin=0.828`), **`static_mondrian` (`P2=0.880, P2_CKD=0.996, WorstWin=0.852`)**, `aci_marginal_g0.005` (`P2=0.887, P2_CKD=0.590, WorstWin=0.752`), `aci_marginal_g0.02` (`P2=0.897, P2_CKD=0.619, WorstWin=0.848`), and `aci_class_conditional_g0.02` (`P2=0.899, P2_CKD=0.914, WorstWin=0.828`). Notice `static_mondrian` already achieves the highest `P2_CKD` and `WorstWin`, while ACI tracks closer to the 90% nominal marginal target.
 
 ## Headline Milestone 4 Results (See `docs/MILESTONE_4_CLINICAL_TRANSLATION.md`)
 
-- **Beats Published `Bang_SCORED_2007` Across 3 Endpoints (`p = 0.0000`):** On blind `NHANES 2021–2023`, `Tier_0_ZeroLab_LGBM` ($0 lab) beats `Bang_SCORED_2007` by **`+0.0290` AUC** (`0.7978` vs `0.7688`, `PR +7.42 pp`), `Tier_1B_Common10_LGBM` by **`+0.0345` AUC**, and `Tier_1C_CBC_LGBM` by **`+0.0363` AUC** (`ckd_kdigo_high_risk`: **`0.8701`**, `cNRI = +0.388`).
+- **Outperforms Modified Partial `Bang_SCORED_2007` Across 3 Endpoints (`p = 0.0000`):** Note that our NHANES implementation (`Bang_SCORED_2007` key) is a **modified partial non-renal proxy omitting proteinuria/uACR (to avoid leakage) and PVD (unavailable in NHANES)**; original SCORED was developed for `eGFR < 60`, not albuminuria-inclusive KDIGO CKD. On blind `NHANES 2021–2023`, `Tier_0_ZeroLab_LGBM` ($0 lab) beats this proxy by **`+0.0290` AUC** (`0.7978` vs `0.7688`, `PR +7.42 pp`), `Tier_1B_Common10_LGBM` by **`+0.0345` AUC**, and `Tier_1C_CBC_LGBM` by **`+0.0363` AUC** (`ckd_kdigo_high_risk`: **`0.8701`**, `cNRI = +0.388`).
 - **CDC Survey-Weighted US Projections (`WTMEC2YR`, `221.3M` US adults):** **`26.1M (87.2%)`** of **`30.8M`** US CKD adults are unaware. Weighted `Tier_1B_race_age_mc` reaches **AUC `0.8131`** (`PR 0.4854`). At the exact `48.3%` workload of `SCORED >= 4`, our model detects **`660` vs `611`** undiagnosed CKD cases (**+2.8M US adults**).
 - **Group-Conditional Conformal (`age_class_gc_mcp` / `race_class_gc_mcp`):** Fixes young-adult (`18–44`) CKD under-coverage from **`0.565 → 0.904`** (LGBM) and **`0.609 → 0.913`** (XGB); `race_class_gc_mcp` lifts worst-race CKD coverage from **`0.854 → 0.912`** / **`0.872 → 0.917`**.
 - **9-Year UAE Tawam Survival Transfer (`transfer_cox_ph`):** 20-split C-index **`0.8022 ± 0.017`** (`5-yr IPCW AUC 0.8321`), beating both zero-shot (`0.7682`) and Tawam-only Cox (`0.7951`). 5-fold OOF **C-index `0.8203`**, **log-rank `χ² = 61.09`, `p = 5.42 × 10⁻¹⁴`** (Low **`0.6%`** vs High **`26.8%`**).
@@ -134,9 +135,9 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 ## Headline Milestone 3 Results (See `docs/MILESTONE_3_ADVANCED_EXTENSIONS.md`)
 
 - **Multi-Cycle Scaling (`21,261` US adults, 0 pairwise `SEQN` overlap):** Pooling `2013–2018` (`n=15,745`) lifts blind `NHANES 2021–2023` `LightGBM` ROC-AUC from **`0.7973 → 0.8033`** (`p_holm = 0.048`), Brier **`0.1135 → 0.1123`** (`p_holm = 0.048`), and cuts ECE by **33%** (`0.0198 → 0.0132`).
-- **Multicalibration Fairness Remediation:** Race-free modeling alone leaves **`−4.45%`** Non-Hispanic Black under-prediction; shrunk **`race_age_multical`** (race-free base + shrunk delta-Platt) cuts `Max Race |CITL|` by **55–56%** (`0.0445 → 0.0198`), `|NH Black CITL|` by **`−0.0247` (`p = 0.024`)**, and *improves* overall ECE (`0.0132 → 0.0118`). Age-stratified thresholds collapse the `65+ vs 18–44` sensitivity gap **`0.718 → 0.091`**.
+- **Race-Aware Post-Hoc Multicalibration Remediation:** Race-free modeling alone leaves **`−4.45%`** Non-Hispanic Black under-prediction; shrunk **`race_age_multical`** (race-free base model + **race-aware post-hoc recalibration requiring race/ethnicity at inference**) cuts `Max Race |CITL|` by **55–56%** (`0.0445 → 0.0198`), `|NH Black CITL|` by **`−0.0247` (`p = 0.024`)**, and *improves* overall ECE (`0.0132 → 0.0118`). When race cannot be used at inference, `age_sex_multical` stays strictly race-free. Age-stratified thresholds collapse the `65+ vs 18–44` sensitivity gap **`0.718 → 0.091`**.
 - **Undiagnosed CKD Yield (`KIQ022`):** **`85.6%`** of CKD cases (`786/918`; **`96.1%`** of albuminuria-only) are unaware. Our model flags **`77.9%`** of undiagnosed CKD at Bayes 5:1 (`NNS = 3.4` tests per new case) and **`88.3%`** at Bayes 10:1 (`NNS = 4.4`).
-- **Mondrian Split Conformal Selective Referral:** Guaranteed ≥90% CKD coverage (`0.9187–0.9271`) on blind `NHANES 2021–2023`. `lgbm__raw_platt` rules out **`31.1%`** of patients (`{0}`, `NPV = 0.956`) and sharpens set size vs `SMOTE`/`RO+TL` — while uncovering a new gap: `18–44` CKD subgroup coverage drops to **`0.5826`**.
+- **Mondrian Split Conformal Selective Referral:** **Observed** ≥90% CKD coverage (`0.9187–0.9271`, 90% nominal target; formal finite-sample guarantee does *not* hold under temporal shift) on blind `NHANES 2021–2023`. `lgbm__raw_platt` rules out **`31.1%`** of patients (`{0}`, `NPV = 0.956`) and sharpens set size vs `SMOTE`/`RO+TL` — while uncovering a new gap: `18–44` CKD subgroup coverage drops to **`0.5826`**.
 - **Deep Tabular, Stacking & Cost Ladder:** PyTorch `TabResNet` (`0.7982`) and `Mini-FT-Transformer` (`0.7988`) beat `LogReg` (`0.7837`); `calibrated_stack_ensemble` reaches top **PR-AUC `0.5050`**. Zero-Lab (`8` features, $0 lab) keeps **99.5%** of lipid+HbA1c AUC (`0.7987`), while `+CBC Hemoglobin` reaches **AUC `0.8054` / PR-AUC `0.5140`** (`p_holm = 0.024`).
 - **Sample Efficiency & Stress Tests:** At `n_adapt = 25` UAE Tawam patients, `regularized_stacking_transfer` beats `Mumu RO+TL` retraining by **+14.1 pp AUC** (`0.7827` vs `0.6421`) and **5× lower ECE** (`0.0470` vs `0.2374`). `xgb_mice_ind` retains **AUC `0.7986`** even at **100%** simultaneous `hba1c` + `total_chol_mmol` missingness.
 
@@ -146,7 +147,7 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
   - `lgbm__raw_isotonic`: **ROC-AUC `0.8003`**, **PR-AUC `0.4967`**, **Brier `0.1130`**, **ECE `0.0166`**.
   - `xgb__raw_platt` (OOF-selected): **ROC-AUC `0.7997`** vs `xgb__smote` (`0.7895`, `p_holm = 0.00000`) and `xgb__ro_tl` (`0.7956`, `p_holm = 0.02400`).
   - At the clinical **Bayes 5:1 threshold (`p = 0.1667`)**: `xgb__raw_platt` achieves **BAcc `0.7437`** (`Sen 0.722 / Spe 0.765`), whereas uncalibrated `xgb__ro_tl` collapses to **BAcc `0.5636`** (`Sen 0.967 / Spe 0.160`).
-- **Experiment 2 (US NHANES → UAE Tawam Stage 3–5, 20 repeated 20/80 splits):**
+- **Experiment 2 (Cross-Task Transfer: US Prevalent CKD → UAE Tawam 9-Year Incident CKD Stage 3–5, 20 repeated 20/80 splits):**
   - `regularized_stacking_transfer` (`lgbm`): **ROC-AUC `0.8222 ± 0.015`**, **PR-AUC `0.3628 ± 0.031`**, **Brier `0.0871`**, **ECE `0.0342`** — significantly outperforming both `zero_shot_source` (`0.7585`, `p_holm = 0.00000`) and Mumu-style `RO+TL` retraining (`0.7947`, `ECE 0.0884`, `p_holm ≤ 0.00352`).
 - **Experiment 3 (XAI Stability & Fairness Audit):**
   - `raw` LightGBM achieves **SHAP Spearman ρ `0.9025`** & **Top-5 Jaccard `0.8102`** vs `smote` (`0.8432`, Top-5 Jaccard **`0.6877`**).
@@ -160,11 +161,5 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 3. **Calibration Destruction by Resampling:** On NHANES 2017–18 → 2021–23 (`XGBoost`), **`SMOTE` increases ECE 13.3×** (`0.0143` → `0.1901`) and **`RO+TL` increases ECE 16.0×** (`0.0143` → `0.2285`) while *hurting* ROC-AUC (`0.7991` → `0.7895` / `0.7956`) and PR-AUC! Even `class_weighted` degrades ECE to `0.2262`. Training on natural prevalence + post-hoc calibration + cost-sensitive thresholding (Milestone 2) solves this directly.
 4. **Severe Geographic/Clinical Distribution Shift:** NHANES 2017–18 → UAE Tawam shows `PSI > 0.25` on **6 of 10** Tier-1 features (`hba1c` PSI = `0.559`, `age` PSI = `0.519`, `diabetes_hx` PSI = `0.414`, `hypertension_hx` PSI = `0.411`, `smoking_hx` PSI = `0.337`, `sbp` PSI = `0.278`).
 
-## Note on GitHub Setup
-This repository is initialized locally on branch `main`. To push to GitHub, set your real GitHub identity and remote:
-```powershell
-git config user.name "Your GitHub Name"
-git config user.email "your-email@example.com"
-git remote add origin https://github.com/<your-username>/<repo-name>.git
-git push -u origin main
-```
+## Repository Origin
+Synced on branch `main` at [Jahid-kuet/ckd-calibrated-cross-cohort](https://github.com/Jahid-kuet/ckd-calibrated-cross-cohort).

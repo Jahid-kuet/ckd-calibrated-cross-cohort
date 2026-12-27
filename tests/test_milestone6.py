@@ -48,7 +48,17 @@ def test_exp15_health_econ_murphy_brier_and_ablation() -> None:
         assert sub.loc["Tier0_ZeroLab_Bayes5", "cost_per_new_case_usd"] < sub.loc["Universal_Lab_Testing", "cost_per_new_case_usd"]
         assert sub.loc["Tier0_ZeroLab_Bayes5", "cost_per_new_case_usd"] < sub.loc["KDIGO_Guideline_Rule", "cost_per_new_case_usd"]
 
-    # Exact Murphy Brier decomposition identity check
+    # Verify survey weighting basis & null US savings for LMIC
+    data15 = json.loads((RESULTS_DIR / "exp15_economics_brier_ablation.json").read_text(encoding="utf-8"))
+    for row in data15["health_economics_per_10k"]:
+        if row["setting"] == "US_CMS_Medicare_USD":
+            assert row["weighting_basis"] == "cdc_wtmec2yr_weighted"
+            assert row["us_national_savings_billions"] is not None
+        elif row["setting"] == "LMIC_Bangladesh_USD":
+            assert row["weighting_basis"] == "unweighted_nhanes_sample"
+            assert row["us_national_savings_billions"] is None
+
+    # Binned 10-bin Murphy Brier decomposition identity check
     for _, r in df_br.iterrows():
         assert abs(r["decomp_gap"]) < 0.005, f"Large Murphy gap: {r.to_dict()}"
 

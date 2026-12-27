@@ -9,8 +9,8 @@ Endpoints:
     GET  /figures/<file>       -> figures/*.png (path-traversal guarded)
     GET  /api/health           -> engine version & cohort status
     GET  /api/presets          -> 5 clinical vignette presets (incl. Zero-Lab Rural)
-    GET  /api/evidence         -> live verified metrics + 15 figures catalog
-    POST /api/predict          -> validated CKDTriageEngine prediction + Bang SCORED
+    GET  /api/evidence         -> live verified metrics + 20 figures catalog
+    POST /api/predict          -> validated CKDTriageEngine prediction + Mod. Partial SCORED
 """
 
 from __future__ import annotations
@@ -58,15 +58,15 @@ FIGURES_CATALOG = [
     {"file": "fig8_conformal_selective_referral.png", "milestone": "M3", "title": "Fig 8 — Mondrian Split Conformal & Selective Referral"},
     {"file": "fig9_deep_tabular_and_cost_ladder.png", "milestone": "M3", "title": "Fig 9 — Deep Tabular, Stacking & 4-Tier Cost Ladder"},
     {"file": "fig10_stress_and_sample_efficiency.png", "milestone": "M3", "title": "Fig 10 — Sample Efficiency, Missing-Lab & Noise Stress Tests"},
-    {"file": "fig11_clinical_baselines_and_survey_weights.png", "milestone": "M4", "title": "Fig 11 — ML Tiers vs Bang SCORED (2007) & US Projections"},
+    {"file": "fig11_clinical_baselines_and_survey_weights.png", "milestone": "M4", "title": "Fig 11 — ML Tiers vs Mod. Partial SCORED (2007) & US Projections"},
     {"file": "fig12_group_conditional_conformal.png", "milestone": "M4", "title": "Fig 12 — Group-Conditional Mondrian Conformal (GC-MCP)"},
     {"file": "fig13_tawam_survival_transfer.png", "milestone": "M4", "title": "Fig 13 — 9-Year UAE Tawam Kaplan–Meier & Survival Transfer"},
     {"file": "fig14_multitask_kdigo_phenotypes.png", "milestone": "M4", "title": "Fig 14 — Dual-Head Multi-Task KDIGO & Lab Routing Matrix"},
     {"file": "fig15_patient_triage_vignettes.png", "milestone": "M4", "title": "Fig 15 — Patient-Level Triage Vignettes & Local SHAP"},
     {"file": "fig16_ekfc_age_adapted_and_biomarker_ladder.png", "milestone": "M5", "title": "Fig 16 — EKFC / Age-Adapted CKD & 6-Tier Biomarker Ladder"},
-    {"file": "fig17_shift_adaptive_conformal_and_readiness.png", "milestone": "M5", "title": "Fig 17 — Online ACI Shift Recovery & 8-Criterion Readiness"},
+    {"file": "fig17_shift_adaptive_conformal_and_readiness.png", "milestone": "M5", "title": "Fig 17 — Online ACI vs Static Baselines & Tawam Conformal"},
     {"file": "fig18_intersectional_conformal_and_recourse.png", "milestone": "M6", "title": "Fig 18 — Intersectional GC-MCP & Counterfactual Recourse"},
-    {"file": "fig19_health_economics_and_brier_decomp.png", "milestone": "M6", "title": "Fig 19 — Health Economics (LMIC/US) & Murphy Brier Decomp."},
+    {"file": "fig19_health_economics_and_brier_decomp.png", "milestone": "M6", "title": "Fig 19 — Survey-Weighted Economics & 10-Bin Murphy Brier"},
     {"file": "fig20_cal_con_mt_ablation.png", "milestone": "M7", "title": "Fig 20 — End-to-End Differentiable CAL-CON-MT Ablation"},
 ]
 
@@ -205,7 +205,7 @@ def load_evidence_payload() -> dict[str, Any]:
             {
                 "label": "Blind Temporal ROC-AUC (Tier 1B)",
                 "value": f"{t1b_row['roc_auc']:.4f}",
-                "detail": f"vs Bang SCORED (2007): {sc_row['roc_auc']:.4f} | $0 Zero-Lab: {t0_row['roc_auc']:.4f}",
+                "detail": f"vs Mod. Partial SCORED (2007): {sc_row['roc_auc']:.4f} | $0 Zero-Lab: {t0_row['roc_auc']:.4f}",
                 "tag": "Exp 4 / 8",
             },
             {
@@ -223,7 +223,7 @@ def load_evidence_payload() -> dict[str, Any]:
             {
                 "label": "NH Black Calibration Bias (CITL)",
                 "value": f"{nhb_glob:+.4f} → {nhb_mc:+.4f}",
-                "detail": "Empirical-Bayes shrunk Race×Age multicalibration (race-free base)",
+                "detail": "Race-aware post-hoc Race×Age recalibration (race-free base; requires race at inference)",
                 "tag": "Exp 4",
             },
             {

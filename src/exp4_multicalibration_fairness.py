@@ -158,6 +158,13 @@ def fit_apply_multical(
     strata_test: np.ndarray,
     l2_penalty: float = 10.0,
 ) -> tuple[np.ndarray, np.ndarray, dict]:
+    """Post-hoc shrunk recalibration across `strata`.
+
+    Note: when `strata` includes race/ethnicity (`race_age_multical`), the base
+    tree model remains race-free, but race/ethnicity IS required at inference
+    time to select the post-hoc recalibration stratum ("race-aware recalibration").
+    Use `age_sex_multical` when strictly race-free inference is required.
+    """
     a0, b0 = fit_global_platt(oof_logits, y_oof)
     p_oof_out = np.empty_like(oof_logits, dtype=float)
     p_te_out = sigmoid(a0 * test_logits + b0)
@@ -472,11 +479,11 @@ def main() -> None:
         p_te_glob = sigmoid(a0 * te_logits + b0)
         base_probs[m_name] = p_te_glob
 
-        # Age×Sex race-free shrunk multicalibration
+        # Age×Sex race-free shrunk multicalibration (race-free at inference)
         p_oof_as, p_te_as, params_as = fit_apply_multical(
             oof_logits, y_dev, agesex_dev, te_logits, agesex_l, l2_penalty=10.0
         )
-        # Race×Age shrunk multicalibration
+        # Race×Age race-aware post-hoc recalibration (base model race-free; requires race at inference)
         p_oof_ra, p_te_ra, params_ra = fit_apply_multical(
             oof_logits, y_dev, raceage_dev, te_logits, raceage_l, l2_penalty=10.0
         )

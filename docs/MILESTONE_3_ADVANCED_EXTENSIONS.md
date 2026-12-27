@@ -40,7 +40,7 @@ Script: [exp4_multicalibration_fairness.py](../src/exp4_multicalibration_fairnes
 - Paired stratified bootstrap (`LightGBM`, `H+I+J` vs `J only`): **`ΔROC-AUC = +0.0059` (`p_holm = 0.048`)**, **`ΔBrier = −0.0012` (`p_holm = 0.048`)**.
 
 ### 2.2 Empirical-Bayes Shrunk Multicalibration & Age-Stratified Thresholding
-Base risk models remain **strictly race-free** (`TIER1_COMMON_FEATURES`). Delta-Platt updates `(Δa, Δb)` are L2-shrunk (`λ = 10.0`) toward global Platt `(a0, b0)` on OOF logits only.
+Base risk models remain **strictly race-free** (`TIER1_COMMON_FEATURES`). Delta-Platt updates `(Δa, Δb)` are L2-shrunk (`λ = 10.0`) toward global Platt `(a0, b0)` on OOF logits only. Note: **`race_age_multical` is race-aware post-hoc recalibration (requires race/ethnicity at inference to pick the stratum)**; use `age_sex_multical` when strictly race-free inference is required.
 
 | Model | Regime | ECE | Worst Race ECE | Max Race `\|CITL\|` | NH Black CITL | Age Sen Gap | Net Benefit (`p_t=0.167`) |
 |---|---|---:|---:|---:|---:|---:|---:|

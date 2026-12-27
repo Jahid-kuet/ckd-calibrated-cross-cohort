@@ -3,6 +3,7 @@
   "health_economics_per_10k": [
     {
       "setting": "LMIC_Bangladesh_USD",
+      "weighting_basis": "unweighted_nhanes_sample",
       "policy": "Universal_Lab_Testing",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 4.0,
@@ -13,10 +14,11 @@
       "cost_per_10k_usd": 40000.0,
       "cost_per_new_case_usd": 26.96,
       "savings_vs_universal_pct": 0.0,
-      "us_national_savings_billions": 0.0
+      "us_national_savings_billions": null
     },
     {
       "setting": "LMIC_Bangladesh_USD",
+      "weighting_basis": "unweighted_nhanes_sample",
       "policy": "KDIGO_Guideline_Rule",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 4.0,
@@ -27,11 +29,12 @@
       "cost_per_10k_usd": 24100.0,
       "cost_per_new_case_usd": 18.86,
       "savings_vs_universal_pct": 39.75,
-      "us_national_savings_billions": 0.34
+      "us_national_savings_billions": null
     },
     {
       "setting": "LMIC_Bangladesh_USD",
-      "policy": "Bang_SCORED_ge_4_CBC_new",
+      "weighting_basis": "unweighted_nhanes_sample",
+      "policy": "Mod_Partial_SCORED_ge_4_CBC_new",
       "prescreen_cost_usd": 1.5,
       "confirm_cost_usd": 4.0,
       "pct_tested_scr_uacr": 48.26,
@@ -41,11 +44,12 @@
       "cost_per_10k_usd": 34305.0,
       "cost_per_new_case_usd": 29.75,
       "savings_vs_universal_pct": 14.24,
-      "us_national_savings_billions": 0.12
+      "us_national_savings_billions": null
     },
     {
       "setting": "LMIC_Bangladesh_USD",
-      "policy": "Bang_SCORED_ge_4_EHR",
+      "weighting_basis": "unweighted_nhanes_sample",
+      "policy": "Mod_Partial_SCORED_ge_4_EHR",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 4.0,
       "pct_tested_scr_uacr": 48.26,
@@ -55,10 +59,11 @@
       "cost_per_10k_usd": 19305.0,
       "cost_per_new_case_usd": 16.74,
       "savings_vs_universal_pct": 51.74,
-      "us_national_savings_billions": 0.44
+      "us_national_savings_billions": null
     },
     {
       "setting": "LMIC_Bangladesh_USD",
+      "weighting_basis": "unweighted_nhanes_sample",
       "policy": "Tier0_ZeroLab_Bayes5",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 4.0,
@@ -69,10 +74,11 @@
       "cost_per_10k_usd": 15757.0,
       "cost_per_new_case_usd": 13.73,
       "savings_vs_universal_pct": 60.61,
-      "us_national_savings_billions": 0.52
+      "us_national_savings_billions": null
     },
     {
       "setting": "LMIC_Bangladesh_USD",
+      "weighting_basis": "unweighted_nhanes_sample",
       "policy": "Tier0_ZeroLab_Bayes10",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 4.0,
@@ -83,10 +89,11 @@
       "cost_per_10k_usd": 23715.0,
       "cost_per_new_case_usd": 17.92,
       "savings_vs_universal_pct": 40.71,
-      "us_national_savings_billions": 0.35
+      "us_national_savings_billions": null
     },
     {
       "setting": "LMIC_Bangladesh_USD",
+      "weighting_basis": "unweighted_nhanes_sample",
       "policy": "Tier0_Conformal_TwoStage",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 4.0,
@@ -97,10 +104,11 @@
       "cost_per_10k_usd": 34428.0,
       "cost_per_new_case_usd": 24.16,
       "savings_vs_universal_pct": 13.93,
-      "us_national_savings_billions": 0.12
+      "us_national_savings_billions": null
     },
     {
       "setting": "LMIC_Bangladesh_USD",
+      "weighting_basis": "unweighted_nhanes_sample",
       "policy": "Tier1B_Common10_EHR",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 4.0,
@@ -111,10 +119,11 @@
       "cost_per_10k_usd": 15515.0,
       "cost_per_new_case_usd": 13.43,
       "savings_vs_universal_pct": 61.21,
-      "us_national_savings_billions": 0.53
+      "us_national_savings_billions": null
     },
     {
       "setting": "LMIC_Bangladesh_USD",
+      "weighting_basis": "unweighted_nhanes_sample",
       "policy": "Tier1B_Common10_NewLabs",
       "prescreen_cost_usd": 4.5,
       "confirm_cost_usd": 4.0,
@@ -125,133 +134,142 @@
       "cost_per_10k_usd": 60515.0,
       "cost_per_new_case_usd": 52.39,
       "savings_vs_universal_pct": -51.29,
-      "us_national_savings_billions": -0.44
+      "us_national_savings_billions": null
     },
     {
       "setting": "US_CMS_Medicare_USD",
+      "weighting_basis": "cdc_wtmec2yr_weighted",
       "policy": "Universal_Lab_Testing",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 24.0,
       "pct_tested_scr_uacr": 100.0,
-      "undiag_detected_per_10k": 1483.6,
+      "undiag_detected_per_10k": 1218.2,
       "pct_undiag_detected": 100.0,
       "pct_high_risk_detected": 100.0,
       "cost_per_10k_usd": 240000.0,
-      "cost_per_new_case_usd": 161.77,
+      "cost_per_new_case_usd": 197.02,
       "savings_vs_universal_pct": 0.0,
       "us_national_savings_billions": 0.0
     },
     {
       "setting": "US_CMS_Medicare_USD",
+      "weighting_basis": "cdc_wtmec2yr_weighted",
       "policy": "KDIGO_Guideline_Rule",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 24.0,
-      "pct_tested_scr_uacr": 60.25,
-      "undiag_detected_per_10k": 1277.8,
-      "pct_undiag_detected": 86.13,
-      "pct_high_risk_detected": 95.12,
-      "cost_per_10k_usd": 144598.0,
-      "cost_per_new_case_usd": 113.16,
-      "savings_vs_universal_pct": 39.75,
-      "us_national_savings_billions": 2.05
+      "pct_tested_scr_uacr": 47.51,
+      "undiag_detected_per_10k": 969.4,
+      "pct_undiag_detected": 79.58,
+      "pct_high_risk_detected": 92.54,
+      "cost_per_10k_usd": 114031.0,
+      "cost_per_new_case_usd": 117.63,
+      "savings_vs_universal_pct": 52.49,
+      "us_national_savings_billions": 2.7
     },
     {
       "setting": "US_CMS_Medicare_USD",
-      "policy": "Bang_SCORED_ge_4_CBC_new",
+      "weighting_basis": "cdc_wtmec2yr_weighted",
+      "policy": "Mod_Partial_SCORED_ge_4_CBC_new",
       "prescreen_cost_usd": 4.0,
       "confirm_cost_usd": 24.0,
-      "pct_tested_scr_uacr": 48.26,
-      "undiag_detected_per_10k": 1153.3,
-      "pct_undiag_detected": 77.74,
-      "pct_high_risk_detected": 92.28,
-      "cost_per_10k_usd": 155832.0,
-      "cost_per_new_case_usd": 135.12,
-      "savings_vs_universal_pct": 35.07,
-      "us_national_savings_billions": 1.81
+      "pct_tested_scr_uacr": 34.64,
+      "undiag_detected_per_10k": 819.8,
+      "pct_undiag_detected": 67.3,
+      "pct_high_risk_detected": 86.04,
+      "cost_per_10k_usd": 123140.0,
+      "cost_per_new_case_usd": 150.21,
+      "savings_vs_universal_pct": 48.69,
+      "us_national_savings_billions": 2.51
     },
     {
       "setting": "US_CMS_Medicare_USD",
-      "policy": "Bang_SCORED_ge_4_EHR",
+      "weighting_basis": "cdc_wtmec2yr_weighted",
+      "policy": "Mod_Partial_SCORED_ge_4_EHR",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 24.0,
-      "pct_tested_scr_uacr": 48.26,
-      "undiag_detected_per_10k": 1153.3,
-      "pct_undiag_detected": 77.74,
-      "pct_high_risk_detected": 92.28,
-      "cost_per_10k_usd": 115832.0,
-      "cost_per_new_case_usd": 100.44,
-      "savings_vs_universal_pct": 51.74,
-      "us_national_savings_billions": 2.66
+      "pct_tested_scr_uacr": 34.64,
+      "undiag_detected_per_10k": 819.8,
+      "pct_undiag_detected": 67.3,
+      "pct_high_risk_detected": 86.04,
+      "cost_per_10k_usd": 83140.0,
+      "cost_per_new_case_usd": 101.41,
+      "savings_vs_universal_pct": 65.36,
+      "us_national_savings_billions": 3.37
     },
     {
       "setting": "US_CMS_Medicare_USD",
+      "weighting_basis": "cdc_wtmec2yr_weighted",
       "policy": "Tier0_ZeroLab_Bayes5",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 24.0,
-      "pct_tested_scr_uacr": 39.39,
-      "undiag_detected_per_10k": 1147.6,
-      "pct_undiag_detected": 77.35,
-      "pct_high_risk_detected": 91.06,
-      "cost_per_10k_usd": 94541.0,
-      "cost_per_new_case_usd": 82.38,
-      "savings_vs_universal_pct": 60.61,
-      "us_national_savings_billions": 3.12
+      "pct_tested_scr_uacr": 29.34,
+      "undiag_detected_per_10k": 855.3,
+      "pct_undiag_detected": 70.21,
+      "pct_high_risk_detected": 85.39,
+      "cost_per_10k_usd": 70427.0,
+      "cost_per_new_case_usd": 82.34,
+      "savings_vs_universal_pct": 70.66,
+      "us_national_savings_billions": 3.64
     },
     {
       "setting": "US_CMS_Medicare_USD",
+      "weighting_basis": "cdc_wtmec2yr_weighted",
       "policy": "Tier0_ZeroLab_Bayes10",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 24.0,
-      "pct_tested_scr_uacr": 59.29,
-      "undiag_detected_per_10k": 1323.1,
-      "pct_undiag_detected": 89.19,
-      "pct_high_risk_detected": 96.75,
-      "cost_per_10k_usd": 142288.0,
-      "cost_per_new_case_usd": 107.54,
-      "savings_vs_universal_pct": 40.71,
-      "us_national_savings_billions": 2.1
+      "pct_tested_scr_uacr": 48.23,
+      "undiag_detected_per_10k": 1025.8,
+      "pct_undiag_detected": 84.21,
+      "pct_high_risk_detected": 94.83,
+      "cost_per_10k_usd": 115754.0,
+      "cost_per_new_case_usd": 112.84,
+      "savings_vs_universal_pct": 51.77,
+      "us_national_savings_billions": 2.67
     },
     {
       "setting": "US_CMS_Medicare_USD",
+      "weighting_basis": "cdc_wtmec2yr_weighted",
       "policy": "Tier0_Conformal_TwoStage",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 24.0,
-      "pct_tested_scr_uacr": 86.07,
-      "undiag_detected_per_10k": 1425.1,
-      "pct_undiag_detected": 96.06,
-      "pct_high_risk_detected": 99.19,
-      "cost_per_10k_usd": 206569.0,
-      "cost_per_new_case_usd": 144.95,
-      "savings_vs_universal_pct": 13.93,
-      "us_national_savings_billions": 0.72
+      "pct_tested_scr_uacr": 80.5,
+      "undiag_detected_per_10k": 1147.9,
+      "pct_undiag_detected": 94.23,
+      "pct_high_risk_detected": 99.22,
+      "cost_per_10k_usd": 193210.0,
+      "cost_per_new_case_usd": 168.31,
+      "savings_vs_universal_pct": 19.5,
+      "us_national_savings_billions": 1.0
     },
     {
       "setting": "US_CMS_Medicare_USD",
+      "weighting_basis": "cdc_wtmec2yr_weighted",
       "policy": "Tier1B_Common10_EHR",
       "prescreen_cost_usd": 0.0,
       "confirm_cost_usd": 24.0,
-      "pct_tested_scr_uacr": 38.79,
-      "undiag_detected_per_10k": 1155.2,
-      "pct_undiag_detected": 77.86,
-      "pct_high_risk_detected": 91.46,
-      "cost_per_10k_usd": 93092.0,
-      "cost_per_new_case_usd": 80.59,
-      "savings_vs_universal_pct": 61.21,
-      "us_national_savings_billions": 3.15
+      "pct_tested_scr_uacr": 28.99,
+      "undiag_detected_per_10k": 856.2,
+      "pct_undiag_detected": 70.28,
+      "pct_high_risk_detected": 85.53,
+      "cost_per_10k_usd": 69580.0,
+      "cost_per_new_case_usd": 81.27,
+      "savings_vs_universal_pct": 71.01,
+      "us_national_savings_billions": 3.66
     },
     {
       "setting": "US_CMS_Medicare_USD",
+      "weighting_basis": "cdc_wtmec2yr_weighted",
       "policy": "Tier1B_Common10_NewLabs",
       "prescreen_cost_usd": 25.0,
       "confirm_cost_usd": 24.0,
-      "pct_tested_scr_uacr": 38.79,
-      "undiag_detected_per_10k": 1155.2,
-      "pct_undiag_detected": 77.86,
-      "pct_high_risk_detected": 91.46,
-      "cost_per_10k_usd": 343092.0,
-      "cost_per_new_case_usd": 297.01,
-      "savings_vs_universal_pct": -42.95,
-      "us_national_savings_billions": -2.21
+      "pct_tested_scr_uacr": 28.99,
+      "undiag_detected_per_10k": 856.2,
+      "pct_undiag_detected": 70.28,
+      "pct_high_risk_detected": 85.53,
+      "cost_per_10k_usd": 319580.0,
+      "cost_per_new_case_usd": 373.26,
+      "savings_vs_universal_pct": -33.16,
+      "us_national_savings_billions": -1.71
     }
   ],
   "murphy_brier_decomposition": [
@@ -272,7 +290,7 @@
       "decomp_gap": 0.00158
     },
     {
-      "model": "Bang_SCORED_2007",
+      "model": "Mod_Partial_SCORED_2007",
       "brier": 0.1203,
       "reliability": 0.00156,
       "resolution": 0.02321,
@@ -323,10 +341,10 @@
   "pipeline_ablation": [
     {
       "component_removed": "Full Framework (Reference)",
-      "primary_metric": "Blind AUC / ECE",
-      "with_component": "0.8033 / 0.0118",
+      "primary_metric": "Blind AUC / ECE / Refer",
+      "with_component": "0.8033 / 0.0118 / 76.9%",
       "without_component": "\u2014",
-      "impact": "8/8 Readiness Pass"
+      "impact": "Ref (Size=1.769, Skip=17.8%)"
     },
     {
       "component_removed": "\u2212 Multi-Cycle Scaling (5k only)",
@@ -350,18 +368,18 @@
       "impact": "-48.4 pp Sensitivity"
     },
     {
-      "component_removed": "\u2212 Shrunk Race\u00d7Age Multicalibration",
+      "component_removed": "\u2212 Race-Aware Race\u00d7Age Multical.",
       "primary_metric": "NH Black |CITL|",
       "with_component": "0.0184",
       "without_component": "0.0445",
-      "impact": "+142% NH Black bias"
+      "impact": "+142% NH Black bias (requires race at inf.)"
     },
     {
       "component_removed": "\u2212 Max-Envelope GC-MCP (use Marginal)",
-      "primary_metric": "Worst Age / Race Cov",
-      "with_component": "0.883 / 0.950",
-      "without_component": "0.104 / 0.292",
-      "impact": "18\u201344 coverage collapses"
+      "primary_metric": "Worst Age / Race / Refer",
+      "with_component": "0.883 / 0.950 / 76.9%",
+      "without_component": "0.104 / 0.292 / \u2014",
+      "impact": "18\u201344 drops; env. trades 77.7% refer"
     },
     {
       "component_removed": "\u2212 MICE+Indicator (use Median Imp.)",

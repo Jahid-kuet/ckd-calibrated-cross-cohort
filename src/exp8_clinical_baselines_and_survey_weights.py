@@ -1,6 +1,7 @@
-"""Experiment 8: Published clinical risk score baselines (Bang SCORED 2007,
-KDIGO screening rule), NRI/IDI, matched-workload undiagnosed yield, and
-CDC survey-weighted (WTMEC2YR) US population inference.
+"""Experiment 8: Modified partial clinical risk score baseline (modified partial
+Bang SCORED 2007 non-renal proxy omitting proteinuria and PVD; originally
+developed for eGFR < 60), KDIGO screening rule, NRI/IDI, matched-workload
+undiagnosed yield, and CDC survey-weighted (WTMEC2YR) US population inference.
 
 Dev: NHANES 2013-2018 (n=15,745) -> Blind test: NHANES 2021-2023 (n=5,516)
 """
@@ -56,9 +57,14 @@ RACE_LABELS = {
 
 
 def compute_bang_scored_2007(df: pd.DataFrame) -> np.ndarray:
-    """Published Bang et al. (Arch Intern Med 2007) SCORED CKD point score.
+    """Modified partial Bang et al. (Arch Intern Med 2007) SCORED non-renal proxy.
 
-    Non-renal components only (proteinuria/uACR strictly excluded to avoid circularity):
+    Caveats (important for fair comparison):
+      1. Proteinuria/uACR is strictly excluded to avoid circular leakage.
+      2. Peripheral vascular disease (PVD) is unavailable in NHANES 2013-2023 and omitted.
+      3. Originally developed for eGFR < 60 mL/min/1.73m2, whereas this benchmark also
+         evaluates KDIGO CKD (eGFR < 60 OR uACR >= 30).
+    Included items:
       - Age: 50-59 (+2), 60-69 (+3), >=70 (+4)
       - Female sex: +1
       - Anemia (Hgb < 12 g/dL female, < 13 g/dL male): +1
@@ -429,6 +435,13 @@ def main() -> None:
 
     out_json = {
         "seed": SEED,
+        "bang_scored_caveat": (
+            "Model key 'Bang_SCORED_2007' denotes a modified partial non-renal proxy "
+            "omitting proteinuria/uACR (to prevent circular leakage) and peripheral "
+            "vascular disease (PVD, unavailable in NHANES 2013-2023). The original "
+            "Bang et al. (2007) score was developed for eGFR < 60 mL/min/1.73m2, not "
+            "albuminuria-inclusive KDIGO CKD."
+        ),
         "baselines_comparison": comp_rows,
         "nri_idi_delta_auc_vs_bang_scored": nri_tests,
         "matched_workload_undiagnosed_yield": matched_yield,

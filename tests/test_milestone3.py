@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -22,6 +23,10 @@ FIG_DIR = ROOT / "figures"
 NB_PATH = ROOT / "notebooks" / "kaggle_gpu_deep_tabular_ckd.ipynb"
 
 
+@pytest.mark.skipif(
+    not all((PROC_DIR / f).exists() for f in ["nhanes_2013_2014.csv", "nhanes_2015_2016.csv", "nhanes_2017_2018.csv", "nhanes_2021_2023.csv", "nhanes_dev_2013_2018.csv"]),
+    reason="Gitignored data/processed/ not present in fresh clone; run src/download_data.py && src/harmonize.py.",
+)
 def test_multicycle_nhanes_zero_overlap_and_size() -> None:
     cycles = {
         "H": pd.read_csv(PROC_DIR / "nhanes_2013_2014.csv"),

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -57,6 +58,10 @@ def test_survival_utils_synthetic_exactness() -> None:
     assert cox.coef_[0] > 0.5
 
 
+@pytest.mark.skipif(
+    not (PROC_DIR / "nhanes_2021_2023.csv").exists(),
+    reason="Gitignored data/processed/ not present in fresh clone; run src/download_data.py && src/harmonize.py.",
+)
 def test_enriched_nhanes_schema_and_no_cvd_leak() -> None:
     assert "cvd_hx" not in TIER1_COMMON_FEATURES
     assert "chf_hx" not in TIER1_COMMON_FEATURES

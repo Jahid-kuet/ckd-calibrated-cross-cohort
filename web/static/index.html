@@ -72,7 +72,7 @@
               </label>
             </div>
             <label class="field">
-              <span>Race / Ethnicity <small class="muted">(multicalibration audit only; base model is race-free)</small></span>
+              <span>Race / Ethnicity <small class="muted">(used for race-aware post-hoc recalibration; base tree model is race-free)</small></span>
               <select id="race_ethnicity"></select>
             </label>
           </fieldset>
@@ -142,7 +142,7 @@
           <div class="card">
             <div class="card-header">
               <h2>Calibrated Risk Estimates</h2>
-              <span class="scored-chip" id="res-scored-chip">Bang SCORED (partial): —</span>
+              <span class="scored-chip" id="res-scored-chip">Mod. Partial SCORED: —</span>
             </div>
             <div class="gauge-grid" id="risk-gauges"></div>
           </div>
@@ -182,7 +182,7 @@
       </div>
     </section>
 
-    <!-- TAB 2: RESEARCH EVIDENCE & 15 FIGURES -->
+    <!-- TAB 2: RESEARCH EVIDENCE & 20 FIGURES -->
     <section id="tab-evidence" class="tab-panel">
       <div class="kpi-strip" id="evidence-kpis"></div>
 

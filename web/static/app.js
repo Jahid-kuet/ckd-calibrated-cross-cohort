@@ -84,11 +84,11 @@
     $("res-chips").innerHTML = chips.join("");
 
     const sc = data.bang_scored_comparison;
-    $("res-scored-chip").textContent = `Bang SCORED (partial): ${sc.points_from_tier1_items} pts (${sc.high_risk_flag_ge_4 ? "≥4 High" : "<4 Low"})`;
+    $("res-scored-chip").textContent = `Mod. Partial SCORED: ${sc.points_from_tier1_items} pts (${sc.high_risk_flag_ge_4 ? "≥4 High" : "<4 Low"})`;
 
     const gauges = [
       ["Any KDIGO CKD (Global Platt)", data.risk_any_ckd_global_platt],
-      ["Any CKD (Race×Age Multical)", data.risk_any_ckd_multicalibrated],
+      ["Any CKD (Race-Aware Multical)", data.risk_any_ckd_multicalibrated],
       ["Stage 3–5 (eGFR < 60)", data.risk_stage35_egfr],
       ["KDIGO High / Very-High Risk", data.risk_kdigo_high_risk],
     ];

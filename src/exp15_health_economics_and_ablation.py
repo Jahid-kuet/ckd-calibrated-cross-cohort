@@ -1,5 +1,5 @@
 """Experiment 15: Dual-Setting Health Economics (LMIC/Bangladesh vs US CMS),
-Exact Murphy (1973) Brier Decomposition, and Full End-to-End Pipeline Ablation.
+Binned 10-Bin Murphy (1973) Brier Decomposition, and Full End-to-End Pipeline Ablation.
 
 Zero new downloads — runs entirely on verified processed CSVs & saved results.
 """
@@ -44,7 +44,11 @@ BAYES_10 = 1.0 / 11.0
 
 
 def murphy_brier_decomp(y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 10) -> dict[str, float]:
-    """Exact Murphy (1973) decomposition on quantile bins: Brier = REL - RES + UNC."""
+    """Binned 10-quantile-bin Murphy (1973) decomposition: Brier ≈ REL - RES + UNC.
+
+    Note: Quantile binning introduces a small intra-bin variance gap (`decomp_gap`),
+    reported explicitly alongside the exact unbinned Brier score.
+    """
     y = np.asarray(y_true, dtype=float)
     p = np.clip(np.asarray(y_prob, dtype=float), 0.0, 1.0)
     n = len(y)
@@ -167,8 +171,8 @@ def main() -> None:
     policies = [
         ("Universal_Lab_Testing", np.ones(len(y_l), dtype=bool), 0.0, 0.0),
         ("KDIGO_Guideline_Rule", kdigo_rule, 0.0, 0.0),
-        ("Bang_SCORED_ge_4_CBC_new", scored_ge4, 1.50, 4.00),      # Needs Hgb if not in EHR
-        ("Bang_SCORED_ge_4_EHR", scored_ge4, 0.0, 0.0),
+        ("Mod_Partial_SCORED_ge_4_CBC_new", scored_ge4, 1.50, 4.00),      # Needs Hgb if not in EHR
+        ("Mod_Partial_SCORED_ge_4_EHR", scored_ge4, 0.0, 0.0),
         ("Tier0_ZeroLab_Bayes5", p_t0 >= BAYES_5, 0.0, 0.0),
         ("Tier0_ZeroLab_Bayes10", p_t0 >= BAYES_10, 0.0, 0.0),
         ("Tier0_Conformal_TwoStage", flag_t0_conf, 0.0, 0.0),
@@ -176,26 +180,35 @@ def main() -> None:
         ("Tier1B_Common10_NewLabs", p_t1b >= BAYES_5, 4.50, 25.00),
     ]
     settings = [
-        ("LMIC_Bangladesh_USD", 4.00, "prescreen_lmic"),
-        ("US_CMS_Medicare_USD", 24.00, "prescreen_us"),
+        ("LMIC_Bangladesh_USD", 4.00, "prescreen_lmic", False),
+        ("US_CMS_Medicare_USD", 24.00, "prescreen_us", True),
     ]
     econ_rows = []
-    for set_name, conf_cost, pre_idx in settings:
+    for set_name, conf_cost, pre_idx, use_survey_weights in settings:
         univ_cost_10k = 10000.0 * conf_cost
-        print(f"\n--- Cost Setting: {set_name} (Confirmatory SCr+uACR = ${conf_cost:.2f}) ---", flush=True)
+        basis = "cdc_wtmec2yr_weighted" if use_survey_weights else "unweighted_nhanes_sample"
+        print(f"\n--- Cost Setting: {set_name} (Confirmatory SCr+uACR = ${conf_cost:.2f}, basis={basis}) ---", flush=True)
         for p_name, flag_full, pre_lmic, pre_us in policies:
             pre_cost = pre_lmic if pre_idx == "prescreen_lmic" else pre_us
             fv = flag_full[valid_kw]
-            frac_tested = float(fv.mean())
-            det_unaw_10k = 10000.0 * float((fv & unaw_v).mean())
-            pct_unaw = 100.0 * float((fv & unaw_v).sum() / max(1, unaw_v.sum()))
-            pct_hr = 100.0 * float((fv & hr_v).sum() / max(1, hr_v.sum()))
+            if use_survey_weights:
+                w_tot = float(np.sum(w_v))
+                frac_tested = float(np.sum(w_v[fv]) / w_tot)
+                det_unaw_10k = 10000.0 * float(np.sum(w_v[fv & unaw_v]) / w_tot)
+                pct_unaw = 100.0 * float(np.sum(w_v[fv & unaw_v]) / max(1e-9, np.sum(w_v[unaw_v])))
+                pct_hr = 100.0 * float(np.sum(w_v[fv & hr_v]) / max(1e-9, np.sum(w_v[hr_v])))
+            else:
+                frac_tested = float(fv.mean())
+                det_unaw_10k = 10000.0 * float((fv & unaw_v).mean())
+                pct_unaw = 100.0 * float((fv & unaw_v).sum() / max(1, unaw_v.sum()))
+                pct_hr = 100.0 * float((fv & hr_v).sum() / max(1, hr_v.sum()))
             cost_10k = 10000.0 * (pre_cost + frac_tested * conf_cost)
             cost_per_case = cost_10k / max(1e-6, det_unaw_10k)
             savings_pct = 100.0 * (1.0 - cost_10k / univ_cost_10k)
-            us_savings_b = (us_adults / 10000.0) * (univ_cost_10k - cost_10k) / 1e9
+            us_savings_b = round(float((us_adults / 10000.0) * (univ_cost_10k - cost_10k) / 1e9), 2) if use_survey_weights else None
             econ_rows.append({
                 "setting": set_name,
+                "weighting_basis": basis,
                 "policy": p_name,
                 "prescreen_cost_usd": pre_cost,
                 "confirm_cost_usd": conf_cost,
@@ -206,18 +219,18 @@ def main() -> None:
                 "cost_per_10k_usd": round(cost_10k, 0),
                 "cost_per_new_case_usd": round(cost_per_case, 2),
                 "savings_vs_universal_pct": round(savings_pct, 2),
-                "us_national_savings_billions": round(us_savings_b, 2),
+                "us_national_savings_billions": us_savings_b,
             })
             print(
-                f"  {p_name:26s} | Test={100*frac_tested:5.1f}% | Det={det_unaw_10k:6.1f}/10k ({pct_unaw:5.1f}%) "
+                f"  {p_name:32s} | Test={100*frac_tested:5.1f}% | Det={det_unaw_10k:6.1f}/10k ({pct_unaw:5.1f}%) "
                 f"| $/10k=${cost_10k:9,.0f} | $/Case=${cost_per_case:6.2f} | Save={savings_pct:5.1f}%",
                 flush=True,
             )
 
     # ------------------------------------------------------------------
-    # PART B: Exact Murphy (1973) Brier Score Decomposition
+    # PART B: Binned 10-Bin Murphy (1973) Brier Score Decomposition
     # ------------------------------------------------------------------
-    print("\n=== Experiment 15 Part B: Exact Murphy (1973) Brier Decomposition ===", flush=True)
+    print("\n=== Experiment 15 Part B: Binned 10-Bin Murphy (1973) Brier Decomposition ===", flush=True)
     # Fit raw, smote, ro_tl XGBoost on NHANES_DEV -> blind NHANES_L
     xgb_raw = make_xgb_pipe().fit(nh_dev[t1b_feats], y_dev)
     p_xraw = xgb_raw.predict_proba(nh_l[t1b_feats])[:, 1]
@@ -251,7 +264,7 @@ def main() -> None:
     for m_lbl, pr in [
         ("xgb__ro_tl", p_xrt),
         ("xgb__smote", p_xsm),
-        ("Bang_SCORED_2007", p_sc),
+        ("Mod_Partial_SCORED_2007", p_sc),
         ("xgb__raw", p_xraw),
         ("lgbm__Tier_0_Basic", p_t0),
         ("lgbm__raw_platt", p_t1b),
@@ -292,12 +305,12 @@ def main() -> None:
     tw_m25 = next(r for r in e7["tawam_sample_efficiency"] if r["strategy"] == "mumu_retrain_ro_tl" and r["n_adapt"] == 25)["roc_auc_mean"]
 
     ablation_rows = [
-        {"component_removed": "Full Framework (Reference)", "primary_metric": "Blind AUC / ECE", "with_component": f"{lgb_hij['roc_auc']:.4f} / {mc_lgb['ece_10q']:.4f}", "without_component": "—", "impact": "8/8 Readiness Pass"},
+        {"component_removed": "Full Framework (Reference)", "primary_metric": "Blind AUC / ECE / Refer", "with_component": f"{lgb_hij['roc_auc']:.4f} / {mc_lgb['ece_10q']:.4f} / {env_s['pct_refer_01']:.1f}%", "without_component": "—", "impact": f"Ref (Size={env_s['avg_set_size']:.3f}, Skip={env_s['pct_conf_neg_0']:.1f}%)"},
         {"component_removed": "− Multi-Cycle Scaling (5k only)", "primary_metric": "ROC-AUC / ECE", "with_component": f"{lgb_hij['roc_auc']:.4f} / {lgb_hij['ece_10q']:.4f}", "without_component": f"{lgb_j['roc_auc']:.4f} / {lgb_j['ece_10q']:.4f}", "impact": "−0.0060 AUC, +50% ECE"},
         {"component_removed": "− Natural Prev. + Platt (use RO+TL)", "primary_metric": "ECE / BAcc@0.167", "with_component": f"{pl_b5['ece_10q']:.4f} / {pl_b5['balanced_accuracy']:.4f}", "without_component": f"{ro_b5['ece_10q']:.4f} / {ro_b5['balanced_accuracy']:.4f}", "impact": "16× worse ECE, −0.180 BAcc"},
         {"component_removed": "− Cost-Sensitive Thr. (use 0.50)", "primary_metric": "Sensitivity / BAcc", "with_component": f"{pl_b5['sensitivity']:.3f} / {pl_b5['balanced_accuracy']:.3f}", "without_component": f"{pl_050['sensitivity']:.3f} / {pl_050['balanced_accuracy']:.3f}", "impact": f"{(pl_050['sensitivity']-pl_b5['sensitivity'])*100:+.1f} pp Sensitivity"},
-        {"component_removed": "− Shrunk Race×Age Multicalibration", "primary_metric": "NH Black |CITL|", "with_component": f"{abs(mc_lgb['nh_black_citl']):.4f}", "without_component": f"{abs(gl_lgb['nh_black_citl']):.4f}", "impact": "+142% NH Black bias"},
-        {"component_removed": "− Max-Envelope GC-MCP (use Marginal)", "primary_metric": "Worst Age / Race Cov", "with_component": f"{env_s['worst_age_ckd_cov']:.3f} / {env_s['worst_race_ckd_cov']:.3f}", "without_component": f"{m_18:.3f} / 0.292", "impact": "18–44 coverage collapses"},
+        {"component_removed": "− Race-Aware Race×Age Multical.", "primary_metric": "NH Black |CITL|", "with_component": f"{abs(mc_lgb['nh_black_citl']):.4f}", "without_component": f"{abs(gl_lgb['nh_black_citl']):.4f}", "impact": "+142% NH Black bias (requires race at inf.)"},
+        {"component_removed": "− Max-Envelope GC-MCP (use Marginal)", "primary_metric": "Worst Age / Race / Refer", "with_component": f"{env_s['worst_age_ckd_cov']:.3f} / {env_s['worst_race_ckd_cov']:.3f} / {env_s['pct_refer_01']:.1f}%", "without_component": f"{m_18:.3f} / 0.292 / —", "impact": "18–44 drops; env. trades 77.7% refer"},
         {"component_removed": "− MICE+Indicator (use Median Imp.)", "primary_metric": "AUC @ 100% Lab Miss.", "with_component": f"{mi100:.4f}", "without_component": f"{md100:.4f}", "impact": f"{(md100-mi100)*100:+.2f} pp AUC drop"},
         {"component_removed": "− Cross-Cohort Transfer (use Retrain)", "primary_metric": "Tawam AUC @ n=25", "with_component": f"{tw_s25:.4f}", "without_component": f"{tw_m25:.4f}", "impact": f"{(tw_m25-tw_s25)*100:+.1f} pp AUC collapse"},
     ]

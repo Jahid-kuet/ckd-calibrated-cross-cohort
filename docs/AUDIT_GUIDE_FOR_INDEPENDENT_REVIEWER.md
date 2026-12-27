@@ -19,7 +19,7 @@
 ```
 
 ### What `pytest tests/ -v` Automatically Enforces
-- **Clinical Formula Exactness:** Race-free **CKD-EPI 2021** & **EKFC 2021** (`107.30` at age 40, `< 1` mL/min discontinuity at age 25), **Harrell's C-index**, **Cox PH** sign recovery, **Kaplan–Meier** monotonicity, **Mantel–Haenszel log-rank** test, exact **Murphy (1973) Brier decomposition** (`|REL - RES + UNC - Brier| < 0.005`).
+- **Clinical Formula Exactness:** Race-free **CKD-EPI 2021** & **EKFC 2021** (`107.30` at age 40, `< 1` mL/min discontinuity at age 25), **Harrell's C-index**, **Cox PH** sign recovery, **Kaplan–Meier** monotonicity, **Mantel–Haenszel log-rank** test, **10-bin binned Murphy (1973) Brier decomposition** (`|REL - RES + UNC - Brier| < 0.005`).
 - **Strict Zero-Leakage Invariants:**
   - `TIER1_COMMON_FEATURES` (10 variables) is strictly disjoint from `EXCLUDED_LEAKAGE_FEATURES` (`serum_creatinine_mgdl`, `egfr_ckdepi2021`, `egfr_ekfc2021`, `uacr_mg_g`, `urine_albumin_ug_ml`, `bun_mgdl`, `time_to_event_months`, `ckd_awareness_kiq022`).
   - `cvd_hx`, `chf_hx`, `wtmec2yr`, `serum_uric_acid_mgdl`, `serum_albumin_gdl` are **never** inside `TIER1_COMMON_FEATURES`.
@@ -69,7 +69,9 @@ Strict 80/20 split of `NHANES 2013–2018` (`fit=12,596`, `cal=3,149`) → blind
 ## 4. Explicit Honest Limitations for Reviewers to Scrutinize
 1. **Cross-sectional US endpoint:** NHANES defines KDIGO CKD from a single-timepoint `eGFR`/`uACR` rather than 3-month persistent confirmation (partially mitigated by the 9-year longitudinal UAE Tawam cohort).
 2. **No continuous South Asian clinical cohort:** `UCI-857` (Bangladesh) has `14/29` pre-discretized interval columns and is used strictly for audit, never continuous modeling.
-3. **UAE Tawam sample size (`n=491`, `56` events):** Target-only conformal calibration (`15%` split = ~8 positive events) has wide variance (`0.935 ± 0.079`); unlabeled density-ratio weighted US Mondrian CP solves this cleanly without target labels (`Cov1 = 0.893`).
+3. **UAE Tawam cross-task & sample size (`n=491`, `56` events):** Tawam `event_ckd35` is longitudinal **9-year incident** CKD Stage 3–5 progression (distinct from NHANES prevalent CKD). Target-only conformal calibration (`15%` split = ~8 positive events) has wide variance (`0.935 ± 0.079`); unweighted US Mondrian CP achieves `Cov1 = 0.9107` and density-ratio weighted US Mondrian CP achieves `Cov1 = 0.8929` (raising marginal coverage `0.9084 → 0.9430` and rule-out `49.5% → 56.0%`) without target labels.
 4. **No fasting `TyG` index:** Omitted to preserve full adult sample size (`n=21,261`) rather than discarding ~70% non-fasting adults; `serum_uric_acid_mgdl`, `serum_glucose_mgdl`, `serum_albumin_gdl`, and `whtr` are used instead.
 5. **Single-seed deep learning sweeps locally:** Deterministic `seed=42` on CPU; multi-seed GPU scaling (`TabResNet` / `FT-Transformer`) is packaged cleanly in [kaggle_gpu_deep_tabular_ckd.ipynb](../notebooks/kaggle_gpu_deep_tabular_ckd.ipynb).
 6. **Research prototype only:** Explicitly not a cleared medical device or clinical diagnostic tool.
+7. **Race-aware recalibration & modified partial SCORED:** `race_age_multical` uses a race-free base model plus **race-aware post-hoc recalibration (requires race/ethnicity at inference)**; use `age_sex_multical` when race-free inference is required. Model key `Bang_SCORED_2007` is a **modified partial non-renal proxy omitting proteinuria & PVD** (originally developed for `eGFR < 60`, not albuminuria-inclusive KDIGO CKD).
+8. **Fresh-clone test portability:** Tests that require gitignored `data/raw/*` or `data/processed/*.csv` are decorated with `@pytest.mark.skipif` so fresh clones pass cleanly without failing on absent raw files; running `download_data.py` + `harmonize.py` runs all tests with 0 skips.

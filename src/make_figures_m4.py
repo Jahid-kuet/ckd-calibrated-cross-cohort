@@ -57,7 +57,7 @@ def make_fig11() -> None:
     x = np.arange(len(eps))
     w = 0.19
     models = [
-        ("Bang_SCORED_2007", PAL["slate"], "Bang SCORED (2007)"),
+        ("Bang_SCORED_2007", PAL["slate"], "Mod. Partial SCORED (2007)"),
         ("Tier_0_ZeroLab_LGBM", PAL["orange"], "Tier 0 Zero-Lab ($0)"),
         ("Tier_1B_Common10_LGBM", PAL["blue"], "Tier 1B Common-10"),
         ("Tier_1C_CBC_LGBM", PAL["teal"], "Tier 1C +CBC Hgb"),
@@ -75,7 +75,7 @@ def make_fig11() -> None:
     ax.set_ylabel("ROC-AUC (Blind NHANES 2021–23)")
     ax.grid(axis="y", alpha=0.25)
     ax.legend(loc="upper left", frameon=True, fontsize=7.6, ncol=2)
-    ax.set_title("A. ML Screening Tiers vs Published Bang SCORED (2007)")
+    ax.set_title("A. ML Screening Tiers vs Modified Partial SCORED (2007)")
 
     # Panel B: CDC Survey-Weighted US Millions of Undiagnosed CKD Adults Detected
     ax = axes[1]
@@ -90,7 +90,7 @@ def make_fig11() -> None:
     ]
     lbls = [
         "Tier 1B @ Bayes 5:1\n(38.8% screened)",
-        "Bang SCORED ≥ 4\n(48.3% screened)",
+        "Mod. Partial SCORED ≥ 4\n(48.3% screened)",
         "Tier 1B (matched)\n(48.3% screened)",
         "KDIGO High-Risk Rule\n(60.2% screened)",
         "Tier 1B (matched)\n(60.2% screened)",

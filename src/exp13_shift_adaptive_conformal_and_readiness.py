@@ -1,14 +1,12 @@
-"""Experiment 13: Solving Eniolade (May 2026, arXiv:2605.21566) Conformal Shift
-Collapse & Formal 8-Criterion Clinical Deployment Readiness Scorecard.
+"""Experiment 13: Shift-Adaptive Conformal Prediction Under Geographic/Task
+and Abrupt Temporal Prevalence Shifts (following Eniolade, May 2026, arXiv:2605.21566).
 
 Part A — Unlabeled Density-Ratio Weighted Conformal Prediction (Tibshirani et al.,
-         NeurIPS 2019) on US NHANES -> UAE Tawam (ZERO Tawam labels used!).
+         NeurIPS 2019) on US NHANES (prevalent CKD 3-5) -> UAE Tawam (9-year
+         incident CKD 3-5 progression; cross-task transfer, ZERO Tawam labels used).
 Part B — Online Adaptive Conformal Inference (ACI, Gibbs & Candes NeurIPS 2021)
-         under an abrupt 5,516-patient primary-care -> referral-clinic shock.
-Part C — Quantitative 8-Criterion Deployment Readiness Scorecard comparing:
-           1. Our Calibrated Cross-Cohort Framework
-           2. Bang SCORED (2007)
-           3. Mumu-style RO+TL Baseline
+         under an abrupt 5,516-patient primary-care -> referral-clinic shock,
+         compared against BOTH static marginal AND static Mondrian baselines.
 """
 
 from __future__ import annotations
@@ -94,9 +92,10 @@ def main() -> None:
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
 
     # ------------------------------------------------------------------
-    # PART A: Unlabeled Density-Ratio Weighted Conformal (US -> UAE Tawam)
+    # PART A: Unlabeled Density-Ratio Weighted Conformal
+    #         Cross-task transfer: US prevalent CKD3-5 -> UAE 9-yr incident CKD3-5
     # ------------------------------------------------------------------
-    print("=== Experiment 13 Part A: Unlabeled Covariate-Shift Weighted Conformal (US -> UAE Tawam) ===", flush=True)
+    print("=== Experiment 13 Part A: Unlabeled Covariate-Shift Weighted Conformal (US prev -> UAE Tawam 9-yr incident) ===", flush=True)
     X_dev = nh_dev[TIER1_COMMON_FEATURES]
     y_dev_s35 = nh_dev["ckd_stage35"].values
     X_tw = tawam[TIER1_COMMON_FEATURES]
@@ -266,102 +265,20 @@ def main() -> None:
     # Downsample trajectory every 25 steps for compact tracked CSV
     pd.DataFrame(stream_cols).iloc[249::25].to_csv(RESULTS_DIR / "exp13_online_aci_stream.csv", index=False)
 
-    # ------------------------------------------------------------------
-    # PART C: 8-Criterion Clinical Deployment Readiness Scorecard
-    #         (Directly answering Eniolade, May 2026 arXiv:2605.21566!)
-    # ------------------------------------------------------------------
-    print("\n=== Experiment 13 Part C: 8-Criterion Clinical Deployment Readiness Scorecard ===", flush=True)
-    e1 = json.loads((RESULTS_DIR / "exp1_temporal_benchmark.json").read_text(encoding="utf-8"))
-    e4 = json.loads((RESULTS_DIR / "exp4_multicalibration_fairness.json").read_text(encoding="utf-8"))
-    e7 = json.loads((RESULTS_DIR / "exp7_stress_and_efficiency.json").read_text(encoding="utf-8"))
-    e8 = json.loads((RESULTS_DIR / "exp8_clinical_baselines.json").read_text(encoding="utf-8"))
-    e9 = json.loads((RESULTS_DIR / "exp9_gc_conformal.json").read_text(encoding="utf-8"))
-    e10 = json.loads((RESULTS_DIR / "exp10_survival_transfer.json").read_text(encoding="utf-8"))
-
-    # Pull exact verified values for all 3 systems
-    our_hij = next(r for r in e4["temporal_scaling_rows"] if r["model"] == "lgbm" and r["split"] == "HIJ_to_L")
-    our_h = next(r for r in e4["temporal_scaling_rows"] if r["model"] == "lgbm" and r["split"] == "H_to_I")
-    our_mc = e4["fairness_remediation"]["lgbm"]["regimes"]["race_age_multical__global_bayes5"]
-    our_nb = next(r for r in e8["baselines_comparison"] if r["endpoint"] == "ckd_kdigo" and r["model"] == "Tier_1B_Common10_LGBM")["nb_167"]
-    our_gc = e9["models"]["lgbm"]["age_class_gc_mcp"]["summary"]
-    our_wr_gc = e9["models"]["lgbm"]["race_class_gc_mcp"]["summary"]["worst_race_ckd_coverage"]
-    our_miss100 = next(r for r in e7["missing_lab_stress"] if r["model"] == "xgb_mice_ind" and r["mask_rate"] == 1.0)["roc_auc_mean"]
-    our_tawam_c = e10["oof_5fold_transfer_cox_c_index"]
-
-    sc_k = next(r for r in e8["baselines_comparison"] if r["endpoint"] == "ckd_kdigo" and r["model"] == "Bang_SCORED_2007")
-    mumu_ro = e1["models"]["xgb__ro_tl"]["test_at_bayes_5to1"]
-    mumu_tw = next(r for r in e7["tawam_sample_efficiency"] if r["strategy"] == "mumu_retrain_ro_tl" and r["n_adapt"] == 100)["roc_auc_mean"]
-    marg_18 = next(s["class1_ckd_coverage"] for s in e9["models"]["lgbm"]["marginal_split_cp"]["subgroups"] if s["subgroup"] == "18-44")
-
-    scorecard = [
-        {
-            "criterion": "1. Blind Temporal ROC-AUC >= 0.80",
-            "ours_value": str(our_hij["roc_auc"]), "ours_pass": bool(our_hij["roc_auc"] >= 0.80),
-            "bang_scored_value": str(sc_k["roc_auc"]), "bang_scored_pass": bool(sc_k["roc_auc"] >= 0.80),
-            "mumu_ro_tl_value": str(mumu_ro["roc_auc"]), "mumu_ro_tl_pass": bool(mumu_ro["roc_auc"] >= 0.80),
-        },
-        {
-            "criterion": "2. Probability Calibration (ECE <= 0.020)",
-            "ours_value": str(our_mc["ece_10q"]), "ours_pass": bool(our_mc["ece_10q"] <= 0.020),
-            "bang_scored_value": str(sc_k["ece_10q"]), "bang_scored_pass": bool(sc_k["ece_10q"] <= 0.020),
-            "mumu_ro_tl_value": str(mumu_ro["ece_10q"]), "mumu_ro_tl_pass": bool(mumu_ro["ece_10q"] <= 0.020),
-        },
-        {
-            "criterion": "3. Clinical Net Benefit @ 0.167 (> 0.080)",
-            "ours_value": str(our_nb), "ours_pass": bool(our_nb > 0.080),
-            "bang_scored_value": str(sc_k["nb_167"]), "bang_scored_pass": bool(sc_k["nb_167"] > 0.080),
-            "mumu_ro_tl_value": "Collapsed (Spe 0.160)", "mumu_ro_tl_pass": False,
-        },
-        {
-            "criterion": "4. Decade Temporal Stability (|dAUC| <= 0.02)",
-            "ours_value": f"{abs(our_hij['roc_auc'] - our_h['roc_auc']):.4f}", "ours_pass": bool(abs(our_hij["roc_auc"] - our_h["roc_auc"]) <= 0.02),
-            "bang_scored_value": "Not evaluated", "bang_scored_pass": False,
-            "mumu_ro_tl_value": "Not evaluated", "mumu_ro_tl_pass": False,
-        },
-        {
-            "criterion": "5. Cross-Continent Transport (Tawam >= 0.80)",
-            "ours_value": f"C={our_tawam_c:.4f}", "ours_pass": bool(our_tawam_c >= 0.80),
-            "bang_scored_value": "Not evaluated", "bang_scored_pass": False,
-            "mumu_ro_tl_value": f"AUC={mumu_tw:.4f}", "mumu_ro_tl_pass": bool(mumu_tw >= 0.80),
-        },
-        {
-            "criterion": "6. Racial Calibration Equity (Max|CITL| <= 0.020)",
-            "ours_value": str(our_mc["max_race_abs_citl"]), "ours_pass": bool(our_mc["max_race_abs_citl"] <= 0.020),
-            "bang_scored_value": "Not evaluated", "bang_scored_pass": False,
-            "mumu_ro_tl_value": "Not evaluated", "mumu_ro_tl_pass": False,
-        },
-        {
-            "criterion": "7. Group-Cond. Uncertainty (>=0.85 @ 90%)",
-            "ours_value": f"Age={our_gc['worst_age_ckd_coverage']:.3f}, Race={our_wr_gc:.3f}",
-            "ours_pass": bool(our_gc["worst_age_ckd_coverage"] >= 0.85 and our_wr_gc >= 0.85),
-            "bang_scored_value": "No UQ", "bang_scored_pass": False,
-            "mumu_ro_tl_value": f"18-44={marg_18:.3f}", "mumu_ro_tl_pass": False,
-        },
-        {
-            "criterion": "8. Missing-Lab Robustness (AUC >= 0.79 @ 100%)",
-            "ours_value": f"AUC={our_miss100:.4f}", "ours_pass": bool(our_miss100 >= 0.79),
-            "bang_scored_value": "Requires Hgb/CVD", "bang_scored_pass": False,
-            "mumu_ro_tl_value": "Not evaluated", "mumu_ro_tl_pass": False,
-        },
-    ]
-
-    ours_score = sum(1 for r in scorecard if r["ours_pass"])
-    sc_score = sum(1 for r in scorecard if r["bang_scored_pass"])
-    mumu_score = sum(1 for r in scorecard if r["mumu_ro_tl_pass"])
-    print(f"  Readiness Score -> Ours: {ours_score}/8 | Bang SCORED: {sc_score}/8 | Mumu RO+TL: {mumu_score}/8", flush=True)
-
     out_json = {
         "seed": SEED,
+        "tawam_task_note": (
+            "Cross-task transfer evaluation: NHANES development target is prevalent "
+            "CKD Stage 3-5 (ckd_stage35), whereas UAE Tawam target is longitudinal "
+            "9-year incident CKD Stage 3-5 progression (event_ckd35)."
+        ),
         "tawam_importance_weight_ess": round(ess, 1),
         "tawam_weighted_conformal": tw_rows,
         "online_aci_shock_t": int(shock_t),
         "online_aci_summary": aci_summaries,
-        "deployment_readiness_scorecard": scorecard,
-        "readiness_totals": {"ours": ours_score, "bang_scored": sc_score, "mumu_ro_tl": mumu_score},
     }
     (RESULTS_DIR / "exp13_shift_conformal_readiness.json").write_text(json.dumps(out_json, indent=2), encoding="utf-8")
     pd.DataFrame(tw_rows).to_csv(RESULTS_DIR / "exp13_tawam_weighted_cp.csv", index=False)
-    pd.DataFrame(scorecard).to_csv(RESULTS_DIR / "exp13_deployment_readiness_scorecard.csv", index=False)
     print("\nSaved all Experiment 13 results cleanly!", flush=True)
 
 

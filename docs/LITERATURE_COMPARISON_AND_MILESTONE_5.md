@@ -14,7 +14,7 @@
 | **MERWACS** (*PLOS Digital Health*, 2025/2026) | NHANES (n=9,534) → **KNHANES** (n=6,454) | **Yes** (non-invasive, no labs) | **Yes** (US → Korea) | Limited | Age-adapted target (2.5th pct / EKFC) | No | No | `ROC-AUC 0.68–0.70` int., **`0.71–0.73`** ext. KNHANES |
 | **Eniolade (May 2026)**, `arXiv:2605.21566` | UCI-336 (n=400) → MIMIC-IV demo (n=97) | Partial (renal lab features) | **Yes** (stress test) | **Yes** (Platt, ECE, Brier) | Checklist noted | Static split CP (**collapsed to 21–25%** vs 90%!) | No | **0/5 models passed** 8-criterion readiness check |
 | **2025–2026 NHANES Metabolic-Index Studies** | NHANES (cross-sectional) | Often mixed | Usually internal only | Rare | Rare | No | No | Highlight `WHtR`, `uric acid`, `TyG` + `SHAP` |
-| **Our Framework (Milestones 1–5)** | **NHANES 2013–2023 (n=21,261)** + **UAE Tawam (n=491)** + UCI-857 audit | **Yes** (strictly non-renal + awareness excluded) | **Yes** (decade temporal + US→UAE 9-yr survival) | **Yes** (Platt/Iso, Brier, ECE, DCA, NRI/IDI, `WTMEC2YR`) | **Yes** (shrunk `Race×Age` multical, Age Pareto) | **Yes** (`Age×Class`/`Race×Class` GC-MCP + Weighted CP + Online ACI) | **Yes** (Transfer Cox PH + `DualHeadTabResNet` + 1st-test routing) | **`AUC 0.8033` (T1B) / `0.8147` (T2B) / `0.7492` (Age-Adapted) / `0.8205` (EKFC) / `0.8701` (High-Risk) / `8/8` readiness** |
+| **Our Framework (Milestones 1–5)** | **NHANES 2013–2023 (n=21,261)** + **UAE Tawam (n=491, 9-yr incident)** + UCI-857 audit | **Yes** (strictly non-renal + awareness excluded) | **Yes** (decade temporal + US prev → UAE 9-yr incident) | **Yes** (Platt/Iso, Brier, ECE, DCA, NRI/IDI, `WTMEC2YR`) | **Yes** (race-aware `Race×Age` multical, race-free `Age×Sex`, Age Pareto) | **Yes** (`Age×Class`/`Race×Class` GC-MCP + Weighted CP + Online ACI) | **Yes** (Transfer Cox PH + `DualHeadTabResNet` + 1st-test routing) | **`AUC 0.8033` (T1B) / `0.8147` (T2B) / `0.7492` (Age-Adapted) / `0.8205` (EKFC) / `0.8701` (High-Risk)** |
 
 ---
 
@@ -46,24 +46,26 @@ Script: [exp12_ekfc_age_adapted_and_metabolic_panel.py](../src/exp12_ekfc_age_ad
 
 ![EKFC/age-adapted sensitivity and 6-tier biomarker ladder](../figures/fig16_ekfc_age_adapted_and_biomarker_ladder.png)
 
-### 2.2 Experiment 13 — Solving Eniolade (May 2026) Conformal Shift Collapse & 8-Criterion Readiness Scorecard
+### 2.2 Experiment 13 — Shift-Adaptive Conformal Prediction (Cross-Task & Abrupt Shift)
 Script: [exp13_shift_adaptive_conformal_and_readiness.py](../src/exp13_shift_adaptive_conformal_and_readiness.py) | Outputs: `results/exp13_*`
 
-**A. Unlabeled Density-Ratio Weighted Conformal Prediction (Tibshirani et al., NeurIPS 2019; US → UAE Tawam, ZERO Tawam labels):**
-- `unweighted_us_marginal_cp`: `Marg = 0.8758`, **`Cov1 = 0.0000`** (misses **100%** of UAE CKD cases — replicating Eniolade 2026's silent conformal failure!).
-- **`weighted_us_mondrian_cp` (ours, 0 target labels):** **`Marg = 0.9430`**, **`Cov1 = 0.8929`**, `Cov0 = 0.9494`, **smaller set size `1.3747`** vs unweighted Mondrian (`1.3890`), safely ruling out **`56.0%`** of patients! (`ESS = 1,137.5 / 3,149`.)
+**A. Unlabeled Density-Ratio Weighted Conformal Prediction (Tibshirani et al., NeurIPS 2019; Cross-Task US prevalent CKD 3–5 → UAE Tawam 9-year incident CKD 3–5, ZERO Tawam labels):**
+- `unweighted_us_marginal_cp`: `Marg = 0.8758`, **`Cov1 = 0.0000`**, `Cov0 = 0.9885`, `Size = 0.9796`, `Neg = 98.0%`.
+- `weighted_us_marginal_cp`: `Marg = 0.8839`, **`Cov1 = 0.0000`**, `Cov0 = 0.9977`, `Size = 0.9939`, `Neg = 99.4%`.
+- **`unweighted_us_mondrian_cp`:** `Marg = 0.9084`, **`Cov1 = 0.9107`** (highest incident CKD coverage!), `Cov0 = 0.9080`, `Size = 1.3890`, `Neg = 49.5%`.
+- **`weighted_us_mondrian_cp` (`ESS = 1,137.5 / 3,149`):** `Marg = 0.9430`, **`Cov1 = 0.8929`** (slightly *below* unweighted `0.9107`), `Cov0 = 0.9494`, `Size = 1.3747`, `Neg = 56.0%`. Class-conditional Mondrian splitting itself prevents the marginal collapse; density-ratio weighting improves marginal coverage and rule-out efficiency, not minority-class coverage.
 
 **B. Online Adaptive Conformal Inference (ACI, Gibbs & Candès NeurIPS 2021) Under Abrupt Referral-Clinic Shock (`prev 7.5% → 25.2%` @ `t=2,500`):**
-- `static_marginal`: drops from `P1 = 0.936` → **`P2 = 0.873` (`P2_CKD = 0.531`)**, `WorstWin = 0.828`.
-- `aci_marginal_g0.02`: self-corrects to **`All = 0.900`, `P1 = 0.904`, `P2 = 0.897`**, `WorstWin = 0.848`.
-- **`aci_class_conditional_g0.02`:** hits nominal 90% in every phase: **`All = 0.901`, `P1 = 0.903`, `P2 = 0.899`, `P2_CKD = 0.914`**.
+All baselines reported side by side (including `static_mondrian`):
+- `static_marginal`: `All = 0.902`, `P1 = 0.936`, `P2 = 0.873`, `P2_CKD = 0.531`, `WorstWin = 0.828`, `Size = 1.133`.
+- **`static_mondrian`:** `All = 0.914`, `P1 = 0.956`, `P2 = 0.880`, **`P2_CKD = 0.996`**, **`WorstWin = 0.852`**, `Size = 1.538`.
+- `aci_marginal_g0.005`: `All = 0.899`, `P1 = 0.914`, `P2 = 0.887`, `P2_CKD = 0.590`, `WorstWin = 0.752`, `Size = 1.148`.
+- `aci_marginal_g0.02`: `All = 0.900`, `P1 = 0.904`, `P2 = 0.897`, `P2_CKD = 0.619`, `WorstWin = 0.848`, `Size = 1.161`.
+- `aci_class_conditional_g0.02`: `All = 0.901`, `P1 = 0.903`, `P2 = 0.899`, `P2_CKD = 0.914`, `WorstWin = 0.828`, `Size = 1.565`.
 
-**C. Formal 8-Criterion Clinical Deployment Readiness Scorecard:**
-- **Our Calibrated Cross-Cohort Framework:** **`8 / 8 PASS`**
-- **`Bang SCORED (2007)`:** **`0 / 8`**
-- **`Mumu-style RO+TL`:** **`0 / 8`**
+*(Note: A previously included 8-criterion readiness scorecard was removed after independent peer review identified a misattributed comparison value and inconsistent model/NA scoring across columns.)*
 
-![Shift-adaptive conformal recovery and 8-criterion readiness scorecard](../figures/fig17_shift_adaptive_conformal_and_readiness.png)
+![Online ACI vs static baselines and cross-task UAE Tawam conformal comparison](../figures/fig17_shift_adaptive_conformal_and_readiness.png)
 
 ---
 

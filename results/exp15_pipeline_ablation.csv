@@ -1,9 +1,9 @@
 component_removed,primary_metric,with_component,without_component,impact
-Full Framework (Reference),Blind AUC / ECE,0.8033 / 0.0118,—,8/8 Readiness Pass
+Full Framework (Reference),Blind AUC / ECE / Refer,0.8033 / 0.0118 / 76.9%,—,"Ref (Size=1.769, Skip=17.8%)"
 − Multi-Cycle Scaling (5k only),ROC-AUC / ECE,0.8033 / 0.0132,0.7973 / 0.0198,"−0.0060 AUC, +50% ECE"
 − Natural Prev. + Platt (use RO+TL),ECE / BAcc@0.167,0.0296 / 0.7437,0.2285 / 0.5636,"16× worse ECE, −0.180 BAcc"
 − Cost-Sensitive Thr. (use 0.50),Sensitivity / BAcc,0.722 / 0.744,0.239 / 0.603,-48.4 pp Sensitivity
-− Shrunk Race×Age Multicalibration,NH Black |CITL|,0.0184,0.0445,+142% NH Black bias
-− Max-Envelope GC-MCP (use Marginal),Worst Age / Race Cov,0.883 / 0.950,0.104 / 0.292,18–44 coverage collapses
+− Race-Aware Race×Age Multical.,NH Black |CITL|,0.0184,0.0445,+142% NH Black bias (requires race at inf.)
+− Max-Envelope GC-MCP (use Marginal),Worst Age / Race / Refer,0.883 / 0.950 / 76.9%,0.104 / 0.292 / —,18–44 drops; env. trades 77.7% refer
 − MICE+Indicator (use Median Imp.),AUC @ 100% Lab Miss.,0.7986,0.7900,-0.86 pp AUC drop
 − Cross-Cohort Transfer (use Retrain),Tawam AUC @ n=25,0.7827,0.6421,-14.1 pp AUC collapse

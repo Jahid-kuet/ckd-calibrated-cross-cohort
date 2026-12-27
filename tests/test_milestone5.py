@@ -54,25 +54,27 @@ def test_exp12_ekfc_and_six_tier_ladder() -> None:
         assert sub.loc["Tier_2B_RoutineNoRenal", "pr_auc"] > sub.loc["Tier_0_Basic", "pr_auc"]
 
 
-def test_exp13_shift_adaptive_conformal_and_readiness() -> None:
+def test_exp13_shift_adaptive_conformal_and_tawam() -> None:
     data = json.loads((RESULTS_DIR / "exp13_shift_conformal_readiness.json").read_text(encoding="utf-8"))
+    # Removed invalid 8-criterion scorecard must NOT be present
+    assert "deployment_readiness_scorecard" not in data
+    assert "readiness_totals" not in data
+    assert not (RESULTS_DIR / "exp13_deployment_readiness_scorecard.csv").exists()
+    assert "tawam_task_note" in data
+
     aci = {r["method"]: r for r in data["online_aci_summary"]}
-    # Online ACI marginal must improve post-shock Phase 2 coverage & worst rolling window vs static marginal
+    # All static & ACI baselines must be reported side by side (including static_mondrian)
+    assert "static_mondrian" in aci
     assert aci["aci_marginal_g0.02"]["phase2_post_shock_coverage"] > aci["static_marginal"]["phase2_post_shock_coverage"]
     assert aci["aci_marginal_g0.02"]["worst_250_window_coverage"] > aci["static_marginal"]["worst_250_window_coverage"]
     assert abs(aci["aci_class_conditional_g0.02"]["phase2_post_shock_coverage"] - 0.90) <= 0.03
 
-    # Weighted US Mondrian on UAE Tawam must crush unweighted marginal CKD coverage (0.00 -> >=0.85)
+    # Cross-task US prev -> UAE 9-yr incident: Mondrian splitting prevents marginal collapse (0.00 -> >=0.85)
     tw = {r["method"]: r for r in data["tawam_weighted_conformal"]}
+    assert tw["unweighted_us_mondrian_cp"]["class1_ckd_coverage"] >= 0.85
     assert tw["weighted_us_mondrian_cp"]["class1_ckd_coverage"] >= 0.85
     assert tw["weighted_us_mondrian_cp"]["class1_ckd_coverage"] > tw["unweighted_us_marginal_cp"]["class1_ckd_coverage"]
-
-    # 8-criterion scorecard
-    sc = data["deployment_readiness_scorecard"]
-    assert len(sc) == 8
-    tot = data["readiness_totals"]
-    assert tot["ours"] > tot["bang_scored"]
-    assert tot["ours"] > tot["mumu_ro_tl"]
+    assert tw["weighted_us_mondrian_cp"]["marginal_coverage"] > tw["unweighted_us_mondrian_cp"]["marginal_coverage"]
 
 
 def test_m5_figures_exist() -> None:
