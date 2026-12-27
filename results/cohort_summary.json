@@ -18,6 +18,7 @@
     "EXCLUDED_LEAKAGE_FEATURES": [
       "serum_creatinine_mgdl",
       "egfr_ckdepi2021",
+      "egfr_ekfc2021",
       "uacr_mg_g",
       "urine_albumin_ug_ml",
       "bun_mgdl",
