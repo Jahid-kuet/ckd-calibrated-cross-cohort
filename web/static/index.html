@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CKD Calibrated Cross-Cohort — Interactive Triage Demo</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="logo-dot" aria-hidden="true">K</div>
+        <div>
+          <h1>CKD Calibrated Cross-Cohort Screening &amp; Triage</h1>
+          <p class="subtitle">Non-renal, calibrated, group-conditional conformal screening with local TreeSHAP explanations</p>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span class="pill">21,261 US Adults + UAE Tawam</span>
+        <span class="pill">11 Experiments</span>
+        <span class="pill pill-green" id="health-pill">Loading Engine…</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="disclaimer-bar" role="note">
+    <div class="container">
+      <strong>Research Prototype — Not a Medical Device:</strong> Built strictly for reproducible academic demonstration on public datasets (CDC NHANES 2013–2023 &amp; UAE Tawam Hospital). Do <strong>not</strong> use for clinical diagnosis or patient treatment decisions.
+    </div>
+  </div>
+
+  <nav class="tab-bar">
+    <div class="container tabs">
+      <button class="tab-btn active" data-tab="triage" id="tab-btn-triage">Patient Triage Calculator</button>
+      <button class="tab-btn" data-tab="evidence" id="tab-btn-evidence">Research Evidence &amp; 15 Figures</button>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <!-- TAB 1: INTERACTIVE TRIAGE CALCULATOR -->
+    <section id="tab-triage" class="tab-panel active">
+      <div class="preset-strip">
+        <span class="preset-label">Quick Clinical Vignettes:</span>
+        <div id="preset-buttons" class="preset-buttons"></div>
+      </div>
+
+      <div class="triage-grid">
+        <!-- LEFT PANEL: INPUTS -->
+        <form id="patient-form" class="card input-card" novalidate>
+          <div class="card-header">
+            <h2>Patient Inputs (Tier-1 Non-Renal)</h2>
+            <label class="zero-lab-toggle">
+              <input type="checkbox" id="zero-lab-toggle" />
+              <span>Zero-Lab Mode ($0)</span>
+            </label>
+          </div>
+
+          <fieldset class="field-group">
+            <legend>Demographics</legend>
+            <div class="row-2">
+              <label class="field">
+                <span>Age (years)</span>
+                <input type="number" id="age" min="18" max="100" step="1" value="54" required />
+              </label>
+              <label class="field">
+                <span>Sex</span>
+                <select id="sex_female">
+                  <option value="0">Male</option>
+                  <option value="1">Female</option>
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span>Race / Ethnicity <small class="muted">(multicalibration audit only; base model is race-free)</small></span>
+              <select id="race_ethnicity"></select>
+            </label>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <legend>Vitals &amp; Anthropometry</legend>
+            <div class="row-3">
+              <label class="field">
+                <span>BMI (kg/m²)</span>
+                <input type="number" id="bmi" min="12" max="70" step="0.1" value="33.4" required />
+              </label>
+              <label class="field">
+                <span>SBP (mmHg)</span>
+                <input type="number" id="sbp" min="60" max="260" step="1" value="156" required />
+              </label>
+              <label class="field">
+                <span>DBP (mmHg)</span>
+                <input type="number" id="dbp" min="30" max="160" step="1" value="94" required />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <legend>Medical History</legend>
+            <div class="toggle-row">
+              <label class="check-chip"><input type="checkbox" id="diabetes_hx" checked /> Diabetes History</label>
+              <label class="check-chip"><input type="checkbox" id="hypertension_hx" checked /> Hypertension History</label>
+              <label class="check-chip"><input type="checkbox" id="smoking_hx" checked /> Smoking History</label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field-group" id="labs-fieldset">
+            <legend>Optional Point-of-Care Labs</legend>
+            <div class="row-2">
+              <label class="field">
+                <span>HbA1c (%)</span>
+                <input type="number" id="hba1c" min="3.0" max="18.0" step="0.1" value="9.1" placeholder="Optional" />
+              </label>
+              <label class="field">
+                <span>Total Chol (mmol/L)</span>
+                <input type="number" id="total_chol_mmol" min="1.5" max="15.0" step="0.1" value="5.9" placeholder="Optional" />
+              </label>
+            </div>
+            <p class="hint">Leave blank or enable <strong>Zero-Lab Mode ($0)</strong> to run median-imputed low-resource screening.</p>
+          </fieldset>
+
+          <div id="form-error" class="error-banner hidden" role="alert"></div>
+          <button type="submit" class="btn-primary" id="predict-btn">Run Triage Assessment</button>
+        </form>
+
+        <!-- RIGHT PANEL: LIVE RESULTS -->
+        <div class="results-col">
+          <!-- HERO TRIAGE CARD -->
+          <div class="card hero-card" id="hero-card">
+            <div class="hero-top">
+              <div>
+                <div class="hero-kicker" id="res-patient-label">Select a preset or submit patient inputs</div>
+                <div class="hero-meta" id="res-meta">90% Nominal Age×Class GC-MCP Conformal Set</div>
+              </div>
+              <span class="triage-badge badge-neutral" id="res-triage-badge">—</span>
+            </div>
+            <p class="hero-rec" id="res-recommendation">Click <strong>Run Triage Assessment</strong> to compute calibrated CKD risk, prediction set, and local explanations.</p>
+            <div class="hero-chips" id="res-chips"></div>
+          </div>
+
+          <!-- 4 RISK GAUGES -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Calibrated Risk Estimates</h2>
+              <span class="scored-chip" id="res-scored-chip">Bang SCORED (partial): —</span>
+            </div>
+            <div class="gauge-grid" id="risk-gauges"></div>
+          </div>
+
+          <!-- DUAL PHENOTYPE ROUTING -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Dual-Phenotype First-Test Routing</h2>
+              <span class="route-pill" id="res-primary-test">—</span>
+            </div>
+            <div class="phenotype-grid">
+              <div class="pheno-box" id="pheno-egfr">
+                <div class="pheno-label">Reduced Filtration (eGFR &lt; 60)</div>
+                <div class="pheno-val" id="val-egfr">—</div>
+                <div class="bar-track"><div class="bar-fill bar-blue" id="bar-egfr"></div></div>
+              </div>
+              <div class="pheno-box" id="pheno-uacr">
+                <div class="pheno-label">Albuminuria (uACR ≥ 30 mg/g)</div>
+                <div class="pheno-val" id="val-uacr">—</div>
+                <div class="bar-track"><div class="bar-fill bar-teal" id="bar-uacr"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOCAL SHAP SVG CHART -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Local TreeSHAP Feature Attribution (log-odds)</h2>
+              <div class="legend-inline">
+                <span><i class="dot dot-red"></i> Increases risk</span>
+                <span><i class="dot dot-blue"></i> Reduces risk</span>
+              </div>
+            </div>
+            <div id="shap-chart" class="shap-chart"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RESEARCH EVIDENCE & 15 FIGURES -->
+    <section id="tab-evidence" class="tab-panel">
+      <div class="kpi-strip" id="evidence-kpis"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Verified Publication-Quality Figures (300 DPI)</h2>
+          <div class="filter-pills" id="fig-filters">
+            <button class="filter-btn active" data-filter="ALL">All (15)</button>
+            <button class="filter-btn" data-filter="M2">Milestone 2</button>
+            <button class="filter-btn" data-filter="M3">Milestone 3</button>
+            <button class="filter-btn" data-filter="M4">Milestone 4</button>
+          </div>
+        </div>
+        <div class="fig-grid" id="fig-gallery"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LIGHTBOX MODAL -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Figure preview">
+    <div class="lightbox-inner">
+      <button id="lightbox-close" class="lightbox-close" aria-label="Close preview">&times;</button>
+      <img id="lightbox-img" src="" alt="" />
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      CKD Calibrated Cross-Cohort Research Repository · Zero private data · Deterministic &amp; audit-tested (`pytest tests/`).
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

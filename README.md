@@ -39,6 +39,9 @@ ckd_research/
 │   ├── make_figures.py                   # Milestone 2 figures (fig1–fig5)
 │   ├── make_figures_m3.py                # Milestone 3 figures (fig6–fig10)
 │   └── make_figures_m4.py                # Milestone 4 figures (fig11–fig15)
+├── web/
+│   ├── app.py                            # Zero-dependency ThreadingHTTPServer API & static host
+│   └── static/                           # Offline-capable SPA (index.html, style.css, app.js)
 ├── notebooks/
 │   └── kaggle_gpu_deep_tabular_ckd.ipynb # Self-contained Kaggle GPU multi-seed deep tabular sweep
 ├── tests/                                # Automated integrity & invariant test suite (M1–M4)
@@ -74,9 +77,23 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (25 tests)
+# 4. Run full automated integrity & results test suite (29 tests)
 .\.venv\Scripts\pytest.exe tests/ -v
+
+# 5. Launch the interactive local web demo (zero extra packages needed)
+.\.venv\Scripts\python.exe web\app.py --host 127.0.0.1 --port 8080
+# Open http://127.0.0.1:8080 in your browser
 ```
+
+## Interactive Web Demo (`web/`)
+
+A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + vanilla HTML/CSS/JS, works fully offline) exposing the trained `253 KB` `CKDTriageEngine`:
+
+- **Tab 1 — Patient Triage Calculator:** 5 one-click clinical vignette presets (including **Zero-Lab Rural Clinic** missing HbA1c & Cholesterol), live **90% Age×Class GC-MCP** triage badge (`SKIP_LAB` / `REFER_LAB` / `PRIORITY_REFER`), 4 calibrated risk gauges, **Bang SCORED (2007)** partial-score comparison, dual-phenotype first-test routing (`Serum Creatinine / eGFR` vs `Urine ACR`), and live SVG diverging **local TreeSHAP** attributions.
+- **Tab 2 — Research Evidence & 15 Figures:** Headline verified metrics loaded dynamically from `results/*.json`, milestone filter pills (`M2` / `M3` / `M4`), and click-to-zoom lightbox viewer for all 15 300-DPI figures.
+- **API Endpoints:** `GET /api/health`, `GET /api/presets`, `GET /api/evidence`, `POST /api/predict` (strict input validation + path-traversal guards on `/static/` and `/figures/`).
+
+> **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
 
 ## Headline Milestone 4 Results (See `docs/MILESTONE_4_CLINICAL_TRANSLATION.md`)
 
