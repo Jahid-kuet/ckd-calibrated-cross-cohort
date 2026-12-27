@@ -1,21 +1,28 @@
 """Experiment 18 (Milestone 9): Survey-Design-Aware Group-Conditional Conformal
-Prediction (SD-GC-MCP) & Fixed Lab-Test Budget Clinical Triage Evaluation.
+Prediction (SD-GC-MCP) & Dev-Cal-Frozen Lab-Test Budget Clinical Triage Audit.
 
 Strictly RACE-FREE at inference across all methods (`TIER1_COMMON_FEATURES` only;
 zero race/ethnicity input at prediction or quantile-selection time).
 
-Part A — Survey-Design-Aware Group-Conditional Conformal (`SD-GC-MCP`):
-         Incorporates CDC survey weights (`WTMEC2YR / 3.0` on NHANES 2013-2018)
-         into exact finite-sample weighted split conformal quantiles (Tibshirani
-         et al., NeurIPS 2019), evaluated under US population-weighted `WTPH2YR`
-         (BIOPRO_L post-stratified to 253.64M) with 500 Rao-Wu PSU-cluster reps
+Part A — Design-Weighted Group-Conditional Conformal Heuristic (`SD-GC-MCP`):
+         Incorporates CDC survey design weights (`WTMEC2YR / 3.0` on NHANES 2013-2018)
+         into a design-weighted split conformal heuristic with conservative padding
+         `w_test = max(weights)` across distinct survey cycles (2013-2018 -> 2021-2023).
+         NOTE: This is NOT a formal Tibshirani et al. (2019) covariate-shift finite-sample
+         coverage guarantee: CDC design weights are not `dP_target / dP_source` density
+         ratios, `w_test = max(w)` is conservative padding, and temporal shift between
+         survey cycles is unmodeled. Evaluated under US population-weighted `WTPH2YR`
+         (BIOPRO_L post-stratified to 253.64M) with 500 Rao-Wu PSU-cluster replicates
          and replicate-level post-stratification + 10-split stability.
-Part B — Fixed Lab-Test Budget Clinical Triage (Per 1,000 US Adults):
-         Head-to-head comparison of `Mod_Partial_SCORED_ge_4`, `KDIGO_Guideline_Rule`,
-         `Tier_0_ZeroLab_LGBM`, `Tier_1B_Common10_LGBM`, and `sd_age_class_gc_mcp`
-         at matched lab-test budgets (overall & young-adult 18-44 CKD missed per
-         1,000 US adults) and matched-sensitivity lab tests saved, with paired
-         Rao-Wu 95% CIs.
+         Prior literature: Wieczorek (design-based conformal prediction) and NHANES
+         survey-weighted conformal (arXiv:2606.10563). Application novelty only (no
+         methodology or priority/"first" claim).
+Part B — Dev-Cal-Frozen Lab-Test Budget Triage & Temporal Drift Audit (Per 1,000 US Adults):
+         All policy thresholds and `SD-GC-MCP` alpha values are selected STRICTLY on the
+         2013-2018 dev-calibration split (`ci`, using `y_cal`, `w_cal = WTMEC2YR / 3.0`
+         only — ZERO blind 2021-2023 test leakage), frozen, and evaluated blindly on
+         NHANES 2021-2023. Reports both target dev-cal budgets/sensitivities and realized
+         blind 2021-2023 metrics plus temporal drift with paired Rao-Wu 95% CIs.
 
 Outputs:
   - results/exp18_survey_conformal_and_test_budget.json
@@ -72,18 +79,21 @@ N_BOOT_PSU = 500
 
 
 # ---------------------------------------------------------------------------
-# Exact Finite-Sample Weighted Split Conformal Quantile (Tibshirani et al. 2019)
+# Design-Weighted Split Conformal Quantile Heuristic
 # ---------------------------------------------------------------------------
 def weighted_exact_conformal_quantile(
     scores: np.ndarray,
     weights: np.ndarray,
     alpha: float,
 ) -> float:
-    """Finite-sample weighted split conformal quantile.
+    """Design-weighted split conformal quantile heuristic.
 
     With equal positive weights, reduces identically to the exact unweighted
     k = ceil((n + 1) * (1 - alpha)) order statistic (e.g., n=100, alpha=0.10 -> 91.0).
-    Uses conservative test-point weight w_test = max(weights).
+    Uses conservative test-point padding w_test = max(weights). Across distinct CDC
+    survey cycles (2013-2018 -> 2021-2023), survey design weights are NOT density
+    ratios dP_target/dP_source and temporal shift is unmodeled, so this is a
+    design-weighted heuristic rather than a formal Tibshirani (2019) guarantee.
     """
     s = np.asarray(scores, dtype=float)
     w = np.maximum(np.asarray(weights, dtype=float), 0.0)
@@ -294,13 +304,17 @@ def main() -> None:
     oof_0 = cross_val_predict(make_lgbm_pipe(SEED), nh_dev[t0_feats].iloc[fi], y_dev[fi], cv=cv, method="predict_proba", n_jobs=1)[:, 1]
     a0, b0 = fit_global_platt(clip_logit(oof_0), y_dev[fi])
     pf_0 = make_lgbm_pipe(SEED).fit(nh_dev[t0_feats].iloc[fi], y_dev[fi])
+    p_cal_0 = sigmoid(a0 * clip_logit(pf_0.predict_proba(nh_dev[t0_feats].iloc[ci])[:, 1]) + b0)
     p_te_0 = sigmoid(a0 * clip_logit(pf_0.predict_proba(nh_l[t0_feats])[:, 1]) + b0)
 
-    # Modified Partial SCORED (2007)
+    # Modified Partial SCORED (2007) — fitted strictly on fi to match Tier 0 / Tier 1B
     sc_dev = compute_bang_scored_2007(nh_dev)
     sc_l = compute_bang_scored_2007(nh_l)
-    sc_lr = LogisticRegression(C=100.0, solver="lbfgs", max_iter=1000).fit(sc_dev.reshape(-1, 1), y_dev)
+    sc_lr = LogisticRegression(C=100.0, solver="lbfgs", max_iter=1000).fit(sc_dev[fi].reshape(-1, 1), y_dev[fi])
+    p_sc_cal = sc_lr.predict_proba(sc_dev[ci].reshape(-1, 1))[:, 1]
     p_sc_l = sc_lr.predict_proba(sc_l.reshape(-1, 1))[:, 1]
+    scored_ge4_cal = sc_dev[ci] >= 4.0
+    kdigo_rule_cal = compute_kdigo_screening_rule(nh_dev.iloc[ci]).astype(bool)
     scored_ge4_l = sc_l >= 4.0
     kdigo_rule_l = compute_kdigo_screening_rule(nh_l).astype(bool)
 
@@ -403,52 +417,80 @@ def main() -> None:
     pd.DataFrame(sp10_summary).to_csv(RESULTS_DIR / "exp18_survey_conformal_10splits.csv", index=False)
 
     # ------------------------------------------------------------------
-    # PART B: Fixed Lab-Test Budget Clinical Triage (Per 1,000 US Adults)
+    # PART B: Dev-Cal-Frozen Lab-Test Budget Triage & Temporal Drift Audit
     # ------------------------------------------------------------------
-    print("\n=== Experiment 18 Part B: Fixed Lab-Test Budget Triage (Per 1,000 US Adults) ===", flush=True)
+    print("\n=== Experiment 18 Part B: Dev-Cal-Frozen Lab-Test Budget Triage (Zero Test Leakage) ===", flush=True)
+    wt_cal_tot = float(np.sum(w_cal))
     wt_tot = float(np.sum(w_ps))
-    sc_budget = float(np.sum(w_ps[scored_ge4_l]) / wt_tot)
-    kd_budget = float(np.sum(w_ps[kdigo_rule_l]) / wt_tot)
-    print(f"  US Weighted Budgets: SCORED>=4 = {1000*sc_budget:.1f}/1000 | KDIGO Rule = {1000*kd_budget:.1f}/1000", flush=True)
+    # Target guideline budgets strictly on dev-cal (2013-2018, w_cal = WTMEC2YR / 3.0)
+    sc_budget_cal = float(np.sum(w_cal[scored_ge4_cal]) / wt_cal_tot)
+    kd_budget_cal = float(np.sum(w_cal[kdigo_rule_cal]) / wt_cal_tot)
+    sc_budget_blind = float(np.sum(w_ps[scored_ge4_l]) / wt_tot)
+    kd_budget_blind = float(np.sum(w_ps[kdigo_rule_l]) / wt_tot)
+    print(
+        f"  Dev-Cal Budgets (2013-18): SCORED>=4 = {1000*sc_budget_cal:.1f}/1000 | KDIGO Rule = {1000*kd_budget_cal:.1f}/1000\n"
+        f"  Blind 2021-23 Ref Budgets: SCORED>=4 = {1000*sc_budget_blind:.1f}/1000 | KDIGO Rule = {1000*kd_budget_blind:.1f}/1000",
+        flush=True,
+    )
 
-    # Tune SD-GC-MCP alpha strictly on dev calibration split for each guideline budget (zero test leakage!)
-    a_sc = tune_alpha_for_cal_budget(y_cal, p_cal_1b, ab_cal, w_cal, sc_budget)
-    a_kd = tune_alpha_for_cal_budget(y_cal, p_cal_1b, ab_cal, w_cal, kd_budget)
+    # Tune SD-GC-MCP alpha strictly on dev calibration split for each dev-cal guideline budget (ZERO test leakage!)
+    a_sc = tune_alpha_for_cal_budget(y_cal, p_cal_1b, ab_cal, w_cal, sc_budget_cal)
+    a_kd = tune_alpha_for_cal_budget(y_cal, p_cal_1b, ab_cal, w_cal, kd_budget_cal)
 
-    def sd_flag_for_alpha(alpha_val: float) -> np.ndarray:
+    def sd_flag_for_alpha(alpha_val: float, p_eval: np.ndarray, ab_eval: np.ndarray) -> np.ndarray:
         q0_m, q1_m, _ = fit_weighted_group_quantiles(y_cal, p_cal_1b, ab_cal, w_cal, alpha_val)
-        q0_v = np.array([q0_m[g] for g in ab_l])
-        q1_v = np.array([q1_m[g] for g in ab_l])
-        return ~((p_te_1b <= q0_v) & (~((1.0 - p_te_1b) <= q1_v)))
+        q0_v = np.array([q0_m[g] for g in ab_eval])
+        q1_v = np.array([q1_m[g] for g in ab_eval])
+        return ~((p_eval <= q0_v) & (~((1.0 - p_eval) <= q1_v)))
 
     matched_rows = []
-    for b_lbl, b_frac, ref_name, ref_flag, a_tuned in [
-        ("Budget_SCORED_ge_4", sc_budget, "Mod_Partial_SCORED_ge_4", scored_ge4_l, a_sc),
-        ("Budget_KDIGO_Rule", kd_budget, "KDIGO_Guideline_Rule", kdigo_rule_l, a_kd),
+    for b_lbl, b_frac_cal, ref_name, ref_flag_cal, ref_flag_l, a_tuned in [
+        ("Budget_SCORED_ge_4", sc_budget_cal, "Mod_Partial_SCORED_ge_4", scored_ge4_cal, scored_ge4_l, a_sc),
+        ("Budget_KDIGO_Rule", kd_budget_cal, "KDIGO_Guideline_Rule", kdigo_rule_cal, kdigo_rule_l, a_kd),
     ]:
-        t0_thr = weighted_topk_threshold(p_te_0, w_ps, b_frac)
-        t1b_thr = weighted_topk_threshold(p_te_1b, w_ps, b_frac)
-        policies = [
-            (ref_name, ref_flag, "reference"),
-            ("Tier_0_ZeroLab_LGBM", p_te_0 >= t0_thr, "risk_matched"),
-            ("Tier_1B_Common10_LGBM", p_te_1b >= t1b_thr, "risk_matched"),
-            (f"SD_GC_MCP_cal_alpha_{a_tuned:.3f}", sd_flag_for_alpha(a_tuned), "cal_tuned_conformal"),
-        ]
-        ref_pt = weighted_budget_metrics(ref_flag, y_l, y_unaw_l, y_hr_l, w_ps, ab_l)
-        ref_reps = [weighted_budget_metrics(ref_flag[rep_idx[b]], y_l[rep_idx[b]], y_unaw_l[rep_idx[b]], y_hr_l[rep_idx[b]], rep_w_ps[b], ab_l[rep_idx[b]]) for b in range(N_BOOT_PSU)]
+        # Freeze ALL thresholds strictly on dev-cal (ci) — NEVER touch test data!
+        t0_thr = weighted_topk_threshold(p_cal_0, w_cal, b_frac_cal)
+        t1b_thr = weighted_topk_threshold(p_cal_1b, w_cal, b_frac_cal)
+        sd_flag_cal = sd_flag_for_alpha(a_tuned, p_cal_1b, ab_cal)
+        sd_flag_l = sd_flag_for_alpha(a_tuned, p_te_1b, ab_l)
 
-        for p_name, fl, p_type in policies:
+        policies = [
+            (ref_name, ref_flag_cal, ref_flag_l, "reference", "fixed_rule"),
+            ("Tier_0_ZeroLab_LGBM", p_cal_0 >= t0_thr, p_te_0 >= t0_thr, "risk_matched", f"p>={t0_thr:.5f}"),
+            ("Tier_1B_Common10_LGBM", p_cal_1b >= t1b_thr, p_te_1b >= t1b_thr, "risk_matched", f"p>={t1b_thr:.5f}"),
+            (f"SD_GC_MCP_cal_alpha_{a_tuned:.3f}", sd_flag_cal, sd_flag_l, "cal_tuned_conformal", f"alpha={a_tuned:.3f}"),
+        ]
+        ref_pt = weighted_budget_metrics(ref_flag_l, y_l, y_unaw_l, y_hr_l, w_ps, ab_l)
+        ref_reps = [weighted_budget_metrics(ref_flag_l[rep_idx[b]], y_l[rep_idx[b]], y_unaw_l[rep_idx[b]], y_hr_l[rep_idx[b]], rep_w_ps[b], ab_l[rep_idx[b]]) for b in range(N_BOOT_PSU)]
+
+        for p_name, fl_cal, fl, p_type, f_param in policies:
+            cal_real = 1000.0 * float(np.sum(w_cal[fl_cal]) / wt_cal_tot)
             pt = weighted_budget_metrics(fl, y_l, y_unaw_l, y_hr_l, w_ps, ab_l)
             reps = [weighted_budget_metrics(fl[rep_idx[b]], y_l[rep_idx[b]], y_unaw_l[rep_idx[b]], y_hr_l[rep_idx[b]], rep_w_ps[b], ab_l[rep_idx[b]]) for b in range(N_BOOT_PSU)]
-            row = {"budget_label": b_lbl, "policy": p_name, "policy_type": p_type}
+            row = {
+                "budget_label": b_lbl,
+                "policy": p_name,
+                "policy_type": p_type,
+                "frozen_param": f_param,
+                "cal_target_tests_per_1000": round(1000.0 * b_frac_cal, 1),
+                "cal_realized_tests_per_1000": round(cal_real, 1),
+            }
             for k in ["tests_per_1000", "ckd_missed_per_1000", "undiag_missed_per_1000", "high_risk_missed_per_1000", "young_18_44_ckd_missed_per_1000_young", "w_sensitivity"]:
                 arr = np.array([r[k] for r in reps], dtype=float)
                 lo, hi = ci_pct(arr)
                 row[k] = round(pt[k], 2 if "per_1000" in k else 4)
                 row[f"{k}_ci_lo"] = round(lo, 2 if "per_1000" in k else 4)
                 row[f"{k}_ci_hi"] = round(hi, 2 if "per_1000" in k else 4)
-            # Paired Rao-Wu diff vs guideline reference
-            for dk in ["ckd_missed_per_1000", "undiag_missed_per_1000", "young_18_44_ckd_missed_per_1000_young"]:
+
+            # Temporal budget drift: blind 2021-23 realized tests/1k minus 2013-18 dev-cal realized tests/1k
+            drift_arr = np.array([r["tests_per_1000"] - cal_real for r in reps], dtype=float)
+            d_lo, d_hi = ci_pct(drift_arr)
+            row["budget_drift_vs_cal_per_1000"] = round(pt["tests_per_1000"] - cal_real, 1)
+            row["budget_drift_vs_cal_ci_lo"] = round(float(d_lo), 1)
+            row["budget_drift_vs_cal_ci_hi"] = round(float(d_hi), 1)
+
+            # Paired Rao-Wu diff vs guideline reference on blind 2021-23
+            for dk in ["tests_per_1000", "ckd_missed_per_1000", "undiag_missed_per_1000", "young_18_44_ckd_missed_per_1000_young"]:
                 d_pt = pt[dk] - ref_pt[dk]
                 d_arr = np.array([reps[b][dk] - ref_reps[b][dk] for b in range(N_BOOT_PSU)], dtype=float)
                 lo, hi = ci_pct(d_arr)
@@ -458,21 +500,43 @@ def main() -> None:
                 row[f"delta_{dk}_p"] = round(boot_two_sided_pvalue(d_arr), 5) if p_type != "reference" else 1.0
             matched_rows.append(row)
             print(
-                f"  [{b_lbl}] {p_name:28s} | Test={row['tests_per_1000']:5.1f} | MissCKD={row['ckd_missed_per_1000']:5.1f} "
-                f"(Δ={row['delta_ckd_missed_per_1000']:+5.1f}) | Miss18-44={row['young_18_44_ckd_missed_per_1000_young']:4.1f}",
+                f"  [{b_lbl}] {p_name:28s} | Cal={cal_real:5.1f} -> Blind={row['tests_per_1000']:5.1f} (ΔRef={row['delta_tests_per_1000']:+5.1f}) "
+                f"| MissCKD={row['ckd_missed_per_1000']:5.1f} (Δ={row['delta_ckd_missed_per_1000']:+5.1f}) | Miss18-44={row['young_18_44_ckd_missed_per_1000_young']:4.1f}",
                 flush=True,
             )
     pd.DataFrame(matched_rows).to_csv(RESULTS_DIR / "exp18_test_budget_matched.csv", index=False)
 
-    # Matched-sensitivity tests saved per 1,000 US adults (paired Rao-Wu CIs)
+    # Matched-sensitivity tests saved per 1,000 US adults (STRICTLY dev-cal-frozen thresholds; ZERO test labels used!)
     saved_rows = []
-    for ref_name, ref_flag in [("Mod_Partial_SCORED_ge_4", scored_ge4_l), ("KDIGO_Guideline_Rule", kdigo_rule_l)]:
-        ref_sens = float(np.sum(w_ps[(y_l == 1) & ref_flag]) / np.sum(w_ps[y_l == 1]))
-        ref_tests_reps = np.array([1000.0 * float(np.sum(rep_w_ps[b][ref_flag[rep_idx[b]]]) / np.sum(rep_w_ps[b])) for b in range(N_BOOT_PSU)])
-        ref_tests_pt = 1000.0 * float(np.sum(w_ps[ref_flag]) / wt_tot)
-        for m_lbl, pr in [("Tier_0_ZeroLab_LGBM", p_te_0), ("Tier_1B_Common10_LGBM", p_te_1b)]:
-            thr_s = weighted_sens_threshold(pr, y_l, w_ps, ref_sens)
-            fl = pr >= thr_s
+    for ref_name, ref_flag_cal, ref_flag_l in [
+        ("Mod_Partial_SCORED_ge_4", scored_ge4_cal, scored_ge4_l),
+        ("KDIGO_Guideline_Rule", kdigo_rule_cal, kdigo_rule_l),
+    ]:
+        ref_sens_cal = float(np.sum(w_cal[(y_cal == 1) & ref_flag_cal]) / np.sum(w_cal[y_cal == 1]))
+        ref_sens_blind_pt = float(np.sum(w_ps[(y_l == 1) & ref_flag_l]) / np.sum(w_ps[y_l == 1]))
+        ref_sens_blind_reps = np.array([
+            float(np.sum(rep_w_ps[b][(y_l[rep_idx[b]] == 1) & ref_flag_l[rep_idx[b]]]) / np.sum(rep_w_ps[b][y_l[rep_idx[b]] == 1]))
+            for b in range(N_BOOT_PSU)
+        ])
+        ref_tests_reps = np.array([1000.0 * float(np.sum(rep_w_ps[b][ref_flag_l[rep_idx[b]]]) / np.sum(rep_w_ps[b])) for b in range(N_BOOT_PSU)])
+        ref_tests_pt = 1000.0 * float(np.sum(w_ps[ref_flag_l]) / wt_tot)
+        for m_lbl, p_cal_m, p_te_m in [
+            ("Tier_0_ZeroLab_LGBM", p_cal_0, p_te_0),
+            ("Tier_1B_Common10_LGBM", p_cal_1b, p_te_1b),
+        ]:
+            # Freeze threshold strictly on dev-cal (y_cal, w_cal) — ZERO test labels!
+            thr_s = weighted_sens_threshold(p_cal_m, y_cal, w_cal, ref_sens_cal)
+            fl = p_te_m >= thr_s
+            m_sens_blind_pt = float(np.sum(w_ps[(y_l == 1) & fl]) / np.sum(w_ps[y_l == 1]))
+            m_sens_blind_reps = np.array([
+                float(np.sum(rep_w_ps[b][(y_l[rep_idx[b]] == 1) & fl[rep_idx[b]]]) / np.sum(rep_w_ps[b][y_l[rep_idx[b]] == 1]))
+                for b in range(N_BOOT_PSU)
+            ])
+            ds_pt = m_sens_blind_pt - ref_sens_blind_pt
+            ds_arr = m_sens_blind_reps - ref_sens_blind_reps
+            ms_lo, ms_hi = ci_pct(m_sens_blind_reps)
+            ds_lo, ds_hi = ci_pct(ds_arr)
+
             m_tests_pt = 1000.0 * float(np.sum(w_ps[fl]) / wt_tot)
             m_tests_reps = np.array([1000.0 * float(np.sum(rep_w_ps[b][fl[rep_idx[b]]]) / np.sum(rep_w_ps[b])) for b in range(N_BOOT_PSU)])
             saved_pt = ref_tests_pt - m_tests_pt
@@ -480,7 +544,16 @@ def main() -> None:
             lo, hi = ci_pct(saved_arr)
             saved_rows.append({
                 "matched_to_reference": ref_name,
-                "target_w_sensitivity": round(ref_sens, 4),
+                "cal_target_w_sensitivity": round(ref_sens_cal, 4),
+                "frozen_threshold": round(thr_s, 5),
+                "blind_ref_w_sensitivity": round(ref_sens_blind_pt, 4),
+                "blind_model_w_sensitivity": round(m_sens_blind_pt, 4),
+                "blind_model_w_sensitivity_ci_lo": round(float(ms_lo), 4),
+                "blind_model_w_sensitivity_ci_hi": round(float(ms_hi), 4),
+                "delta_blind_w_sensitivity": round(float(ds_pt), 4),
+                "delta_blind_w_sensitivity_ci_lo": round(float(ds_lo), 4),
+                "delta_blind_w_sensitivity_ci_hi": round(float(ds_hi), 4),
+                "delta_blind_w_sensitivity_p": round(boot_two_sided_pvalue(ds_arr), 5),
                 "model": m_lbl,
                 "ref_tests_per_1000": round(ref_tests_pt, 1),
                 "model_tests_per_1000": round(m_tests_pt, 1),
@@ -491,30 +564,60 @@ def main() -> None:
                 "p_value": round(boot_two_sided_pvalue(saved_arr), 5),
             })
             print(
-                f"  [Saved @ {ref_name}] {m_lbl:22s} | saved={saved_pt:5.1f}/1000 [{lo:.1f}, {hi:.1f}] "
-                f"({saved_pt * ps_total_m / 1000.0:.1f}M US tests, p={boot_two_sided_pvalue(saved_arr):.5f})",
+                f"  [Saved @ {ref_name}] {m_lbl:22s} | calSens={ref_sens_cal:.3f} blind={m_sens_blind_pt:.3f} vs ref {ref_sens_blind_pt:.3f} (Δ={ds_pt:+.3f}) "
+                f"| saved={saved_pt:5.1f}/1000 [{lo:.1f}, {hi:.1f}] ({saved_pt * ps_total_m / 1000.0:.1f}M US, p={boot_two_sided_pvalue(saved_arr):.5f})",
                 flush=True,
             )
     pd.DataFrame(saved_rows).to_csv(RESULTS_DIR / "exp18_tests_saved_matched_sens.csv", index=False)
 
-    # Full fixed-budget frontier + SD-GC-MCP alpha sweep
+    # Full dev-cal-frozen budget frontier + SD-GC-MCP alpha sweep
     frontier_rows = []
     for b_1k in [200, 250, 300, 350, 400, 450, 500, 600, 700, 800]:
         bf = b_1k / 1000.0
-        for m_lbl, pr in [("Mod_Partial_SCORED_2007", p_sc_l), ("Tier_0_ZeroLab_LGBM", p_te_0), ("Tier_1B_Common10_LGBM", p_te_1b)]:
-            thr = weighted_topk_threshold(pr, w_ps, bf)
-            mt = weighted_budget_metrics(pr >= thr, y_l, y_unaw_l, y_hr_l, w_ps, ab_l)
-            frontier_rows.append({"curve": m_lbl, "param": f"budget_{b_1k}", **{k: round(v, 3) for k, v in mt.items()}})
+        for m_lbl, p_cal_m, p_te_m in [
+            ("Mod_Partial_SCORED_2007", p_sc_cal, p_sc_l),
+            ("Tier_0_ZeroLab_LGBM", p_cal_0, p_te_0),
+            ("Tier_1B_Common10_LGBM", p_cal_1b, p_te_1b),
+        ]:
+            thr = weighted_topk_threshold(p_cal_m, w_cal, bf)
+            mt = weighted_budget_metrics(p_te_m >= thr, y_l, y_unaw_l, y_hr_l, w_ps, ab_l)
+            frontier_rows.append({
+                "curve": m_lbl,
+                "param": f"cal_budget_{b_1k}",
+                "cal_target_tests_per_1000": b_1k,
+                "frozen_threshold": round(thr, 5),
+                **{k: round(v, 3) for k, v in mt.items()},
+            })
     for nom in [0.75, 0.80, 0.85, 0.88, 0.90, 0.92, 0.95]:
-        fl = sd_flag_for_alpha(1.0 - nom)
+        a_nom = 1.0 - nom
+        fl = sd_flag_for_alpha(a_nom, p_te_1b, ab_l)
         mt = weighted_budget_metrics(fl, y_l, y_unaw_l, y_hr_l, w_ps, ab_l)
-        frontier_rows.append({"curve": "SD_AgeClass_GC_MCP", "param": f"nom_{nom:.2f}", **{k: round(v, 3) for k, v in mt.items()}})
+        frontier_rows.append({
+            "curve": "SD_AgeClass_GC_MCP",
+            "param": f"nom_{nom:.2f}",
+            "cal_target_tests_per_1000": None,
+            "frozen_threshold": round(a_nom, 5),
+            **{k: round(v, 3) for k, v in mt.items()},
+        })
     pd.DataFrame(frontier_rows).to_csv(RESULTS_DIR / "exp18_test_budget_frontier.csv", index=False)
 
     # Save strict RFC 8259 JSON
     out_json = {
         "seed": SEED,
         "race_at_inference": False,
+        "threshold_selection_split": "dev_calibration_2013_2018_only_zero_test_leakage",
+        "weighted_conformal_method_note": (
+            "Design-weighted split conformal heuristic using CDC survey weights (WTMEC2YR / 3.0) "
+            "with conservative padding w_test = max(w) across distinct survey cycles (2013-2018 -> 2021-2023). "
+            "NOT a formal Tibshirani (2019) covariate-shift finite-sample coverage guarantee; "
+            "design weights are not dP_target/dP_source density ratios and temporal shift is unmodeled."
+        ),
+        "prior_literature_note": (
+            "Prior work includes Wieczorek (design-based conformal prediction) and NHANES "
+            "survey-weighted conformal prediction (arXiv:2606.10563). Application novelty only "
+            "(race-free Age x Class CKD triage and dev-cal-frozen fixed-budget temporal drift audit); "
+            "no methodology or priority/'first' claim is made."
+        ),
         "n_boot_psu": N_BOOT_PSU,
         "post_stratified_us_adults_millions": round(ps_total_m, 2),
         "calibration_cell_ess_wtmec2yr": cell_ess,
@@ -530,61 +633,90 @@ def main() -> None:
     )
 
     # Auto-generate Milestone 9 Markdown doc directly from JSON (zero manual transcription)
+    sd_row_m = next(r for r in sd_rows if r["method"] == "sd_age_class_gc_mcp")
+    kd_sd_m = next(r for r in matched_rows if r["budget_label"] == "Budget_KDIGO_Rule" and r["policy_type"] == "cal_tuned_conformal")
     md = [
-        "# Milestone 9 — Survey-Design-Aware Group Conformal (`SD-GC-MCP`) & Fixed Lab-Test Budget Evaluation",
+        "# Milestone 9 — Design-Weighted Group Conformal Heuristic (`SD-GC-MCP`) & Dev-Cal-Frozen Lab-Test Budget Audit",
         "",
         "> **Auto-generated directly from** `results/exp18_survey_conformal_and_test_budget.json` by `src/exp18_survey_weighted_conformal_and_test_budget.py`. "
-        "All methods are **strictly race-free at inference** (`TIER1_COMMON_FEATURES` only). All population estimates use CDC phlebotomy weight **`WTPH2YR`** post-stratified to `BIOPRO_L` (`253.64M` adults) with **500 Rao–Wu (`m_h − 1 = 1, 2×` rescaled) PSU-cluster replicates** and replicate-level post-stratification. *(No priority/\"first\" claim is made.)*",
+        "All methods are **strictly race-free at inference** (`TIER1_COMMON_FEATURES` only). All population estimates use CDC phlebotomy weight **`WTPH2YR`** post-stratified to `BIOPRO_L` (`253.64M` adults) with **500 Rao–Wu (`m_h − 1 = 1, 2×` rescaled) PSU-cluster replicates** and replicate-level post-stratification.",
         "",
-        "## 1. Survey-Design-Aware Group-Conditional Conformal (`SD-GC-MCP`, 90% Nominal)",
+        "> **Methodological framing & prior literature:**",
+        "> - **Design-weighted heuristic (not a formal Tibshirani guarantee):** Incorporating CDC survey weights (`WTMEC2YR / 3.0`) with conservative padding `w_test = max(w)` across distinct survey cycles (`2013–2018` → `2021–2023`) is an empirical **design-weighted heuristic**, *not* a formal Tibshirani (2019) covariate-shift finite-sample guarantee (design weights are not `dP_target / dP_source` density ratios and temporal shift is unmodeled).",
+        "> - **Prior literature (no priority claim):** Survey-weighted / design-based conformal prediction already exists — notably **Wieczorek** (design-based conformal prediction) and **NHANES survey-weighted conformal (`arXiv:2606.10563`)**. Our scope is strictly applied evaluation (race-free `Age×Class` CKD triage + dev-cal-frozen fixed-budget temporal drift audit; targeted search, not a systematic review).",
+        "> - **Zero test-set threshold leakage:** Every risk threshold, matched-sensitivity threshold, frontier cutoff, and `SD-GC-MCP` `α` in Part B is selected **strictly on the `2013–2018` dev-calibration split (`ci`)** using `y_cal` and `w_cal = WTMEC2YR / 3.0`, frozen, and evaluated blindly on `NHANES 2021–2023`.",
         "",
-        "| Method | wCKD Cov [95% RW CI] | `18–44` wCov | `45–64` wCov | `65+` wCov | Worst Race wCov | wAvg Size | `{0}` Skip | `{0,1}` Refer |",
+        "## 1. Design-Weighted Group-Conditional Conformal Heuristic (`SD-GC-MCP`, 90% Nominal)",
+        "",
+        "| Method | wCKD Cov [95% RW CI] | `18–44` wCov [95% RW CI] | `45–64` wCov | `65+` wCov | Worst Race wCov | wAvg Size | `{0}` Skip | `{0,1}` Refer |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in sd_rows:
         md.append(
             f"| `{r['method']}` | {r['w_ckd_cov']:.4f} [{r['w_ckd_cov_ci_lo']:.4f}, {r['w_ckd_cov_ci_hi']:.4f}] | "
-            f"{r['w_cov_18_44']:.4f} | {r['w_cov_45_64']:.4f} | {r['w_cov_65_plus']:.4f} | {r['w_worst_race_cov']:.4f} | "
+            f"{r['w_cov_18_44']:.4f} [{r['w_cov_18_44_ci_lo']:.4f}, {r['w_cov_18_44_ci_hi']:.4f}] | "
+            f"{r['w_cov_45_64']:.4f} | {r['w_cov_65_plus']:.4f} | {r['w_worst_race_cov']:.4f} | "
             f"{r['w_avg_set_size']:.4f} | {r['w_pct_skip_0']:.1f}% | {r['w_pct_refer_01']:.1f}% |"
         )
 
     md += [
+        "",
+        f"*Point-estimate vs CI nuance:* `sd_age_class_gc_mcp` exceeds `0.90` in **point estimate** on all 5 groups, but `18–44` (`{sd_row_m['w_cov_18_44']:.4f}`, Rao–Wu 95% CI **`[{sd_row_m['w_cov_18_44_ci_lo']:.4f}, {sd_row_m['w_cov_18_44_ci_hi']:.4f}]`**) extends below `0.90`, reflecting the modest calibration cell effective sample size (`18-44__y1 ESS = {cell_ess['18-44__y1']}`).",
         "",
         f"**Paired Rao–Wu difference (`sd_age_class_gc_mcp − unweighted_age_class_gc_mcp`):** "
         f"`ΔwCKD = {sd_paired['w_ckd_cov']['delta']:+.4f} [{sd_paired['w_ckd_cov']['ci_lo']:+.4f}, {sd_paired['w_ckd_cov']['ci_hi']:+.4f}]`, "
         f"`Δ18–44 = {sd_paired['w_cov_18_44']['delta']:+.4f} [{sd_paired['w_cov_18_44']['ci_lo']:+.4f}, {sd_paired['w_cov_18_44']['ci_hi']:+.4f}]`, "
         f"`ΔSize = {sd_paired['w_avg_set_size']['delta']:+.4f} [{sd_paired['w_avg_set_size']['ci_lo']:+.4f}, {sd_paired['w_avg_set_size']['ci_hi']:+.4f}]`.",
         "",
-        "## 2. Fixed Lab-Test Budget Triage (Per 1,000 US Adults, Paired Rao–Wu 95% CIs)",
+        "## 2. Dev-Cal-Frozen Lab-Test Budget Triage & Temporal Drift Audit (Per 1,000 US Adults)",
         "",
-        "| Budget | Policy | Tests / 1k | CKD Missed / 1k (`Δ` vs Ref) | Undiag. Missed / 1k | `18–44` Missed / 1k Young | wSens |",
-        "|---|---|---:|---:|---:|---:|---:|",
+        "All thresholds and `SD-GC-MCP` `α` values are frozen on `2013–2018` dev-cal (`w_cal = WTMEC2YR / 3.0`) and applied blindly to `NHANES 2021–2023` (`WTPH2YR` post-stratified). **`SD-GC-MCP` should be interpreted strictly as a young-adult (`18–44`) safeguard**, not an overall missed-CKD minimizer: at KDIGO-level budget, it trades higher overall missed CKD (`Δ = "
+        f"{kd_sd_m['delta_ckd_missed_per_1000']:+.1f} [{kd_sd_m['delta_ckd_missed_per_1000_ci_lo']:+.1f}, {kd_sd_m['delta_ckd_missed_per_1000_ci_hi']:+.1f}] / 1k`) "
+        f"to reduce `18–44` missed CKD (`Δ = {kd_sd_m['delta_young_18_44_ckd_missed_per_1000_young']:+.1f} / 1k` young adults). Note also that `Mod_Partial_SCORED_2007` is discrete-valued, producing flat steps on the budget frontier where adjacent dev-cal targets map to the same integer score cutoff.",
+        "",
+        "| Budget | Policy | Cal Target / 1k | Blind Tests / 1k (`Δ` vs Ref) | Drift vs Cal / 1k | CKD Missed / 1k (`Δ` vs Ref) | Undiag. Missed / 1k | `18–44` Missed / 1k Young | Blind wSens |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in matched_rows:
-        d_str = "ref" if r["policy_type"] == "reference" else f"{r['delta_ckd_missed_per_1000']:+.1f} [{r['delta_ckd_missed_per_1000_ci_lo']:+.1f}, {r['delta_ckd_missed_per_1000_ci_hi']:+.1f}]"
+        dt_str = "ref" if r["policy_type"] == "reference" else f"{r['delta_tests_per_1000']:+.1f} [{r['delta_tests_per_1000_ci_lo']:+.1f}, {r['delta_tests_per_1000_ci_hi']:+.1f}]"
+        dm_str = "ref" if r["policy_type"] == "reference" else f"{r['delta_ckd_missed_per_1000']:+.1f} [{r['delta_ckd_missed_per_1000_ci_lo']:+.1f}, {r['delta_ckd_missed_per_1000_ci_hi']:+.1f}]"
         md.append(
-            f"| `{r['budget_label']}` | `{r['policy']}` | {r['tests_per_1000']:.1f} | {r['ckd_missed_per_1000']:.1f} ({d_str}) | "
+            f"| `{r['budget_label']}` | `{r['policy']}` | {r['cal_target_tests_per_1000']:.1f} | "
+            f"{r['tests_per_1000']:.1f} ({dt_str}) | {r['budget_drift_vs_cal_per_1000']:+.1f} | "
+            f"{r['ckd_missed_per_1000']:.1f} ({dm_str}) | "
             f"{r['undiag_missed_per_1000']:.1f} | {r['young_18_44_ckd_missed_per_1000_young']:.1f} | {r['w_sensitivity']:.4f} |"
         )
 
     md += [
         "",
-        "## 3. Lab Tests Saved at Matched Guideline CKD Sensitivity (Paired Rao–Wu 95% CIs)",
+        "## 3. Blind Tests Saved Using Dev-Cal-Frozen Guideline Sensitivity Thresholds (Zero Test Labels)",
         "",
-        "| Matched Reference | Target wSens | Model | Ref Tests / 1k | Model Tests / 1k | Saved / 1k [95% CI] | US Millions Saved | `p` |",
-        "|---|---:|---|---:|---:|---:|---:|---:|",
+        "Thresholds are frozen on `2013–2018` dev-cal (`y_cal`, `w_cal`) to match the dev-cal guideline sensitivity, then applied blindly to `NHANES 2021–2023`. Note that `Mod_Partial_SCORED_ge_4` and `KDIGO_Guideline_Rule` represent **two distinct clinical operating points** (not a head-to-head guideline ranking).",
+        "",
+        "| Reference Guideline | Cal Target wSens | Model | Blind Ref wSens | Blind Model wSens (`Δ` vs Ref [95% CI]) | Ref Tests / 1k | Model Tests / 1k | Saved / 1k [95% CI] | US Millions Saved | `p` |",
+        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in saved_rows:
         md.append(
-            f"| `{r['matched_to_reference']}` | {r['target_w_sensitivity']:.4f} | `{r['model']}` | "
+            f"| `{r['matched_to_reference']}` | {r['cal_target_w_sensitivity']:.4f} | `{r['model']}` | "
+            f"{r['blind_ref_w_sensitivity']:.4f} | "
+            f"{r['blind_model_w_sensitivity']:.4f} ({r['delta_blind_w_sensitivity']:+.4f} [{r['delta_blind_w_sensitivity_ci_lo']:+.4f}, {r['delta_blind_w_sensitivity_ci_hi']:+.4f}]) | "
             f"{r['ref_tests_per_1000']:.1f} | {r['model_tests_per_1000']:.1f} | "
             f"**{r['tests_saved_per_1000']:.1f}** [{r['tests_saved_ci_lo']:.1f}, {r['tests_saved_ci_hi']:.1f}] | "
             f"{r['us_millions_tests_saved']:.2f}M | `{r['p_value']:.5f}` |"
         )
 
+    sc0_r = next(r for r in saved_rows if r["matched_to_reference"] == "Mod_Partial_SCORED_ge_4" and r["model"] == "Tier_0_ZeroLab_LGBM")
+    sc1_r = next(r for r in saved_rows if r["matched_to_reference"] == "Mod_Partial_SCORED_ge_4" and r["model"] == "Tier_1B_Common10_LGBM")
+    kd0_r = next(r for r in saved_rows if r["matched_to_reference"] == "KDIGO_Guideline_Rule" and r["model"] == "Tier_0_ZeroLab_LGBM")
+    kd1_r = next(r for r in saved_rows if r["matched_to_reference"] == "KDIGO_Guideline_Rule" and r["model"] == "Tier_1B_Common10_LGBM")
     md += [
         "",
-        "![Survey-Design-Aware Conformal & Fixed Lab-Test Budget Evaluation](../figures/fig22_survey_conformal_and_test_budget.png)",
+        f"> **Key temporal operating-point drift finding:** "
+        f"Against `Mod_Partial_SCORED_ge_4` (`cal {sc0_r['cal_target_w_sensitivity']:.4f} → blind ref {sc0_r['blind_ref_w_sensitivity']:.4f}`), frozen thresholds preserve matched sensitivity (`{sc0_r['blind_model_w_sensitivity']:.4f}–{sc1_r['blind_model_w_sensitivity']:.4f}`) and save **`{sc1_r['tests_saved_per_1000']:.1f}–{sc0_r['tests_saved_per_1000']:.1f}` tests / 1,000 US adults (`{sc1_r['us_millions_tests_saved']:.2f}–{sc0_r['us_millions_tests_saved']:.2f}M` tests, `p = {sc0_r['p_value']:.5f}`)**. "
+        f"Against `KDIGO_Guideline_Rule`, KDIGO sensitivity drifts down (`{kd0_r['cal_target_w_sensitivity']:.4f} → {kd0_r['blind_ref_w_sensitivity']:.4f}`) while static frozen ML thresholds overshoot (`{kd0_r['blind_model_w_sensitivity']:.4f}–{kd1_r['blind_model_w_sensitivity']:.4f}`, `Δ = {kd0_r['delta_blind_w_sensitivity']:+.4f}` to `{kd1_r['delta_blind_w_sensitivity']:+.4f}`), yielding **negative** realized savings (`{kd0_r['tests_saved_per_1000']:.1f}` to `{kd1_r['tests_saved_per_1000']:.1f}` tests / 1,000) despite superior frontier discrimination in Panel B — demonstrating that static `2013–18` sensitivity thresholds require periodic local recalibration to realize lab savings under temporal drift.",
+        "",
+        "![Design-Weighted Group Conformal Heuristic & Dev-Cal-Frozen Lab-Test Budget Audit](../figures/fig22_survey_conformal_and_test_budget.png)",
     ]
     (DOCS_DIR / "MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\nSaved all Experiment 18 outputs and docs/MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md!", flush=True)

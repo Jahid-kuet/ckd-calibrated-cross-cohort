@@ -80,12 +80,12 @@ def make_fig22() -> None:
     ax.set_ylabel("US-Weighted Empirical Coverage (Rao–Wu 95% CI)")
     ax.grid(axis="y", alpha=0.22)
     ax.legend(loc="lower right", fontsize=7.3, frameon=True)
-    ax.set_title("A. Survey-Design-Aware Group Conformal (Race-Free)")
+    ax.set_title("A. Design-Weighted Group Conformal Heuristic (Race-Free)")
 
-    # Panel B: Fixed Lab-Test Budget Frontier (Overall CKD Missed / 1,000 US Adults)
+    # Panel B: Dev-Cal Frozen Lab-Test Budget Frontier (Overall CKD Missed / 1,000 US Adults)
     ax = axes[0, 1]
     for c_key, col, fmt, lbl in [
-        ("Mod_Partial_SCORED_2007", PAL["slate"], "s--", "Mod. Partial SCORED"),
+        ("Mod_Partial_SCORED_2007", PAL["slate"], "s--", "Mod. Partial SCORED (discrete)"),
         ("Tier_0_ZeroLab_LGBM", PAL["orange"], "^-", "Tier 0 Zero-Lab ($0)"),
         ("Tier_1B_Common10_LGBM", PAL["blue"], "o-", "Tier 1B Common-10"),
         ("SD_AgeClass_GC_MCP", PAL["teal"], "D:", "SD-GC-MCP (α sweep)"),
@@ -95,16 +95,16 @@ def make_fig22() -> None:
     # Mark KDIGO guideline rule operating point
     kd_r = df_mt[(df_mt["budget_label"] == "Budget_KDIGO_Rule") & (df_mt["policy"] == "KDIGO_Guideline_Rule")].iloc[0]
     ax.scatter([kd_r["tests_per_1000"]], [kd_r["ckd_missed_per_1000"]], color=PAL["red"], marker="*", s=200, zorder=6, label="KDIGO Rule")
-    ax.set_xlabel("Confirmatory Lab Tests / 1,000 US Adults (WTPH2YR)")
+    ax.set_xlabel("Realized Blind Confirmatory Tests / 1,000 US Adults (WTPH2YR)")
     ax.set_ylabel("CKD Cases Missed / 1,000 US Adults (↓ better)")
     ax.grid(alpha=0.22)
-    ax.legend(loc="upper right", fontsize=7.7, frameon=True)
-    ax.set_title("B. Fixed Lab-Test Budget Frontier (Overall CKD Missed)")
+    ax.legend(loc="upper right", fontsize=7.5, frameon=True)
+    ax.set_title("B. Dev-Cal Frozen Lab-Budget Frontier (Overall CKD Missed)")
 
     # Panel C: Young-Adult (18–44) CKD Missed / 1,000 Young Adults
     ax = axes[1, 0]
     for c_key, col, fmt, lbl in [
-        ("Mod_Partial_SCORED_2007", PAL["slate"], "s--", "Mod. Partial SCORED"),
+        ("Mod_Partial_SCORED_2007", PAL["slate"], "s--", "Mod. Partial SCORED (discrete)"),
         ("Tier_0_ZeroLab_LGBM", PAL["orange"], "^-", "Tier 0 Zero-Lab ($0)"),
         ("Tier_1B_Common10_LGBM", PAL["blue"], "o-", "Tier 1B Common-10"),
         ("SD_AgeClass_GC_MCP", PAL["teal"], "D:", "SD-GC-MCP (Age-Aware)"),
@@ -112,36 +112,53 @@ def make_fig22() -> None:
         sub = df_fr[df_fr["curve"] == c_key].sort_values("tests_per_1000")
         ax.plot(sub["tests_per_1000"], sub["young_18_44_ckd_missed_per_1000_young"], fmt, color=col, lw=2.0, ms=6.0, label=lbl)
     ax.scatter([kd_r["tests_per_1000"]], [kd_r["young_18_44_ckd_missed_per_1000_young"]], color=PAL["red"], marker="*", s=200, zorder=6, label="KDIGO Rule")
-    ax.set_xlabel("Overall Confirmatory Lab Tests / 1,000 US Adults")
+    ax.set_xlabel("Realized Blind Overall Confirmatory Tests / 1,000 US Adults")
     ax.set_ylabel("Young-Adult CKD Missed / 1,000 (Age 18–44, ↓)")
     ax.grid(alpha=0.22)
-    ax.legend(loc="upper right", fontsize=7.7, frameon=True)
-    ax.set_title("C. Young-Adult (18–44) Protection Across Lab Budgets")
+    ax.legend(loc="upper right", fontsize=7.5, frameon=True)
+    ax.set_title("C. Young-Adult (18–44) Safeguard Across Lab Budgets")
 
-    # Panel D: Paired Rao-Wu 95% CIs — Tests Saved / 1,000 US Adults at Matched Sensitivity
+    # Panel D: Diverging Paired Rao-Wu 95% CIs — Blind Tests Saved (Frozen on 2013–18 Dev-Cal)
     ax = axes[1, 1]
     ys = np.arange(len(df_sv))
     pts = df_sv["tests_saved_per_1000"].to_numpy(dtype=float)
     lo_e = pts - df_sv["tests_saved_ci_lo"].to_numpy(dtype=float)
     hi_e = df_sv["tests_saved_ci_hi"].to_numpy(dtype=float) - pts
     lbls = [
-        f"{'T0' if 'Tier_0' in r['model'] else 'T1B'} vs {'SCORED≥4' if 'SCORED' in r['matched_to_reference'] else 'KDIGO'}\n(wSens={r['target_w_sensitivity']:.3f})"
+        f"{'T0' if 'Tier_0' in r['model'] else 'T1B'} vs {'SCORED≥4' if 'SCORED' in r['matched_to_reference'] else 'KDIGO'}\n"
+        f"(cal {r['cal_target_w_sensitivity']:.3f} → blind {r['blind_model_w_sensitivity']:.3f}, Δ{r['delta_blind_w_sensitivity']:+.3f})"
         for _, r in df_sv.iterrows()
     ]
-    cols = [PAL["blue"] if "Tier_1B" in r["model"] else PAL["orange"] for _, r in df_sv.iterrows()]
+    x_min = min(float(df_sv["tests_saved_ci_lo"].min()) - 28.0, -85.0)
+    x_max = max(float(df_sv["tests_saved_ci_hi"].max()) + 28.0, 105.0)
     for i in range(len(df_sv)):
-        ax.errorbar([pts[i]], [ys[i]], xerr=[[lo_e[i]], [hi_e[i]]], fmt="o", color=cols[i], ms=8.0, lw=2.2, capsize=4.5)
-        ax.text(pts[i], ys[i] + 0.16, f"{pts[i]:.1f}/1k ({df_sv.iloc[i]['us_millions_tests_saved']:.1f}M US)", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+        col = PAL["red"] if pts[i] < 0 else (PAL["blue"] if "Tier_1B" in df_sv.iloc[i]["model"] else PAL["orange"])
+        ax.errorbar([pts[i]], [ys[i]], xerr=[[lo_e[i]], [hi_e[i]]], fmt="o", color=col, ms=8.0, lw=2.2, capsize=4.5)
+        us_m = float(df_sv.iloc[i]["us_millions_tests_saved"])
+        ax.text(
+            pts[i], ys[i] + 0.19,
+            f"{pts[i]:+.1f}/1k ({us_m:+.1f}M US)",
+            ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=col,
+        )
     ax.axvline(0.0, color="#111", ls="--", lw=1.1)
+    ax.set_xlim(x_min, x_max)
     ax.set_yticks(ys)
-    ax.set_yticklabels(lbls, fontsize=8.3)
-    ax.set_ylim(-0.6, len(df_sv) - 0.3)
-    ax.set_xlabel("Lab Tests Saved per 1,000 US Adults (Rao–Wu 95% CI)")
+    ax.set_yticklabels(lbls, fontsize=7.9)
+    ax.set_ylim(-0.65, len(df_sv) - 0.15)
+    ax.text(x_min + 3.0, -0.53, "← Extra tests (sens overshoot)", fontsize=7.1, color=PAL["red"], va="center", ha="left")
+    ax.text(x_max - 3.0, -0.53, "Tests saved →", fontsize=7.1, color=PAL["teal"], va="center", ha="right")
+    ax.set_xlabel("Blind Lab Tests Saved per 1,000 US Adults (Rao–Wu 95% CI)")
     ax.grid(axis="x", alpha=0.22)
-    ax.set_title("D. Tests Saved at Matched Guideline CKD Sensitivity")
+    ax.set_title("D. Blind Tests Saved (Frozen on 2013–18 Dev-Cal)")
 
-    fig.suptitle("Milestone 9: Survey-Design-Aware Group Conformal & Fixed Lab-Test Budget Evaluation (Race-Free)", fontsize=12.2, fontweight="bold", y=1.005)
-    fig.tight_layout(pad=1.8)
+    fig.suptitle("Milestone 9: Design-Weighted Conformal Heuristic & Dev-Cal-Frozen Lab-Budget Audit (Race-Free)", fontsize=12.1, fontweight="bold", y=0.995)
+    fig.text(
+        0.5, 0.005,
+        "Note: All Part B thresholds & SD-GC-MCP α are frozen strictly on 2013–2018 dev-cal (w_cal = WTMEC2YR/3.0; zero blind-test leakage). "
+        "Discrete Mod. Partial SCORED integer cutoffs create flat steps in Panels B–C; SCORED≥4 and KDIGO Rule are distinct clinical operating points.",
+        ha="center", va="bottom", fontsize=7.9, color="#444444",
+    )
+    fig.tight_layout(rect=[0, 0.03, 1, 0.97], pad=1.8)
     fig.savefig(FIG_DIR / "fig22_survey_conformal_and_test_budget.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
     print("Generated fig22_survey_conformal_and_test_budget.png cleanly!", flush=True)

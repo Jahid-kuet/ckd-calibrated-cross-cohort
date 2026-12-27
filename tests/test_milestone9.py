@@ -38,6 +38,7 @@ def test_weighted_exact_conformal_quantile_properties() -> None:
 def test_exp18_outputs_and_race_free_invariants() -> None:
     data = json.loads((RESULTS_DIR / "exp18_survey_conformal_and_test_budget.json").read_text(encoding="utf-8"))
     assert data["race_at_inference"] is False
+    assert data["threshold_selection_split"] == "dev_calibration_2013_2018_only_zero_test_leakage"
     for fname in [
         "exp18_survey_conformal_comparison.csv",
         "exp18_survey_conformal_10splits.csv",
@@ -53,16 +54,65 @@ def test_exp18_outputs_and_race_free_invariants() -> None:
     for _, r in df_sd.iterrows():
         assert r["w_ckd_cov_ci_lo"] <= r["w_ckd_cov"] <= r["w_ckd_cov_ci_hi"]
 
-    # At matched SCORED>=4 budget, Tier 1B must miss fewer CKD cases per 1,000 US adults
+    # Check dev-cal-frozen matched-budget columns, finite values, and CI ordering
     df_mt = pd.read_csv(RESULTS_DIR / "exp18_test_budget_matched.csv")
+    for col in ["cal_target_tests_per_1000", "budget_drift_vs_cal_per_1000", "delta_tests_per_1000"]:
+        assert col in df_mt.columns, f"Missing column {col}"
+        assert np.isfinite(df_mt[col]).all()
+    for _, r in df_mt.iterrows():
+        assert r["tests_per_1000_ci_lo"] <= r["tests_per_1000"] <= r["tests_per_1000_ci_hi"]
+        assert r["ckd_missed_per_1000_ci_lo"] <= r["ckd_missed_per_1000"] <= r["ckd_missed_per_1000_ci_hi"]
     sc_b = df_mt[df_mt["budget_label"] == "Budget_SCORED_ge_4"].set_index("policy")
     assert sc_b.loc["Tier_1B_Common10_LGBM", "ckd_missed_per_1000"] < sc_b.loc["Mod_Partial_SCORED_ge_4", "ckd_missed_per_1000"]
 
-    # Matched-sensitivity tests saved strictly finite and positive for Tier 1B vs SCORED
+    # Check dev-cal-frozen matched-sensitivity columns & honest temporal drift audit
     df_sv = pd.read_csv(RESULTS_DIR / "exp18_tests_saved_matched_sens.csv")
+    for col in ["cal_target_w_sensitivity", "blind_ref_w_sensitivity", "blind_model_w_sensitivity", "delta_blind_w_sensitivity"]:
+        assert col in df_sv.columns, f"Missing column {col}"
+        assert np.isfinite(df_sv[col]).all()
+    for _, r in df_sv.iterrows():
+        assert r["tests_saved_ci_lo"] <= r["tests_saved_per_1000"] <= r["tests_saved_ci_hi"]
+        assert r["blind_model_w_sensitivity_ci_lo"] <= r["blind_model_w_sensitivity"] <= r["blind_model_w_sensitivity_ci_hi"]
     row_t1b_sc = df_sv[(df_sv["matched_to_reference"] == "Mod_Partial_SCORED_ge_4") & (df_sv["model"] == "Tier_1B_Common10_LGBM")].iloc[0]
-    assert math.isfinite(row_t1b_sc["tests_saved_per_1000"])
     assert row_t1b_sc["tests_saved_per_1000"] > 0.0
+    row_t1b_kd = df_sv[(df_sv["matched_to_reference"] == "KDIGO_Guideline_Rule") & (df_sv["model"] == "Tier_1B_Common10_LGBM")].iloc[0]
+    assert math.isfinite(row_t1b_kd["tests_saved_per_1000"])
+    assert row_t1b_kd["delta_blind_w_sensitivity"] > 0.0
+
+
+def test_exp18_zero_oracle_threshold_leakage_source_guard() -> None:
+    """Static source guard ensuring Part B thresholds never use blind-test data."""
+    src_lines = (ROOT / "src" / "exp18_survey_weighted_conformal_and_test_budget.py").read_text(encoding="utf-8").splitlines()
+    for ln_no, raw in enumerate(src_lines, start=1):
+        line = raw.strip()
+        if not line or line.startswith("#") or line.startswith("def "):
+            continue
+        if "weighted_topk_threshold(" in line:
+            assert "w_cal" in line, f"L{ln_no}: weighted_topk_threshold must use w_cal: {line}"
+            for forbidden in ("w_ps", "p_te_", "p_sc_l"):
+                assert forbidden not in line, f"L{ln_no}: test leakage '{forbidden}' in {line}"
+        if "weighted_sens_threshold(" in line:
+            assert "y_cal" in line and "w_cal" in line, f"L{ln_no}: weighted_sens_threshold must use y_cal & w_cal: {line}"
+            for forbidden in ("y_l", "w_ps"):
+                assert forbidden not in line, f"L{ln_no}: test leakage '{forbidden}' in {line}"
+        if "tune_alpha_for_cal_budget(" in line:
+            assert ("sc_budget_cal" in line) or ("kd_budget_cal" in line), f"L{ln_no}: tune_alpha_for_cal_budget must use *_budget_cal: {line}"
+
+
+def test_m2_and_m9_prose_audit_clean() -> None:
+    m2 = (ROOT / "docs" / "MILESTONE_2_METHODOLOGY_AND_RESULTS.md").read_text(encoding="utf-8")
+    assert "p_holm = 0.00000" not in m2
+    assert "beats" not in m2.lower()
+
+    m9 = M9_DOC.read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for label, txt in (("MILESTONE_9", m9), ("README", readme)):
+        assert "heuristic" in txt.lower(), f"Missing 'heuristic' framing in {label}"
+        assert "Wieczorek" in txt, f"Missing Wieczorek citation in {label}"
+        assert "2606.10563" in txt, f"Missing arXiv:2606.10563 citation in {label}"
+        for num in ("65.1", "62.3", "-50.5" if label == "MILESTONE_9" else "−50.5", "33.2", "0.9373"):
+            assert num in txt, f"Missing exact JSON number '{num}' in {label}"
+    assert "exceeds 90% on all 5 groups" not in readme
 
 
 def test_m9_doc_matches_json_exactly() -> None:

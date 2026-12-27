@@ -36,9 +36,9 @@
 | `mlp__smote` | **0.7201** | **0.3854** | 0.1834 | **0.1728** | 0.379 | 0.6398 | 0.776 / 0.503 |
 | `mlp__ro_tl` | 0.7910 | 0.4746 | 0.1765 | **0.2341** | 1.114 | **0.5594** | 0.974 / 0.145 |
 
-### Paired Bootstrap Tests (`xgb__raw_platt`, Holm-adjusted)
-- vs `xgb__smote`: **ROC-AUC `+0.01024`** `[+0.00492, +0.01564]`, **`p_holm = 0.00000`** ✅ | **Brier `−0.04400`**, **`p_holm = 0.00000`** ✅
-- vs `xgb__ro_tl`: **ROC-AUC `+0.00412`** `[+0.00150, +0.00699]`, **`p_holm = 0.02400`** ✅ | **Brier `−0.05981`**, **`p_holm = 0.00000`** ✅
+### Paired Bootstrap Tests (`xgb__raw_platt`, Holm-adjusted; `B = 1,000`, `(k+1)/(B+1)` floor)
+- vs `xgb__smote`: **ROC-AUC `+0.01024`** `[+0.00492, +0.01564]`, **`p_holm < 0.002`** ✅ | **Brier `−0.04400`**, **`p_holm < 0.002`** ✅
+- vs `xgb__ro_tl`: **ROC-AUC `+0.00412`** `[+0.00150, +0.00699]`, **`p_holm = 0.02400`** ✅ | **Brier `−0.05981`**, **`p_holm < 0.002`** ✅
 - vs `xgb__smote_platt`: ROC-AUC `+0.00663` `[+0.00181, +0.01195]`, `p_holm = 0.11000` (post-hoc Platt rescues SMOTE calibration, but cannot recover MLP/XGB discrimination loss!)
 
 ### Frozen OOF Threshold Policies (`xgb__raw_platt`, blind NHANES 2021–23)
@@ -76,13 +76,13 @@
 | `lgbm` | `coral_plus_platt` | 0.7702 ± 0.020 | 0.2701 ± 0.023 | 0.0945 ± 0.004 | 0.0422 ± 0.012 | 0.668 |
 | **`lgbm`** | **`regularized_stacking_transfer`** | **0.8222 ± 0.015** | **0.3628 ± 0.031** | **0.0871 ± 0.002** | **0.0342 ± 0.006** | **0.716** |
 
-**Paired Wilcoxon Signed-Rank Tests (Holm-adjusted):**
-- `regularized_stacking_transfer` beats `zero_shot_source` strongly on BOTH models: `lgbm` ROC-AUC **`+0.0637`**, Brier **`−0.0085`**, ECE **`−0.0128`** (all **`p_holm ≤ 0.00016`**).
-- `regularized_stacking_transfer` beats `mumu_retrain_ro_tl` strongly on BOTH models:
-  - `logreg`: ROC-AUC **`+0.0397`** (`p_holm = 0.00000`), Brier **`−0.0781`** (`p_holm = 0.00000`), ECE **`−0.1494`** (`p_holm = 0.00000`)!
-  - `lgbm`: ROC-AUC **`+0.0275`** (`p_holm = 0.00352`), Brier **`−0.0271`** (`p_holm = 0.00000`), ECE **`−0.0541`** (`p_holm = 0.00000`)!
+**Descriptive 20-Split Mean Differences (no overlapping-split Wilcoxon p-values claimed):**
+- `regularized_stacking_transfer` vs `zero_shot_source` (`lgbm`): descriptive mean `ΔROC-AUC = +0.0637`, `ΔBrier = −0.0085`, `ΔECE = −0.0128`.
+- `regularized_stacking_transfer` vs `mumu_retrain_ro_tl`:
+  - `logreg`: descriptive mean `ΔROC-AUC = +0.0397`, `ΔBrier = −0.0781`, `ΔECE = −0.1494`.
+  - `lgbm`: descriptive mean `ΔROC-AUC = +0.0275`, `ΔBrier = −0.0271`, `ΔECE = −0.0541`.
 
-> **Statistical caveat (added in Milestone 8 audit):** The 20-split Wilcoxon tests above treat overlapping 20/80 splits as independent, which severely overstates significance (`p_holm = 0.00000` is an artifact of that assumption). Using the proper **Nadeau–Bengio (2003) corrected resampled t-test** across 50 splits in [exp17_core5_publication_rigor.py](../src/exp17_core5_publication_rigor.py) (`df = 49`), `LightGBM` stacking vs `RO+TL` gives **`ΔROC-AUC = +0.0326 [−0.0778, +0.1430]`, `p = 0.55592`** (**not statistically significant** on AUC) and `ΔBrier = −0.0292 [−0.0682, +0.0098]`, `p = 0.13877`.
+> **Proper overlap-adjusted inference (Milestone 8 audit):** Because repeated 20/80 splits overlap heavily, naive Wilcoxon signed-rank tests overstate significance and are not reported here. Using the proper **Nadeau–Bengio (2003) corrected resampled t-test** across 50 splits in [exp17_core5_publication_rigor.py](../src/exp17_core5_publication_rigor.py) (`df = 49`), `LightGBM` stacking vs `RO+TL` gives **`ΔROC-AUC = +0.0326 [−0.0778, +0.1430]`, `t = 0.593`, `p = 0.55592`** (**not statistically significant** on AUC) and `ΔBrier = −0.0292 [−0.0682, +0.0098]`, `p = 0.13877`.
 
 ---
 

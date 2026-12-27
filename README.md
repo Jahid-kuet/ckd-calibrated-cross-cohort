@@ -96,7 +96,7 @@ python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe src\exp7_stress_and_sample_efficiency.py
 .\.venv\Scripts\python.exe src\make_figures_m3.py
 
-# 4. Run full automated integrity & results test suite (52 tests; 47 pass + 5 skip on fresh clone without raw data)
+# 4. Run full automated integrity & results test suite (54 tests; 49 pass + 5 skip on fresh clone without raw data)
 .\.venv\Scripts\pytest.exe tests/ -v
 
 # 5. Launch the interactive local web demo (zero extra packages needed)
@@ -114,18 +114,19 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 
 > **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
 
-## Headline Milestone 9 Results — Survey-Design-Aware Group Conformal & Fixed Lab-Test Budget (Race-Free; See `docs/MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md`)
+## Headline Milestone 9 Results — Design-Weighted Group Conformal Heuristic & Dev-Cal-Frozen Lab-Budget Audit (Race-Free; See `docs/MILESTONE_9_SURVEY_CONFORMAL_AND_TEST_BUDGET.md`)
 
-- **Survey-Design-Aware `Age×Class` Conformal (`SD-GC-MCP`, strictly race-free, `WTPH2YR` post-stratified `253.64M`, 500 Rao–Wu reps):**
+- **Design-Weighted `Age×Class` Conformal Heuristic (`SD-GC-MCP`, strictly race-free, `WTPH2YR` post-stratified `253.64M`, 500 Rao–Wu reps):**
+  - *Methodological note & prior work:* Uses CDC survey design weights (`WTMEC2YR / 3.0`) with conservative padding `w_test = max(w)` across distinct survey cycles (`2013–18 → 2021–23`) — an empirical **design-weighted heuristic**, *not* a formal Tibshirani (2019) covariate-shift finite-sample guarantee (temporal shift is unmodeled). Prior work includes **Wieczorek** (design-based conformal prediction) and **NHANES survey-weighted conformal (`arXiv:2606.10563`)**; scope is strictly applied evaluation (no priority claim).
   - `unweighted_class_mondrian` drops **below 90%** in the US population (**`wCKD = 0.8791 [0.8542, 0.9037]`**, `18–44 = 0.5653`).
   - `survey_weighted_class_mondrian` restores overall population coverage (**`wCKD = 0.9170 [0.8942, 0.9392]`**, `Size = 1.5263`, `Refer = 52.6%`).
-  - **`sd_age_class_gc_mcp`** achieves **`wCKD = 0.9373 [0.9125, 0.9635]`**, **`18–44 = 0.9429`** (and exceeds 90% point coverage on all 5 evaluated groups simultaneously — at the conservative `w_test = max(w)` trade-off of `Size = 1.7316`, `Refer = 73.2%`).
-- **Fixed Lab-Test Budget Triage (Per 1,000 US Adults, Paired Rao–Wu 95% CIs):**
-  - At **`Mod_Partial_SCORED_ge_4` budget (`335.2 / 1,000`):** `Tier_1B_Common10_LGBM` misses **`33.5`** vs `43.9` CKD / 1,000 (`Δ = −10.4`); `Tier_0_ZeroLab_LGBM` misses `36.7` (`Δ = −7.2`).
-  - At **`KDIGO_Guideline_Rule` budget (`460.7 / 1,000`):** `Tier_1B` misses **`24.1`** vs `27.8` (`Δ = −3.7`), while `SD_GC_MCP_cal_alpha_0.425` (`465.1 / 1,000`) trades higher overall misses (`42.2`) to halve **`18–44` young-adult missed CKD (`36.2 → 17.8 / 1,000` young adults)**.
-- **Lab Tests Saved at Matched Guideline CKD Sensitivity (Paired Rao–Wu 95% CIs):**
-  - Matching `Mod_Partial_SCORED_ge_4`: `Tier_1B` saves **`74.6 / 1,000 [60.3, 87.7]` (`18.9M` US tests, `p = 0.00399`)**; `Tier_0` saves **`59.9 / 1,000 [45.9, 73.3]` (`15.2M` US tests)**.
-  - Matching `KDIGO_Guideline_Rule`: `Tier_1B` saves **`60.4 / 1,000 [50.4, 70.7]` (`15.3M` US tests, `p = 0.00399`)**; `Tier_0` saves **`37.8 / 1,000 [27.7, 47.5]` (`9.6M` US tests)**.
+  - **`sd_age_class_gc_mcp`** achieves **`wCKD = 0.9373 [0.9125, 0.9635]`**, **`18–44 = 0.9429 [0.8762, 1.0000]`** (**point estimates** exceed `0.90` on all 5 evaluated groups, though the `18–44` Rao–Wu 95% CI lower bound dips below `0.90` due to calibration cell `ESS = 61.3`; conservative trade-off: `Size = 1.7316`, `Refer = 73.2%`).
+- **Dev-Cal-Frozen Lab-Test Budget Triage (All thresholds & `α` frozen on `2013–18` dev-cal; zero blind-test leakage; per 1,000 US adults):**
+  - At **`Budget_SCORED_ge_4`** (`cal 314.9 → blind ref 335.2 / 1,000`): `Tier_1B_Common10_LGBM` (`337.9/1k`, `ΔTests = +2.7 [−9.6, +15.2]`) misses **`33.2`** vs `43.9` CKD/1,000 (**`Δ = −10.7 [−14.6, −5.6]`**); `Tier_0_ZeroLab_LGBM` (`324.9/1k`, `ΔTests = −10.3`) misses **`37.4`** (**`Δ = −6.4 [−10.2, −2.2]`**).
+  - At **`Budget_KDIGO_Rule`** (`cal 468.2 → blind ref 460.7 / 1,000`): `Tier_1B` drifts to `485.5/1k` (`ΔTests = +24.8 [+11.4, +38.6]`) and misses **`23.1`** vs `27.8` (**`Δ = −4.7 [−8.3, −1.1]`**); `Tier_0` (`471.4/1k`) misses **`23.6`** (`Δ = −4.1 [−8.0, −0.6]`). **`SD_GC_MCP_cal_alpha_0.430`** (`472.5/1k`) is strictly a **young-adult (`18–44`) safeguard**, trading higher overall misses (`39.9`, `Δ = +12.1 [+6.5, +17.9]`) to halve **`18–44` missed CKD (`36.2 → 17.8 / 1,000` young adults)**.
+- **Dev-Cal-Frozen Sensitivity Matching & Temporal Drift Audit (Two distinct clinical operating points; zero test labels):**
+  - Matching `Mod_Partial_SCORED_ge_4` (`cal 0.6701 → blind ref 0.6872`): `Tier_0` (`blind wSens 0.6849`, `Δ = −0.0023`) saves **`65.1 / 1,000 [50.7, 78.7]` (`16.52M` US, `p = 0.00399`)**; `Tier_1B` (`blind wSens 0.7027`, `Δ = +0.0155`) saves **`62.3 / 1,000 [49.1, 76.3]` (`15.79M` US, `p = 0.00399`)**.
+  - Matching `KDIGO_Guideline_Rule` (`cal 0.8311 → blind ref 0.8021`): KDIGO sensitivity drifts down while frozen ML thresholds overshoot (`Tier_0` `0.8395`, `Δ = +0.0374`; `Tier_1B` `0.8495`, `Δ = +0.0474`), producing **negative** realized savings (**`−23.4 / 1,000 [−36.9, −10.1]`**, `−5.92M` US; and **`−50.5 / 1,000 [−65.2, −36.9]`**, `−12.80M` US) despite superior frontier performance — empirically demonstrating why prospective threshold recalibration is required.
 
 ## Headline Milestone 8 Results — Core-5 Statistical Rigor (Audit-Clean; See `docs/CORE_5_PAPER_SAP_AND_TABLES.md`)
 
