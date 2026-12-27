@@ -1,0 +1,2 @@
+n_pos_18_44,class_mondrian_cov_18_44,age_class_gc_mcp_cov_18_44,delta_cov_18_44,delta_ci_lo,delta_ci_hi,class_mondrian_refer_pct,age_class_gc_mcp_refer_pct,note
+115,0.5652,0.9043,0.3391,0.2607,0.4263,53.55,58.45,Reported descriptively without a hypothesis-test p-value because looser young-adult quantiles produce nested prediction sets where paired coverage differences are non-negative by construction.

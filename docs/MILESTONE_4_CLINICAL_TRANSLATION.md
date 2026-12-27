@@ -30,9 +30,9 @@ Script: [exp8_clinical_baselines_and_survey_weights.py](../src/exp8_clinical_bas
 | `ckd_kdigo_high_risk` | `Mod_Partial_SCORED_2007` | 0.8464 | 0.2050 | 0.0386 | 0.0175 | ref | ref | ref | ref |
 | `ckd_kdigo_high_risk` | **`Tier_1C_CBC_LGBM`** | **0.8701** | **0.3087** | **0.0368** | 0.0115 | **+0.0237 (`0.0020`)** | **+0.388** | **+0.101** | **+0.0464** |
 
-### 2.2 Matched-Workload Undiagnosed CKD Yield (`KIQ022`) & US National Projections (`WTMEC2YR`)
-- **US adults represented:** **`221.3M`** *(un-renormalized complete-case sum of `WTMEC2YR` after missing-lab/`KIQ022` exclusions — slightly undercounts total US adults)* | **KDIGO CKD:** **`30.8M`** | **Unaware (`KIQ022=No`):** **`26.1M (87.2% weighted)`**.
-- **Survey-weighted ROC-AUC:** `Mod_Partial_SCORED_2007` = `0.7783` (`PR 0.3844`) vs `Tier_0_ZeroLab_LGBM` = `0.8054`, `Tier_1B_Common10_LGBM_global` = `0.8101`, **`Tier_1B_Common10_LGBM_race_age_mc` = `0.8131`** (`Brier 0.0939`).
+### 2.2 Matched-Workload Undiagnosed CKD Yield (`KIQ022`) & US National Projections (`WTPH2YR`)
+- **US adults represented:** **`232.3M`** *(un-renormalized complete-case sum of CDC phlebotomy weight `WTPH2YR` after missing-lab/`KIQ022` exclusions vs `253.64M` full `BIOPRO_L` adult target)* | **KDIGO CKD:** **`32.5M`** | **Unaware (`KIQ022=No`):** **`27.5M (87.1% weighted)`**.
+- **Survey-weighted ROC-AUC (`WTPH2YR`):** `Mod_Partial_SCORED_2007` = `0.7769` (`PR 0.3834`) vs `Tier_0_ZeroLab_LGBM` = `0.8045`, `Tier_1B_Common10_LGBM_global` = `0.8095`, **`Tier_1B_Common10_LGBM_race_age_mc` = `0.8124`** (`Brier 0.0942`), `Tier_1C_CBC_LGBM` = `0.8103`.
 - **Matched workload (`48.3%` screened):** `Mod_Partial_SCORED_ge_4` detects **`611/786 (77.7%, NNS 4.18)`** vs `Tier_1B_LGBM` **`660/786 (84.0%, NNS 3.87)`** (**+49 more undiagnosed CKD cases**, or **+2.8M more US adults** at identical lab workload!).
 - **Lower workload (`38.8%` screened, Bayes 5:1):** `Tier_1B_LGBM` detects **`612/786 (77.9%, NNS 3.36)`** — matching `Mod_Partial_SCORED_ge_4` while sparing **`9.5%` of the entire population** from unnecessary lab tests!
 

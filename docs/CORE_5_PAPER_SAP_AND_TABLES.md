@@ -1,16 +1,20 @@
-# Core-5 Paper Statistical Analysis Plan & Canonical Result Tables
+# Core-5 Paper Post Hoc Primary Family & Canonical Result Tables
 
-> **Auto-generated directly from** `results/exp17_core5_publication_rigor.json` by `src/exp17_core5_publication_rigor.py` (**zero manual transcription**). Every row is verified by `tests/test_milestone8.py`. This is a verified results registry — **not** a manuscript draft.
+> **Auto-generated directly from** `results/exp17_core5_publication_rigor.json` by `src/exp17_core5_publication_rigor.py` (**zero manual transcription**). Every row is verified by `tests/test_milestone8.py`. Note: these 4 primary hypotheses were consolidated **post hoc** after exploratory Milestones 1–7 — not pre-registered prior to seeing the data.
 
-## 1. Pre-Specified 5-Hypothesis Primary Family (Holm-Bonferroni Adjusted)
+## 1. Post Hoc Primary Hypothesis Family (4 Confirmatory Tests, Holm-Bonferroni)
 
 | Hypothesis | Comparison | Primary Metric | Estimate | 95% CI | `p_raw` | `p_holm` | Secondary Note |
 |---|---|---|---:|---:|---:|---:|---|
-| `H1_Calibration_vs_ROTL` | lgbm_j_platt minus lgbm_j_ro_tl | `delta_ece_10q` | `-0.2152` | `[-0.2208, -0.2030]` | `0.00000` | **`0.00000`** | delta_NB@0.167=+0.0610 [+0.0559, +0.0661] |
-| `H2_MultiCycle_Scaling` | lgbm_hij_platt minus lgbm_j_platt | `delta_roc_auc` | `+0.0059` | `[+0.0018, +0.0099]` | `0.00800` | **`0.00800`** | NHANES 2013-18 (15,745) vs 2017-18 (5,016) -> blind 2021-23 |
-| `H3_SurveyWeighted_vs_SCORED` | Tier_1B_LGBM minus Mod_Partial_SCORED_2007 | `delta_poststrat_wAUC` | `+0.0315` | `[+0.0220, +0.0407]` | `0.00000` | **`0.00000`** | delta_wNB@0.167=+0.0140 [+0.0099, +0.0177] (PSU boot B=500) |
-| `H4_RaceFree_Conformal_18_44` | age_class_gc_mcp minus class_mondrian_cp (exact rank) | `delta_ckd_cov_18_44` | `+0.3391` | `[+0.2607, +0.4263]` | `0.00000` | **`0.00000`** | n_pos_18_44=115, race_at_inference=False |
-| `H5_CrossTask_Tawam_Transfer` | stacking_transfer minus mumu_retrain_ro_tl (50 splits) | `mean_delta_roc_auc` | `+0.0326` | `[-0.0056, +0.0737]` | `0.00000` | **`0.00000`** | mean_delta_brier=-0.0292 (US prev -> UAE 9-yr incident) |
+| `H1_NaturalPrev_vs_RecalROTL` | lgbm_j_platt minus lgbm_j_ro_tl_platt | `delta_roc_auc` | `+0.0046` | `[+0.0014, +0.0079]` | `0.00400` | **`0.01596`** | vs recal RO+TL dECE=-0.0022 [-0.0086, +0.0066]; uncal RO+TL repl. dECE=-0.2152 |
+| `H2_MultiCycle_Scaling` | lgbm_hij_platt minus lgbm_j_platt | `delta_roc_auc` | `+0.0059` | `[+0.0018, +0.0099]` | `0.00999` | **`0.01998`** | NHANES 2013-18 (15,745) vs 2017-18 (5,016) -> blind 2021-23 |
+| `H3_RaoWu_WTPH2YR_vs_SCORED` | Tier_1B_LGBM minus Mod_Partial_SCORED_2007 | `delta_poststrat_wAUC` | `+0.0324` | `[+0.0174, +0.0446]` | `0.00399` | **`0.01596`** | Rao-Wu (m_h-1=1, 2x scale, repl. post-strat); dNB@0.167=+0.0142 [+0.0076, +0.0190] |
+| `H4_CrossTask_Tawam_NadeauBengio` | stacking_transfer minus mumu_retrain_ro_tl (50 splits) | `mean_delta_roc_auc` | `+0.0326` | `[-0.0778, +0.1430]` | `0.55592` | **`0.55592`** | NB t=0.593 (df=49); dBrier=-0.0292 [-0.0682, +0.0098], p=0.13877 |
+
+### Descriptive Subgroup Conformal Summary (`18–44` CKD, No Tautological p-Value)
+
+- `class_mondrian_cp` → `age_class_gc_mcp` (exact rank, race-free, `n_pos = 115`): `0.5652` → **`0.9043`** (`Δ = +0.3391` `[+0.2607, +0.4263]`), overall `(0, 1)` referral `53.55%` → `58.45%`.
+- *Reported descriptively without a hypothesis-test p-value because looser young-adult quantiles produce nested prediction sets where paired coverage differences are non-negative by construction.*
 
 ## 2. Exact Finite-Sample vs Legacy Conservative Conformal Rank (10 Splits, 90% Nominal)
 
@@ -21,45 +25,51 @@
 | `class_mondrian_cp` | `legacy_conservative` | 0.9197 ± 0.0092 | 0.5730 | 0.8953 | 0.9998 | 0.8437 | 1.5264 | 31.1% | 52.6% |
 | `age_class_gc_mcp` | `legacy_conservative` | 0.8753 ± 0.0179 | 0.9000 | 0.8781 | 0.8691 | 0.8553 | 1.6058 | 28.1% | 60.6% |
 
-## 3. Race-Free Deployable Default vs Race-Aware Variants (1,000 Stratified Bootstrap CIs)
+## 3. Race-Free Deployable Default vs Race-Aware Variants (Own Conformal Cal., 1,000 Boot CIs)
 
-| Variant | Race at Inf.? | ROC-AUC [95% CI] | ECE [95% CI] | Max Race `\|CITL\|` | NH Black CITL | Worst Age Cov | Worst Race Cov | Avg Size | `{0,1}` Refer |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Default_RaceFree__GlobalPlatt_AgeClassGC` | `No (Default)` | 0.8024 [0.7866, 0.8177] | 0.0157 [0.0133, 0.0266] | 0.0425 | -0.0425 | 0.848 | 0.849 | 1.585 | 58.4% |
-| `RaceFree__AgeSexMultical_AgeClassGC` | `No (Default)` | 0.8032 [0.7874, 0.8184] | 0.0169 [0.0134, 0.0274] | 0.0422 | -0.0422 | 0.848 | 0.849 | 1.585 | 58.4% |
-| `RaceAware_Prob__RaceAgeMultical_AgeClassGC` | `Yes` | 0.8056 [0.7900, 0.8211] | 0.0150 [0.0116, 0.0247] | 0.0250 | -0.0170 | 0.848 | 0.849 | 1.585 | 58.4% |
-| `RaceAware_Conf__GlobalPlatt_MaxEnvelopeGC` | `Yes` | 0.8024 [0.7866, 0.8177] | 0.0157 [0.0133, 0.0266] | 0.0425 | -0.0425 | 0.871 | 0.949 | 1.763 | 76.3% |
+> Each variant is conformalized on its **own** calibration probabilities (`80/20` split of `NHANES 2013–2018`, `fit=12,596 / cal=3,149`, distinct from full-dev Part E). Note: percentile bootstrap CIs on min/max subgroup statistics (`Max |CITL|`, `Worst Age/Race`) can be slightly biased.
 
-## 4. CDC Complex-Survey PSU-Stratified Bootstrap (500 Reps; Raw `221.33M` vs Post-Stratified `253.82M`)
+| Variant | Race at Inf.? | ROC-AUC [95% CI] | ECE [95% CI] | Max Race `\|CITL\|` | Avg Size (`Δ` vs Default) | `{0,1}` Refer (`Δ`) | Worst Age | Worst Race |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Default_RaceFree__GlobalPlatt_AgeClassGC` | `No (Default)` | 0.8024 [0.7866, 0.8177] | 0.0157 [0.0133, 0.0266] | 0.0425 | 1.5845 (+0.0000) | 58.45% (+0.00%) | 0.848 | 0.849 |
+| `RaceFree__AgeSexMultical_AgeClassGC` | `No (Default)` | 0.8032 [0.7874, 0.8184] | 0.0169 [0.0134, 0.0274] | 0.0422 | 1.5794 (-0.0051) | 57.94% (-0.51%) | 0.832 | 0.844 |
+| `RaceAware_Prob__RaceAgeMultical_AgeClassGC` | `Yes` | 0.8056 [0.7900, 0.8211] | 0.0150 [0.0116, 0.0247] | 0.0250 | 1.5796 (-0.0049) | 57.96% (-0.49%) | 0.840 | 0.783 |
+| `RaceAware_Conf__GlobalPlatt_MaxEnvelopeGC` | `Yes` | 0.8024 [0.7866, 0.8177] | 0.0157 [0.0133, 0.0266] | 0.0425 | 1.7634 (+0.1789) | 76.34% (+17.89%) | 0.871 | 0.949 |
 
-Post-stratification scheme: `age_band_x_sex_x_race_eth` (36 cells, `DEMO_L` adult target = `253.82M`, `n = 8153`).
+## 4. CDC `WTPH2YR` Rao–Wu PSU-Cluster Bootstrap (500 Reps; Raw `232.27M` vs Post-Stratified `253.64M`)
+
+Uses CDC phlebotomy weight **`WTPH2YR`** (`BIOPRO_L` + `DEMO_L` adult target = `253.64M`, `n = 6337`). Each replicate draws `m_h - 1 = 1` PSU per stratum (15 strata) with `2.0×` weight rescaling and **re-estimates post-stratification scaling inside each replicate** (2-way fallback triggered in `0` / `500` reps).
 
 | Weight Basis | Model | wROC-AUC [95% CI] | wPR-AUC [95% CI] | wECE [95% CI] | Undiag. Detected (Millions) [95% CI] |
 |---|---|---:|---:|---:|---:|
-| `raw_wtmec2yr` | `Mod_Partial_SCORED_2007` | 0.7783 [0.7620, 0.7948] | 0.3844 [0.3592, 0.4117] | 0.0224 [0.0177, 0.0304] | 17.59M [15.90, 18.91] |
-| `raw_wtmec2yr` | `Tier_0_ZeroLab_LGBM` | 0.8054 [0.7896, 0.8203] | 0.4537 [0.4265, 0.4852] | 0.0138 [0.0126, 0.0223] | 18.36M [16.68, 19.75] |
-| `raw_wtmec2yr` | `Tier_1B_Common10_LGBM_global` | 0.8101 [0.7939, 0.8264] | 0.4822 [0.4458, 0.5233] | 0.0131 [0.0107, 0.0226] | 18.37M [16.81, 19.57] |
-| `raw_wtmec2yr` | `Tier_1B_Common10_LGBM_race_age_mc` | 0.8131 [0.7969, 0.8290] | 0.4854 [0.4488, 0.5254] | 0.0147 [0.0103, 0.0230] | 18.24M [16.68, 19.43] |
-| `raw_wtmec2yr` | `Tier_1C_CBC_LGBM` | 0.8113 [0.7944, 0.8274] | 0.4855 [0.4508, 0.5225] | 0.0157 [0.0108, 0.0232] | 18.38M [16.66, 19.66] |
-| `raw_wtmec2yr` | `KDIGO_Guideline_Rule` | — | — | — | 20.80M [19.40, 22.09] |
-| `post_stratified_wtmec2yr` | `Mod_Partial_SCORED_2007` | 0.7794 [0.7633, 0.7956] | 0.3871 [0.3612, 0.4149] | 0.0224 [0.0175, 0.0303] | 20.21M [18.24, 21.83] |
-| `post_stratified_wtmec2yr` | `Tier_0_ZeroLab_LGBM` | 0.8062 [0.7903, 0.8212] | 0.4561 [0.4276, 0.4888] | 0.0137 [0.0125, 0.0222] | 21.09M [19.19, 22.74] |
-| `post_stratified_wtmec2yr` | `Tier_1B_Common10_LGBM_global` | 0.8109 [0.7944, 0.8269] | 0.4849 [0.4472, 0.5269] | 0.0134 [0.0109, 0.0227] | 21.13M [19.30, 22.54] |
-| `post_stratified_wtmec2yr` | `Tier_1B_Common10_LGBM_race_age_mc` | 0.8139 [0.7973, 0.8300] | 0.4880 [0.4497, 0.5295] | 0.0143 [0.0104, 0.0231] | 20.98M [19.16, 22.39] |
-| `post_stratified_wtmec2yr` | `Tier_1C_CBC_LGBM` | 0.8120 [0.7951, 0.8279] | 0.4878 [0.4518, 0.5257] | 0.0157 [0.0113, 0.0233] | 21.15M [19.13, 22.64] |
-| `post_stratified_wtmec2yr` | `KDIGO_Guideline_Rule` | — | — | — | 23.90M [22.21, 25.43] |
+| `raw_wtph2yr` | `Mod_Partial_SCORED_2007` | 0.7769 [0.7530, 0.7999] | 0.3834 [0.3512, 0.4209] | 0.0224 [0.0176, 0.0333] | 18.38M [16.15, 20.39] |
+| `raw_wtph2yr` | `Tier_1B_matched_to_SCORED_ge_4` | 0.8095 [0.7870, 0.8313] | 0.4843 [0.4341, 0.5351] | 0.0128 [0.0111, 0.0261] | 21.37M [19.42, 23.62] |
+| `raw_wtph2yr` | `Tier_0_ZeroLab_LGBM` | 0.8045 [0.7809, 0.8259] | 0.4550 [0.4169, 0.4970] | 0.0131 [0.0138, 0.0260] | 19.22M [17.28, 21.35] |
+| `raw_wtph2yr` | `Tier_1B_Common10_LGBM_global` | 0.8095 [0.7870, 0.8313] | 0.4843 [0.4341, 0.5351] | 0.0128 [0.0111, 0.0261] | 19.27M [17.55, 21.18] |
+| `raw_wtph2yr` | `Tier_1B_Common10_LGBM_race_age_mc` | 0.8124 [0.7895, 0.8334] | 0.4874 [0.4372, 0.5382] | 0.0141 [0.0103, 0.0266] | 19.16M [17.46, 21.08] |
+| `raw_wtph2yr` | `Tier_1C_CBC_LGBM` | 0.8103 [0.7867, 0.8317] | 0.4861 [0.4381, 0.5348] | 0.0152 [0.0120, 0.0274] | 19.28M [17.39, 21.40] |
+| `raw_wtph2yr` | `KDIGO_Guideline_Rule` | — | — | — | 21.84M [20.03, 23.71] |
+| `post_stratified_wtph2yr` | `Mod_Partial_SCORED_2007` | 0.7772 [0.7545, 0.7992] | 0.3854 [0.3496, 0.4257] | 0.0237 [0.0175, 0.0340] | 20.20M [18.48, 22.20] |
+| `post_stratified_wtph2yr` | `Tier_1B_matched_to_SCORED_ge_4` | 0.8097 [0.7855, 0.8319] | 0.4859 [0.4312, 0.5395] | 0.0128 [0.0115, 0.0265] | 23.46M [21.66, 25.17] |
+| `post_stratified_wtph2yr` | `Tier_0_ZeroLab_LGBM` | 0.8047 [0.7811, 0.8257] | 0.4564 [0.4140, 0.5008] | 0.0131 [0.0135, 0.0249] | 21.10M [19.51, 22.77] |
+| `post_stratified_wtph2yr` | `Tier_1B_Common10_LGBM_global` | 0.8097 [0.7855, 0.8319] | 0.4859 [0.4312, 0.5395] | 0.0128 [0.0115, 0.0265] | 21.17M [19.49, 22.87] |
+| `post_stratified_wtph2yr` | `Tier_1B_Common10_LGBM_race_age_mc` | 0.8127 [0.7882, 0.8346] | 0.4890 [0.4351, 0.5418] | 0.0135 [0.0103, 0.0274] | 21.06M [19.47, 22.69] |
+| `post_stratified_wtph2yr` | `Tier_1C_CBC_LGBM` | 0.8105 [0.7862, 0.8320] | 0.4875 [0.4369, 0.5395] | 0.0151 [0.0117, 0.0272] | 21.19M [19.65, 22.70] |
+| `post_stratified_wtph2yr` | `KDIGO_Guideline_Rule` | — | — | — | 23.96M [22.11, 25.92] |
 
 ## 5. 50-Split Cross-Task Transfer (`US Prevalent` → `UAE Tawam 9-Yr Incident`, LightGBM)
 
-> Caveat: NHANES source label is prevalent CKD Stage 3–5 whereas Tawam target is 9-year incident CKD Stage 3–5 (`event_ckd35`).
+> Caveat: NHANES source is prevalent CKD Stage 3–5 while Tawam target is 9-year incident CKD Stage 3–5 (`event_ckd35`). Nadeau–Bengio corrected resampled t-test (`stacking − RO+TL`, `df=49`): `ΔAUC = +0.0326 [-0.0778, +0.1430]` (`p = 0.55592`), `ΔBrier = -0.0292 [-0.0682, +0.0098]` (`p = 0.13877`).
 
-| Strategy | ROC-AUC (Mean ± SD) [95% CI] | PR-AUC (Mean ± SD) | Brier (Mean ± SD) | ECE (Mean ± SD) |
+| Strategy | ROC-AUC (Mean ± SD) [95% Split Range] | PR-AUC (Mean ± SD) | Brier (Mean ± SD) | ECE (Mean ± SD) |
 |---|---:|---:|---:|---:|
 | `zero_shot_source` | 0.7611 ± 0.0132 [0.7446, 0.7909] | 0.2635 ± 0.0199 | 0.0952 ± 0.0011 | 0.0480 ± 0.0042 |
 | `mumu_retrain_ro_tl` | 0.7841 ± 0.0317 [0.7338, 0.8387] | 0.3134 ± 0.0415 | 0.1167 ± 0.0105 | 0.0928 ± 0.0182 |
 | `regularized_stacking_transfer` | 0.8167 ± 0.0212 [0.7555, 0.8417] | 0.3595 ± 0.0316 | 0.0875 ± 0.0022 | 0.0349 ± 0.0077 |
 
-## 6. 10-Seed Stability Summary (`seeds 42..51`)
+## 6. 10-Seed Algorithmic/CV Stability (`seeds 42..51`)
+
+> Note: Captures LightGBM `colsample_bytree=0.8` + 5-fold CV-split randomness (`subsample_freq=0` default, matching `exp4`/`exp8`), **not** data-sampling uncertainty.
 
 | Core / Model | Metric | Seeds | Mean ± SD | [Min, Max] |
 |---|---|---:|---:|---:|
@@ -83,11 +93,21 @@ Post-stratification scheme: `age_band_x_sex_x_race_eth` (36 cells, `DEMO_L` adul
 | `core1__lgbm_j_only_smote` | `brier` | 10 | 0.1516 ± 0.0015 | [0.1500, 0.1543] |
 | `core1__lgbm_j_only_smote` | `ece_10q` | 10 | 0.1720 ± 0.0035 | [0.1676, 0.1800] |
 | `core1__lgbm_j_only_smote` | `nb_167` | 10 | 0.0519 ± 0.0024 | [0.0462, 0.0543] |
+| `core1__lgbm_j_only_smote_platt` | `roc_auc` | 10 | 0.7896 ± 0.0014 | [0.7875, 0.7913] |
+| `core1__lgbm_j_only_smote_platt` | `pr_auc` | 10 | 0.4830 ± 0.0031 | [0.4784, 0.4885] |
+| `core1__lgbm_j_only_smote_platt` | `brier` | 10 | 0.1153 ± 0.0003 | [0.1149, 0.1160] |
+| `core1__lgbm_j_only_smote_platt` | `ece_10q` | 10 | 0.0183 ± 0.0025 | [0.0149, 0.0234] |
+| `core1__lgbm_j_only_smote_platt` | `nb_167` | 10 | 0.0819 ± 0.0010 | [0.0804, 0.0837] |
 | `core1__lgbm_j_only_ro_tl` | `roc_auc` | 10 | 0.7948 ± 0.0014 | [0.7928, 0.7969] |
 | `core1__lgbm_j_only_ro_tl` | `pr_auc` | 10 | 0.4861 ± 0.0035 | [0.4800, 0.4922] |
 | `core1__lgbm_j_only_ro_tl` | `brier` | 10 | 0.1756 ± 0.0011 | [0.1739, 0.1772] |
 | `core1__lgbm_j_only_ro_tl` | `ece_10q` | 10 | 0.2317 ± 0.0024 | [0.2279, 0.2350] |
 | `core1__lgbm_j_only_ro_tl` | `nb_167` | 10 | 0.0268 ± 0.0029 | [0.0227, 0.0316] |
+| `core1__lgbm_j_only_ro_tl_platt` | `roc_auc` | 10 | 0.7948 ± 0.0014 | [0.7928, 0.7969] |
+| `core1__lgbm_j_only_ro_tl_platt` | `pr_auc` | 10 | 0.4861 ± 0.0035 | [0.4800, 0.4922] |
+| `core1__lgbm_j_only_ro_tl_platt` | `brier` | 10 | 0.1143 ± 0.0003 | [0.1137, 0.1147] |
+| `core1__lgbm_j_only_ro_tl_platt` | `ece_10q` | 10 | 0.0205 ± 0.0023 | [0.0174, 0.0238] |
+| `core1__lgbm_j_only_ro_tl_platt` | `nb_167` | 10 | 0.0813 ± 0.0009 | [0.0799, 0.0831] |
 | `core1__xgb_j_only_platt` | `roc_auc` | 10 | 0.7989 ± 0.0009 | [0.7975, 0.8002] |
 | `core1__xgb_j_only_platt` | `pr_auc` | 10 | 0.4916 ± 0.0017 | [0.4879, 0.4939] |
 | `core1__xgb_j_only_platt` | `brier` | 10 | 0.1134 ± 0.0002 | [0.1132, 0.1137] |
@@ -134,4 +154,4 @@ Post-stratification scheme: `age_band_x_sex_x_race_eth` (36 cells, `DEMO_L` adul
 | `core5__race_age_multical_raceaware` | `max_race_abs_citl` | 10 | 0.0207 ± 0.0007 | [0.0195, 0.0217] |
 | `core5__race_age_multical_raceaware` | `nh_black_citl` | 10 | -0.0187 ± 0.0004 | [-0.0191, -0.0179] |
 
-![Milestone 8 Core-5 Publication Rigor Summary](../figures/fig21_core5_publication_rigor.png)
+![Milestone 8 Core-5 Statistical Rigor (Dot-and-CI Summary)](../figures/fig21_core5_publication_rigor.png)

@@ -337,10 +337,10 @@ def main() -> None:
         )
 
     # ------------------------------------------------------------------
-    # PART B: CDC Survey-Weighted Nationally Representative Inference
+    # PART B: CDC Survey-Weighted Nationally Representative Inference (WTPH2YR)
     # ------------------------------------------------------------------
-    print("\n=== Experiment 8 Part B: CDC Survey-Weighted US Population Inference (WTMEC2YR) ===", flush=True)
-    w_all = nh_l["wtmec2yr"].to_numpy(dtype=float)
+    print("\n=== Experiment 8 Part B: CDC Survey-Weighted US Population Inference (WTPH2YR) ===", flush=True)
+    w_all = nh_l["wtph2yr"].to_numpy(dtype=float)
     w_ok = np.isfinite(w_all) & (w_all > 0)
     w = w_all[w_ok]
     yw = nh_l["ckd_kdigo"].to_numpy(dtype=int)[w_ok]
@@ -385,7 +385,7 @@ def main() -> None:
             "weighted_citl": round(w_citl, 4),
         })
         print(
-            f"  [WTMEC2YR] {m_lbl:34s} | AUC={w_auc:.4f} | PR={w_pr:.4f} "
+            f"  [WTPH2YR] {m_lbl:34s} | AUC={w_auc:.4f} | PR={w_pr:.4f} "
             f"| Brier={w_brier:.4f} | ECE={w_ece:.4f} | CITL={w_citl:+.4f}",
             flush=True,
         )
@@ -443,9 +443,10 @@ def main() -> None:
             "albuminuria-inclusive KDIGO CKD."
         ),
         "survey_weight_note": (
-            "us_adults_represented_millions sums WTMEC2YR over complete-case NHANES 2021-2023 "
-            "adults without renormalizing weights for missing-lab or KIQ022 exclusions, "
-            "so totals slightly undercount the full US adult population."
+            "us_adults_represented_millions sums CDC phlebotomy weight WTPH2YR "
+            "(required for blood-analyte analysis in NHANES 2021-2023) over complete-case "
+            "adults without renormalizing for missing-lab or KIQ022 exclusions (232.27M "
+            "complete-case vs 253.64M full BIOPRO_L adult target)."
         ),
         "baselines_comparison": comp_rows,
         "nri_idi_delta_auc_vs_bang_scored": nri_tests,

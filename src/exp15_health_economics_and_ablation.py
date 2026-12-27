@@ -116,7 +116,7 @@ def main() -> None:
     y_l = nh_l["ckd_kdigo"].values
     y_hr_l = nh_l["ckd_kdigo_high_risk"].values
     kiq_l = nh_l["ckd_awareness_kiq022"].values
-    w_l = nh_l["wtmec2yr"].to_numpy(dtype=float)
+    w_l = nh_l["wtph2yr"].to_numpy(dtype=float)
 
     t0_feats = ["age", "sex_female", "bmi", "sbp", "dbp", "diabetes_hx", "hypertension_hx", "smoking_hx"]
     t1b_feats = list(TIER1_COMMON_FEATURES)
@@ -186,7 +186,7 @@ def main() -> None:
     econ_rows = []
     for set_name, conf_cost, pre_idx, use_survey_weights in settings:
         univ_cost_10k = 10000.0 * conf_cost
-        basis = "cdc_wtmec2yr_weighted" if use_survey_weights else "unweighted_nhanes_sample"
+        basis = "cdc_wtph2yr_weighted" if use_survey_weights else "unweighted_nhanes_sample"
         print(f"\n--- Cost Setting: {set_name} (Confirmatory SCr+uACR = ${conf_cost:.2f}, basis={basis}) ---", flush=True)
         for p_name, flag_full, pre_lmic, pre_us in policies:
             pre_cost = pre_lmic if pre_idx == "prescreen_lmic" else pre_us
@@ -325,7 +325,7 @@ def main() -> None:
         "methodology_caveats": {
             "weighting_bases": (
                 "LMIC_Bangladesh_USD uses unweighted NHANES sample fractions while "
-                "US_CMS_Medicare_USD uses CDC WTMEC2YR survey weights; the two settings "
+                "US_CMS_Medicare_USD uses CDC phlebotomy weight WTPH2YR; the two settings "
                 "are NOT on the same weighting basis and should not be compared directly."
             ),
             "lmic_data_source": (
@@ -339,7 +339,7 @@ def main() -> None:
                 "therefore requires race/ethnicity at inference time."
             ),
             "unrenormalized_us_weights": (
-                "WTMEC2YR weights are summed over complete-case rows without "
+                "WTPH2YR weights are summed over complete-case rows without "
                 "renormalization for lab/KIQ022 missingness, so absolute US adult "
                 "projections slightly undercount the full adult population."
             ),

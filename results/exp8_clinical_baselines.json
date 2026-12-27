@@ -1,7 +1,7 @@
 {
   "seed": 42,
   "bang_scored_caveat": "Model key 'Mod_Partial_SCORED_2007' denotes a modified partial non-renal proxy omitting proteinuria/uACR (to prevent circular leakage) and peripheral vascular disease (PVD, unavailable in NHANES 2013-2023). The original Bang et al. (2007) score was developed for eGFR < 60 mL/min/1.73m2, not albuminuria-inclusive KDIGO CKD.",
-  "survey_weight_note": "us_adults_represented_millions sums WTMEC2YR over complete-case NHANES 2021-2023 adults without renormalizing weights for missing-lab or KIQ022 exclusions, so totals slightly undercount the full US adult population.",
+  "survey_weight_note": "us_adults_represented_millions sums CDC phlebotomy weight WTPH2YR (required for blood-analyte analysis in NHANES 2021-2023) over complete-case adults without renormalizing for missing-lab or KIQ022 exclusions (232.27M complete-case vs 253.64M full BIOPRO_L adult target).",
   "baselines_comparison": [
     {
       "endpoint": "ckd_kdigo",
@@ -489,132 +489,132 @@
     {
       "model": "Mod_Partial_SCORED_2007",
       "n_unweighted": 5516,
-      "us_adults_represented_millions": 221.33,
-      "weighted_prevalence_pct": 13.9,
-      "weighted_roc_auc": 0.7783,
-      "weighted_pr_auc": 0.3844,
-      "weighted_brier": 0.1009,
+      "us_adults_represented_millions": 232.27,
+      "weighted_prevalence_pct": 13.97,
+      "weighted_roc_auc": 0.7769,
+      "weighted_pr_auc": 0.3834,
+      "weighted_brier": 0.1015,
       "weighted_ece_10q": 0.0224,
-      "weighted_citl": 0.0202
+      "weighted_citl": 0.019
     },
     {
       "model": "Tier_0_ZeroLab_LGBM",
       "n_unweighted": 5516,
-      "us_adults_represented_millions": 221.33,
-      "weighted_prevalence_pct": 13.9,
-      "weighted_roc_auc": 0.8054,
-      "weighted_pr_auc": 0.4537,
-      "weighted_brier": 0.0962,
-      "weighted_ece_10q": 0.0138,
-      "weighted_citl": 0.0125
+      "us_adults_represented_millions": 232.27,
+      "weighted_prevalence_pct": 13.97,
+      "weighted_roc_auc": 0.8045,
+      "weighted_pr_auc": 0.455,
+      "weighted_brier": 0.0966,
+      "weighted_ece_10q": 0.0131,
+      "weighted_citl": 0.0117
     },
     {
       "model": "Tier_1B_Common10_LGBM_global",
       "n_unweighted": 5516,
-      "us_adults_represented_millions": 221.33,
-      "weighted_prevalence_pct": 13.9,
-      "weighted_roc_auc": 0.8101,
-      "weighted_pr_auc": 0.4822,
-      "weighted_brier": 0.0944,
-      "weighted_ece_10q": 0.0131,
-      "weighted_citl": 0.0129
+      "us_adults_represented_millions": 232.27,
+      "weighted_prevalence_pct": 13.97,
+      "weighted_roc_auc": 0.8095,
+      "weighted_pr_auc": 0.4843,
+      "weighted_brier": 0.0947,
+      "weighted_ece_10q": 0.0128,
+      "weighted_citl": 0.0122
     },
     {
       "model": "Tier_1B_Common10_LGBM_race_age_mc",
       "n_unweighted": 5516,
-      "us_adults_represented_millions": 221.33,
-      "weighted_prevalence_pct": 13.9,
-      "weighted_roc_auc": 0.8131,
-      "weighted_pr_auc": 0.4854,
-      "weighted_brier": 0.0939,
-      "weighted_ece_10q": 0.0147,
-      "weighted_citl": 0.0122
+      "us_adults_represented_millions": 232.27,
+      "weighted_prevalence_pct": 13.97,
+      "weighted_roc_auc": 0.8124,
+      "weighted_pr_auc": 0.4874,
+      "weighted_brier": 0.0942,
+      "weighted_ece_10q": 0.0141,
+      "weighted_citl": 0.0116
     },
     {
       "model": "Tier_1C_CBC_LGBM",
       "n_unweighted": 5516,
-      "us_adults_represented_millions": 221.33,
-      "weighted_prevalence_pct": 13.9,
-      "weighted_roc_auc": 0.8113,
-      "weighted_pr_auc": 0.4855,
-      "weighted_brier": 0.0942,
-      "weighted_ece_10q": 0.0157,
-      "weighted_citl": 0.0139
+      "us_adults_represented_millions": 232.27,
+      "weighted_prevalence_pct": 13.97,
+      "weighted_roc_auc": 0.8103,
+      "weighted_pr_auc": 0.4861,
+      "weighted_brier": 0.0946,
+      "weighted_ece_10q": 0.0152,
+      "weighted_citl": 0.0134
     }
   ],
   "survey_weighted_race_citl": {
     "Mexican American": {
-      "us_millions": 16.11,
-      "weighted_prev_pct": 10.39,
-      "global_platt_citl": 0.0184,
-      "race_age_mc_citl": 0.0194
+      "us_millions": 16.78,
+      "weighted_prev_pct": 10.34,
+      "global_platt_citl": 0.0186,
+      "race_age_mc_citl": 0.0197
     },
     "Non-Hispanic Asian": {
-      "us_millions": 13.81,
-      "weighted_prev_pct": 13.37,
-      "global_platt_citl": -0.0153,
-      "race_age_mc_citl": -0.0258
+      "us_millions": 14.64,
+      "weighted_prev_pct": 13.62,
+      "global_platt_citl": -0.0172,
+      "race_age_mc_citl": -0.0277
     },
     "Non-Hispanic Black": {
-      "us_millions": 22.69,
-      "weighted_prev_pct": 19.64,
-      "global_platt_citl": -0.0206,
-      "race_age_mc_citl": -0.0007
+      "us_millions": 24.87,
+      "weighted_prev_pct": 19.56,
+      "global_platt_citl": -0.0195,
+      "race_age_mc_citl": -0.0
     },
     "Non-Hispanic White": {
-      "us_millions": 134.34,
-      "weighted_prev_pct": 13.99,
-      "global_platt_citl": 0.0184,
-      "race_age_mc_citl": 0.0164
+      "us_millions": 139.9,
+      "weighted_prev_pct": 14.06,
+      "global_platt_citl": 0.0177,
+      "race_age_mc_citl": 0.0157
     },
     "Other Hispanic": {
-      "us_millions": 21.55,
-      "weighted_prev_pct": 9.34,
-      "global_platt_citl": 0.0353,
-      "race_age_mc_citl": 0.0214
+      "us_millions": 22.53,
+      "weighted_prev_pct": 9.3,
+      "global_platt_citl": 0.0352,
+      "race_age_mc_citl": 0.0217
     },
     "Other/Multi-Racial": {
-      "us_millions": 12.84,
-      "weighted_prev_pct": 15.49,
-      "global_platt_citl": -0.0005,
-      "race_age_mc_citl": 0.0074
+      "us_millions": 13.54,
+      "weighted_prev_pct": 15.44,
+      "global_platt_citl": -0.001,
+      "race_age_mc_citl": 0.0068
     }
   },
   "us_national_projections_millions": {
-    "us_adults_with_kiq022_millions": 214.6,
-    "us_ckd_adults_millions": 29.98,
-    "us_unaware_ckd_adults_millions": 26.14,
-    "us_unaware_pct_weighted": 87.21,
+    "us_adults_with_kiq022_millions": 224.64,
+    "us_ckd_adults_millions": 31.54,
+    "us_unaware_ckd_adults_millions": 27.47,
+    "us_unaware_pct_weighted": 87.09,
     "strategies_millions_detected": {
       "Mod_Partial_SCORED_ge_4": {
-        "screened_millions": 74.34,
-        "undiagnosed_detected_millions": 17.59,
-        "pct_us_undiagnosed_detected": 67.3
+        "screened_millions": 77.38,
+        "undiagnosed_detected_millions": 18.38,
+        "pct_us_undiagnosed_detected": 66.89
       },
       "Tier_1B_matched_to_Mod_Partial_SCORED_ge_4": {
-        "screened_millions": 79.56,
-        "undiagnosed_detected_millions": 20.37,
-        "pct_us_undiagnosed_detected": 77.91
+        "screened_millions": 83.18,
+        "undiagnosed_detected_millions": 21.37,
+        "pct_us_undiagnosed_detected": 77.8
       },
       "KDIGO_Guideline_Rule": {
-        "screened_millions": 101.96,
-        "undiagnosed_detected_millions": 20.8,
-        "pct_us_undiagnosed_detected": 79.58
+        "screened_millions": 106.48,
+        "undiagnosed_detected_millions": 21.84,
+        "pct_us_undiagnosed_detected": 79.52
       },
       "Tier_1B_matched_to_KDIGO_Rule": {
-        "screened_millions": 105.66,
-        "undiagnosed_detected_millions": 22.05,
-        "pct_us_undiagnosed_detected": 84.34
+        "screened_millions": 110.37,
+        "undiagnosed_detected_millions": 23.13,
+        "pct_us_undiagnosed_detected": 84.2
       },
       "Tier_1B_Bayes_5to1": {
-        "screened_millions": 62.22,
-        "undiagnosed_detected_millions": 18.37,
-        "pct_us_undiagnosed_detected": 70.28
+        "screened_millions": 65.11,
+        "undiagnosed_detected_millions": 19.27,
+        "pct_us_undiagnosed_detected": 70.15
       },
       "Tier_1B_Bayes_10to1": {
-        "screened_millions": 100.0,
-        "undiagnosed_detected_millions": 21.79,
-        "pct_us_undiagnosed_detected": 83.35
+        "screened_millions": 104.47,
+        "undiagnosed_detected_millions": 22.86,
+        "pct_us_undiagnosed_detected": 83.21
       }
     }
   }

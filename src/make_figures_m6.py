@@ -99,7 +99,7 @@ def make_fig19() -> None:
 
     fig, axes = plt.subplots(1, 2, figsize=(13.6, 5.0))
 
-    # Panel A: US CMS Cost per 10k vs Undiagnosed CKD Detected per 10k (CDC WTMEC2YR weighted)
+    # Panel A: US CMS Cost per 10k vs Undiagnosed CKD Detected per 10k (CDC WTPH2YR weighted)
     ax = axes[0]
     us = df_he[df_he["setting"] == "US_CMS_Medicare_USD"].copy()
     short = {
@@ -134,7 +134,7 @@ def make_fig19() -> None:
                     xytext=(dx, dy), textcoords="offset points", fontsize=6.9, fontweight="bold", color="#222",
                     arrowprops=dict(arrowstyle="-", color="#777", lw=0.6))
     ax.set_xlabel("Total Screening Cost per 10,000 Adults (US CMS, $ Thousands)")
-    ax.set_ylabel("Undiagnosed CKD Detected / 10k (WTMEC2YR)")
+    ax.set_ylabel("Undiagnosed CKD Detected / 10k (WTPH2YR)")
     ax.set_xlim(38, 355)
     ax.set_ylim(735, 1300)
     ax.grid(alpha=0.25)

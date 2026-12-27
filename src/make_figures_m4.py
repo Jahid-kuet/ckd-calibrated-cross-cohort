@@ -108,10 +108,11 @@ def make_fig11() -> None:
     ax.set_yticks(yp)
     ax.set_yticklabels(lbls, fontsize=8.2)
     ax.set_xlim(0, proj["us_unaware_ckd_adults_millions"] * 1.24)
-    ax.set_xlabel("Undiagnosed US CKD Adults Detected (Millions, WTMEC2YR)")
+    ax.set_xlabel("Undiagnosed US CKD Adults Detected (Millions, WTPH2YR)")
     ax.grid(axis="x", alpha=0.25)
     ax.legend(loc="lower right", frameon=True, fontsize=7.8)
-    ax.set_title("B. US National Projection (221.3M Adults Represented)")
+    us_m = e8["survey_weighted_metrics"][0]["us_adults_represented_millions"]
+    ax.set_title(f"B. US National Projection ({us_m:.1f}M Adults, WTPH2YR)")
 
     fig.tight_layout(pad=1.6)
     fig.savefig(FIG_DIR / "fig11_clinical_baselines_and_survey_weights.png", dpi=300, bbox_inches="tight")

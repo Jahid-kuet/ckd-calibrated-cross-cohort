@@ -129,7 +129,7 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     demo_cols = [c for c in ["SEQN", "RIAGENDR", "RIDAGEYR", "RIDRETH3", "RIDEXPRG", "WTMEC2YR", "SDMVPSU", "SDMVSTRA"] if c in demo_raw.columns]
     demo = demo_raw[demo_cols]
     bio_raw = rd("BIOPRO")
-    bio_cols = [c for c in ["SEQN", "LBXSCR", "LBXSBU", "LBXSUA", "LBXSGL", "LBXSAL"] if c in bio_raw.columns]
+    bio_cols = [c for c in ["SEQN", "LBXSCR", "LBXSBU", "LBXSUA", "LBXSGL", "LBXSAL", "WTPH2YR"] if c in bio_raw.columns]
     biopro = bio_raw[bio_cols]
     alb = rd("ALB_CR")[["SEQN", "URXUMA", "URDACT"]]
     cbc = rd("CBC")[["SEQN", "LBXHGB"]]
@@ -210,8 +210,10 @@ def load_nhanes_cycle(folder: Path, suffix: str, is_bpxo: bool) -> pd.DataFrame:
     # Self-reported prior CKD diagnosis/awareness (STRICTLY excluded from model features!)
     out["ckd_awareness_kiq022"] = _yes_no_to_binary(df["KIQ022"])
 
-    # CDC MEC complex survey design weights (used ONLY for population-weighted inference)
+    # CDC complex survey design weights (used ONLY for population-weighted inference; NOT in TIER1!)
+    # Note: NHANES 2021-2023 requires phlebotomy weight WTPH2YR for blood analytes (BIOPRO_L).
     out["wtmec2yr"] = pd.to_numeric(df["WTMEC2YR"], errors="coerce") if "WTMEC2YR" in df.columns else np.nan
+    out["wtph2yr"] = pd.to_numeric(df["WTPH2YR"], errors="coerce") if "WTPH2YR" in df.columns else out["wtmec2yr"]
     out["sdmvpsu"] = pd.to_numeric(df["SDMVPSU"], errors="coerce") if "SDMVPSU" in df.columns else np.nan
     out["sdmvstra"] = pd.to_numeric(df["SDMVSTRA"], errors="coerce") if "SDMVSTRA" in df.columns else np.nan
 

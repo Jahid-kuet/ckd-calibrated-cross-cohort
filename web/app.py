@@ -216,7 +216,7 @@ def load_evidence_payload() -> dict[str, Any]:
                 "tag": "Exp 8 / 11",
             },
             {
-                "label": "US Unaware CKD Adults (WTMEC2YR)",
+                "label": "US Unaware CKD Adults (WTPH2YR)",
                 "value": f"{us_proj['us_unaware_ckd_adults_millions']:.1f}M ({us_proj['us_unaware_pct_weighted']:.1f}%)",
                 "detail": f"of {us_proj['us_ckd_adults_millions']:.1f}M CKD across {sw_mc['us_adults_represented_millions']:.1f}M adults | wAUC {sw_mc['weighted_roc_auc']:.4f}",
                 "tag": "Exp 8",

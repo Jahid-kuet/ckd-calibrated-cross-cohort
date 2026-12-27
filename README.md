@@ -111,17 +111,20 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 
 > **Disclaimer:** Research prototype strictly for academic demonstration on public datasets — not a medical device and not intended for clinical diagnosis.
 
-## Headline Milestone 8 Results — Core-5 Publication Rigor (See `docs/CORE_5_PAPER_SAP_AND_TABLES.md`)
+## Headline Milestone 8 Results — Core-5 Statistical Rigor (Audit-Clean; See `docs/CORE_5_PAPER_SAP_AND_TABLES.md`)
 
-- **Pre-Specified 5-Hypothesis Primary Family (`p_holm` across 5 tests, auto-generated tables):**
-  - `H1` (`lgbm_j_platt` vs `lgbm_j_ro_tl`): **`ΔECE = −0.2152 [−0.2208, −0.2030]`**, **`p_holm = 0.00000`**.
-  - `H2` (`NHANES 2013–18` vs `2017–18` scaling): **`ΔROC-AUC = +0.0059 [+0.0018, +0.0099]`**, **`p_holm = 0.00800`**.
-  - `H3` (`Tier_1B_LGBM` vs `Mod_Partial_SCORED_2007`, PSU-stratified post-stratified `253.82M`): **`ΔwAUC = +0.0315 [+0.0220, +0.0407]`**, **`p_holm = 0.00000`**.
-  - `H4` (Race-free `age_class_gc_mcp` vs `class_mondrian_cp`, exact finite-sample rank): **`ΔCov_18_44 = +0.3391 [+0.2607, +0.4263]`**, **`p_holm = 0.00000`**.
-  - `H5` (50-split cross-task transfer, US prevalent → UAE 9-yr incident): **`mean ΔROC-AUC = +0.0326 [−0.0056, +0.0737]`**, Wilcoxon **`p_holm = 0.00000`** (`0.8167 ± 0.0212`, Brier `0.0875` vs `0.7841 ± 0.0317`, Brier `0.1167`).
-- **10-Seed Stability (`seeds 42..51`):** `lgbm_hij_platt` **`AUC 0.8027 ± 0.0003`, `PR 0.5035 ± 0.0010`, `ECE 0.0125 ± 0.0013`, `NB 0.0843 ± 0.0004`**.
-- **Exact Finite-Sample Conformal Quantile (10 Splits):** Fixes the legacy off-by-one rank (`n=100, α=0.10 → 91.0`); race-free `age_class_gc_mcp` achieves **`18–44 = 0.8965`**, `Size = 1.5914`, `Skip = 29.4%` (vs legacy `0.9000 / 1.6058 / 28.1%`).
-- **`DEMO_L` Post-Stratified Survey Weights (36 cells, `age × sex × race_eth`, 500 PSU-cluster reps):** Re-normalizes complete-case **`221.33M → 253.82M`** (`rel_err = 0.00e+00`); `Tier_1B_Common10_LGBM_global` **`wAUC 0.8109 [0.7944, 0.8269]`**, detecting **`21.1M [19.3, 22.5]`** undiagnosed US CKD adults (vs `Mod_Partial_SCORED_2007`: **`0.7794 [0.7633, 0.7956]`**, `20.2M [18.2, 21.8]`).
+- **Post Hoc Primary Hypothesis Family (4 tests, Holm-Bonferroni, `(k+1)/(B+1)` p-value floor — zero `p=0.00000`):**
+  - `H1` (`lgbm_j_platt` vs **recalibrated** `lgbm_j_ro_tl_platt`, non-strawman): **`ΔROC-AUC = +0.0046 [+0.0014, +0.0079]`**, **`p_raw = 0.00400, p_holm = 0.01596`**.
+  - `H2` (`NHANES 2013–18` vs `2017–18` scaling): **`ΔROC-AUC = +0.0059 [+0.0018, +0.0099]`**, **`p_raw = 0.00999, p_holm = 0.01998`**.
+  - `H3` (`Tier_1B_LGBM` vs `Mod_Partial_SCORED_2007`, Rao–Wu `m_h−1=1`, `2×` rescaled, replicate post-stratified **`WTPH2YR` `253.64M`**): **`ΔwAUC = +0.0324 [+0.0174, +0.0446]`**, **`p_raw = 0.00399, p_holm = 0.01596`**.
+  - `H4` (50-split cross-task transfer, US prevalent → UAE 9-yr incident, **Nadeau–Bengio corrected resampled t-test**, `df=49`): **`ΔROC-AUC = +0.0326 [−0.0778, +0.1430]`**, `t = 0.593`, **`p_raw = 0.55592, p_holm = 0.55592`** (**not statistically significant** after accounting for split overlap; `ΔBrier = −0.0292 [−0.0682, +0.0098]`, `p = 0.13877`).
+- **Descriptive Subgroup Conformal Summary (no tautological nested-set p-value):** Exact finite-sample `age_class_gc_mcp` lifts `18–44` CKD coverage from `0.5670` → **`0.8965`** across 10 splits (`Size = 1.5914`, `Skip = 29.4%` vs legacy `0.9000 / 1.6058 / 28.1%`).
+- **Per-Variant Conformal Calibration (Part D, 80/20 split):** `Default_RaceFree__GlobalPlatt_AgeClassGC` (`Size 1.5845, Refer 58.45%, WAge 0.848, WRace 0.849`) vs `RaceFree__AgeSexMultical_AgeClassGC` (`1.5794 / 57.94% / 0.832 / 0.844`) vs `RaceAware_Prob__RaceAgeMultical_AgeClassGC` (`1.5796 / 57.96% / 0.840 / 0.783`) vs `RaceAware_Conf__GlobalPlatt_MaxEnvelopeGC` (`1.7634 / 76.34% / 0.871 / 0.949`).
+- **10-Seed Algorithmic/CV Stability (`seeds 42..51`; `subsample_freq=0`):** `lgbm_hij_platt` **`AUC 0.8027 ± 0.0003, PR 0.5035 ± 0.0010, ECE 0.0125 ± 0.0013, NB 0.0843 ± 0.0004`**.
+- **CDC `WTPH2YR` Rao–Wu PSU-Cluster Bootstrap (500 reps, replicate post-stratification `232.27M → 253.64M`):**
+  - `KDIGO_Guideline_Rule` (`60.2%` screened): **`24.0M [22.1, 25.9]`** (highest raw count because it flags the most adults).
+  - `Tier_1B_matched_to_SCORED_ge_4` (`48.3%` screened): **`23.5M [21.7, 25.2]`** vs `Mod_Partial_SCORED_ge_4` (**`20.2M [18.5, 22.2]`**).
+  - `Tier_1B_Common10_LGBM_global` (`Bayes 5:1`): **`wAUC 0.8097 [0.7855, 0.8319]`**, `21.2M [19.5, 22.9]`.
 
 ## Headline Milestone 6 Results (See `docs/MILESTONE_6_FINAL_CONTRIBUTIONS.md`)
 
@@ -129,7 +132,7 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 - **Actionable Modifiable-Only Counterfactual Recourse:** With immutable `age, sex, DM, HTN` frozen, combined `BP (<130/80) + HbA1c (≤6.8%) + 10% Weight Loss` cuts mean CKD risk by **`−20.8%` relative** (`Δp = −0.0735`, **`−0.1066`** in high-risk) and reclassifies **`20.5%`** below Bayes 5:1.
 - **Dual-Setting Health Economics (illustrative unit-cost scenarios; different weighting bases — NOT directly comparable across settings):**
   - **LMIC/Bangladesh (`$4` SCr+uACR, unweighted NHANES sample; zero Bangladeshi patient data — illustrative Bangladesh lab prices applied to US NHANES prevalence/`KIQ022`):** **`Tier0_ZeroLab_Bayes5`** cuts cost per new undiagnosed CKD case to **`$13.73` vs `$26.96`** universal (**`60.6%` saved**).
-  - **US CMS Medicare (`$24` SCr+uACR, CDC `WTMEC2YR` survey-weighted):** **`Tier0_ZeroLab_Bayes5`** yields **`$82.34` vs `$197.02`** universal (**`70.7%` saved**), and `Tier0_ZeroLab_Bayes10` detects **`84.2%`** of undiagnosed CKD at **`$112.84 / case`** (`51.8%` saved).
+  - **US CMS Medicare (`$24` SCr+uACR, CDC `WTPH2YR` phlebotomy weight):** **`Tier0_ZeroLab_Bayes5`** yields **`$82.22` vs `$196.26`** universal (**`70.7%` saved**), and `Tier0_ZeroLab_Bayes10` detects **`84.1%`** of undiagnosed CKD at **`$112.36 / case`** (`51.8%` saved).
 - **10-Bin Murphy (1973) Brier Decomposition (binned approximation; intra-bin gap `+0.00026` to `+0.00313`):** `xgb__ro_tl` (`0.07292`) and `xgb__smote` (`0.04440`) massively inflate **Reliability error** vs calibrated models (`0.00019–0.00024`), while `lgbm__Tier_2B_RoutineNoRenal` achieves peak **Resolution (`0.03196`)**. (Tiny differences between `0.00019` and `0.00024` are within binning noise and not ranked as meaningful wins.)
 
 ## Headline Milestone 5 Results & 2023–2026 Literature Comparison (See `docs/LITERATURE_COMPARISON_AND_MILESTONE_5.md`)
@@ -142,8 +145,8 @@ A zero-dependency local web application (Python stdlib `ThreadingHTTPServer` + v
 
 ## Headline Milestone 4 Results (See `docs/MILESTONE_4_CLINICAL_TRANSLATION.md`)
 
-- **Outperforms Modified Partial `Mod_Partial_SCORED_2007` Across 3 Endpoints (`p = 0.0000`):** Note that our NHANES implementation (`Mod_Partial_SCORED_2007` key) is a **modified partial non-renal proxy omitting proteinuria/uACR (to avoid leakage) and PVD (unavailable in NHANES)**; original SCORED was developed for `eGFR < 60`, not albuminuria-inclusive KDIGO CKD. On blind `NHANES 2021–2023`, `Tier_0_ZeroLab_LGBM` ($0 lab) beats this proxy by **`+0.0290` AUC** (`0.7978` vs `0.7688`, `PR +7.42 pp`), `Tier_1B_Common10_LGBM` by **`+0.0345` AUC**, and `Tier_1C_CBC_LGBM` by **`+0.0363` AUC** (`ckd_kdigo_high_risk`: **`0.8701`**, `cNRI = +0.388`).
-- **CDC Survey-Weighted US Projections (`WTMEC2YR`, `221.3M` US adults — un-renormalized complete-case sum):** **`26.1M (87.2%)`** of **`30.8M`** US CKD adults are unaware. Weighted `Tier_1B_race_age_mc` reaches **AUC `0.8131`** (`PR 0.4854`). At the exact `48.3%` workload of `Mod_Partial_SCORED_ge_4`, our model detects **`660` vs `611`** undiagnosed CKD cases (**+2.8M US adults**).
+- **Outperforms Modified Partial `Mod_Partial_SCORED_2007` Across 3 Endpoints (`exp8` paired bootstrap; see `exp17` for `(k+1)/(B+1)` floor `p_holm = 0.01596`):** Note that our NHANES implementation (`Mod_Partial_SCORED_2007` key) is a **modified partial non-renal proxy omitting proteinuria/uACR (to avoid leakage) and PVD (unavailable in NHANES)**; original SCORED was developed for `eGFR < 60`, not albuminuria-inclusive KDIGO CKD. On blind `NHANES 2021–2023`, `Tier_0_ZeroLab_LGBM` ($0 lab) beats this proxy by **`+0.0290` AUC** (`0.7978` vs `0.7688`, `PR +7.42 pp`), `Tier_1B_Common10_LGBM` by **`+0.0345` AUC**, and `Tier_1C_CBC_LGBM` by **`+0.0363` AUC** (`ckd_kdigo_high_risk`: **`0.8701`**, `cNRI = +0.388`).
+- **CDC Survey-Weighted US Projections (`WTPH2YR`, `232.3M` US adults complete-case; `253.6M` post-stratified in M8):** **`27.5M (87.1%)`** of **`32.5M`** US CKD adults are unaware. Weighted `Tier_1B_race_age_mc` reaches **AUC `0.8124`** (`PR 0.4874`). At the exact `48.3%` workload of `Mod_Partial_SCORED_ge_4`, our model detects **`660` vs `611`** undiagnosed CKD cases (**`21.4M` vs `18.4M` raw `WTPH2YR`**; **`23.5M` vs `20.2M` post-stratified**).
 - **Group-Conditional Conformal (`age_class_gc_mcp` / `race_class_gc_mcp`):** Fixes young-adult (`18–44`) CKD under-coverage from **`0.565 → 0.904`** (LGBM) and **`0.609 → 0.913`** (XGB); `race_class_gc_mcp` *(requires race at inference)* lifts worst-race CKD coverage from **`0.854 → 0.912`** / **`0.872 → 0.917`**.
 - **9-Year UAE Tawam Survival Transfer (`transfer_cox_ph`):** 20-split C-index **`0.8022 ± 0.017`** (`5-yr IPCW AUC 0.8321`), beating both zero-shot (`0.7682`) and Tawam-only Cox (`0.7951`). 5-fold OOF **C-index `0.8203`**, **log-rank `χ² = 61.09`, `p = 5.42 × 10⁻¹⁴`** (Low **`0.6%`** vs High **`26.8%`**).
 - **Multi-Task Dual-Head Screening (`DualHeadTabResNet`):** Tops `ckd_stage35` (**`AUC 0.8627, PR 0.3741, ECE 0.0049`**) and `ckd_kdigo_high_risk` (**`AUC 0.8656`**), and routes first confirmatory lab test (`Creatinine/eGFR` vs `Urine ACR`) at **`BAcc = 71.9%`** *(conditional on exclusive true CKD positives only; does not evaluate false-positive routing)*.

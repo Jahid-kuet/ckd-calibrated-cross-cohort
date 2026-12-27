@@ -42,7 +42,7 @@ Flagged patients (`p ≥ 0.1667`): `n = 2,064 / 5,516` (`37.4%`), mean baseline 
 Script: [exp15_health_economics_and_ablation.py](../src/exp15_health_economics_and_ablation.py) | Outputs: `results/exp15_*`
 
 ### 2.1 Health-Economic Cost-Effectiveness (Per 10,000 Adults; Transparent Unit Costs)
-> **Weighting-basis caveat:** `LMIC_Bangladesh_USD` is **unweighted** NHANES sample prevalence/`KIQ022` unawareness paired with illustrative Bangladesh lab unit prices (**zero Bangladeshi patient data**), while `US_CMS_Medicare_USD` uses CDC **`WTMEC2YR` survey weights** (un-renormalized complete-case sum). The two settings are **not** on the same weighting basis and should not be compared directly.
+> **Weighting-basis caveat:** `LMIC_Bangladesh_USD` is **unweighted** NHANES sample prevalence/`KIQ022` unawareness paired with illustrative Bangladesh lab unit prices (**zero Bangladeshi patient data**), while `US_CMS_Medicare_USD` uses CDC phlebotomy weight **`WTPH2YR`** (un-renormalized complete-case sum). The two settings are **not** on the same weighting basis and should not be compared directly.
 
 - **LMIC / Bangladesh (`$4.00` SCr+uACR, unweighted NHANES sample — `us_national_savings_billions = null`):**
   - `Universal`: **`$26.96 / new case`**, `$40,000 / 10k`
@@ -50,13 +50,13 @@ Script: [exp15_health_economics_and_ablation.py](../src/exp15_health_economics_a
   - **`Tier0_ZeroLab_Bayes5` (`$0` pre-screen):** **`$13.73 / new case`**, `$15,757 / 10k` (**`60.6%` saved** — nearly **half** the cost per case of universal testing!)
   - **`Tier1B_Common10_EHR`:** **`$13.43 / new case`** (**`61.2%` saved**)
   - *Crucial practical finding:* Ordering **new** HbA1c+Chol solely for CKD pre-screening (`Tier1B_Common10_NewLabs`) costs **`$52.39 / new case` (`−51.3%` loss vs Universal!)** — proving `$0` Zero-Lab screening is optimal when labs are not already in the EHR.
-- **US CMS Medicare (`$24.00` SCr+uACR, CDC `WTMEC2YR` survey-weighted):**
-  - `Universal`: `100.0%` tested, `1,218.2 / 10k`, **`$197.02 / new case`**, `$240,000 / 10k`
-  - `KDIGO Rule`: `47.5%` tested, `969.4 / 10k (79.6%)`, **`$117.63 / new case`** (`52.5%` saved)
-  - `Mod_Partial_SCORED_ge_4_EHR`: `34.6%` tested, `819.8 / 10k (67.3%)`, **`$101.41 / new case`** (`65.4%` saved)
-  - **`Tier0_ZeroLab_Bayes5`:** `29.3%` tested, `855.3 / 10k (70.2%)`, **`$82.34 / new case`** (**`70.7%` saved** vs universal!)
-  - **`Tier0_ZeroLab_Bayes10`:** `48.2%` tested, **`1,025.8 / 10k (84.2%)`**, **`$112.84 / new case`** (`51.8%` saved — beats `KDIGO Rule` on both detection and cost/case!)
-  - `Tier1B_Common10_EHR`: `29.0%` tested, `856.2 / 10k (70.3%)`, **`$81.27 / new case`** (**`71.0%` saved**)
+- **US CMS Medicare (`$24.00` SCr+uACR, CDC `WTPH2YR` survey-weighted):**
+  - `Universal`: `100.0%` tested, `1,222.9 / 10k`, **`$196.26 / new case`**, `$240,000 / 10k`
+  - `KDIGO Rule`: `47.4%` tested, `972.4 / 10k (79.5%)`, **`$116.98 / new case`** (`52.6%` saved)
+  - `Mod_Partial_SCORED_ge_4_EHR`: `34.4%` tested, `818.0 / 10k (66.9%)`, **`$101.07 / new case`** (`65.6%` saved)
+  - **`Tier0_ZeroLab_Bayes5`:** `29.3%` tested, `855.4 / 10k (69.9%)`, **`$82.22 / new case`** (**`70.7%` saved** vs universal!)
+  - **`Tier0_ZeroLab_Bayes10`:** `48.2%` tested, **`1,028.7 / 10k (84.1%)`**, **`$112.36 / new case`** (`51.8%` saved — beats `KDIGO Rule` on both detection and cost/case!)
+  - `Tier1B_Common10_EHR`: `29.0%` tested, `857.9 / 10k (70.2%)`, **`$81.09 / new case`** (**`71.0%` saved**)
 
 ### 2.2 Binned 10-Bin Murphy (1973) Brier Decomposition (`Brier ≈ REL − RES + UNC`, `UNC = 0.14221`)
 Quantile binning introduces a small intra-bin variance gap (`+0.00026` to `+0.00313`). Do **not** over-interpret differences of `0.00001–0.00005` among well-calibrated models (`0.00019–0.00024`).
