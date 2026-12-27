@@ -81,12 +81,30 @@ def test_exp18_outputs_and_race_free_invariants() -> None:
 
 
 def test_exp18_zero_oracle_threshold_leakage_source_guard() -> None:
-    """Static source guard ensuring Part B thresholds never use blind-test data."""
+    """Static source guard ensuring Part B thresholds never use blind-test data
+    and Part C local recalibration uses strictly disjoint `loc_idx` only."""
     src_lines = (ROOT / "src" / "exp18_survey_weighted_conformal_and_test_budget.py").read_text(encoding="utf-8").splitlines()
+    in_local_fn = False
+    found_disjoint_assert = False
     for ln_no, raw in enumerate(src_lines, start=1):
         line = raw.strip()
+        if line.startswith("def run_local_recalibration_experiment("):
+            in_local_fn = True
+            continue
+        if in_local_fn and line.startswith("def main("):
+            in_local_fn = False
+            continue
         if not line or line.startswith("#") or line.startswith("def "):
             continue
+        if in_local_fn:
+            if "assert set(loc_idx).isdisjoint(set(ev_idx))" in line:
+                found_disjoint_assert = True
+            if "weighted_sens_threshold(" in line:
+                assert "y_loc" in line and "w_loc" in line and "p_loc" in line, f"L{ln_no}: Part C must use *_loc only: {line}"
+                for forbidden in ("ev_idx", "y_ev", "w_ev", "p_ev"):
+                    assert forbidden not in line, f"L{ln_no}: holdout leakage '{forbidden}' in {line}"
+            continue
+        # Part B (dev-cal only; zero blind-test leakage)
         if "weighted_topk_threshold(" in line:
             assert "w_cal" in line, f"L{ln_no}: weighted_topk_threshold must use w_cal: {line}"
             for forbidden in ("w_ps", "p_te_", "p_sc_l"):
@@ -97,6 +115,28 @@ def test_exp18_zero_oracle_threshold_leakage_source_guard() -> None:
                 assert forbidden not in line, f"L{ln_no}: test leakage '{forbidden}' in {line}"
         if "tune_alpha_for_cal_budget(" in line:
             assert ("sc_budget_cal" in line) or ("kd_budget_cal" in line), f"L{ln_no}: tune_alpha_for_cal_budget must use *_budget_cal: {line}"
+    assert found_disjoint_assert, "Missing disjointness assertion in Part C local recalibration"
+
+
+def test_exp18_10split_and_local_recalibration_outputs() -> None:
+    df_b10 = pd.read_csv(RESULTS_DIR / "exp18_test_budget_10splits.csv")
+    assert len(df_b10) == 6
+    assert (df_b10["n_splits"] == 10).all()
+    assert np.isfinite(df_b10["ckd_missed_per_1000_mean"]).all()
+
+    df_s10 = pd.read_csv(RESULTS_DIR / "exp18_tests_saved_10splits.csv")
+    assert len(df_s10) == 4
+    assert (df_s10["n_splits"] == 10).all()
+    for _, r in df_s10.iterrows():
+        assert r["tests_saved_per_1000_min"] <= r["tests_saved_per_1000_mean"] <= r["tests_saved_per_1000_max"]
+
+    df_loc = pd.read_csv(RESULTS_DIR / "exp18_local_recalibration.csv")
+    assert len(df_loc) == 16  # 2 refs x 2 models x 4 n_local values (0, 100, 200, 500)
+    sub_nz = df_loc[df_loc["n_local"] > 0]
+    assert (sub_nz["n_splits"] == 20).all()
+    for _, r in df_loc.iterrows():
+        assert r["tests_saved_per_1000_nb_ci_lo"] <= r["tests_saved_per_1000_mean"] <= r["tests_saved_per_1000_nb_ci_hi"]
+        assert r["delta_w_sensitivity_nb_ci_lo"] <= r["delta_w_sensitivity_mean"] <= r["delta_w_sensitivity_nb_ci_hi"]
 
 
 def test_m2_and_m9_prose_audit_clean() -> None:
@@ -106,10 +146,20 @@ def test_m2_and_m9_prose_audit_clean() -> None:
 
     m9 = M9_DOC.read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    data = json.loads((RESULTS_DIR / "exp18_survey_conformal_and_test_budget.json").read_text(encoding="utf-8"))
+    kd_t1b_500 = next(
+        r for r in data["local_recalibration"]
+        if r["matched_to_reference"] == "KDIGO_Guideline_Rule" and r["model"] == "Tier_1B_Common10_LGBM" and r["n_local"] == 500
+    )
+    sv500 = f"{kd_t1b_500['tests_saved_per_1000_mean']:+.1f}"
     for label, txt in (("MILESTONE_9", m9), ("README", readme)):
         assert "heuristic" in txt.lower(), f"Missing 'heuristic' framing in {label}"
         assert "Wieczorek" in txt, f"Missing Wieczorek citation in {label}"
         assert "2606.10563" in txt, f"Missing arXiv:2606.10563 citation in {label}"
+        assert "cross-cycle shift" in txt.lower(), f"Missing 'cross-cycle shift' wording in {label}"
+        assert "negative savings" not in txt.lower(), f"Stale 'negative savings' in {label}"
+        assert "negative realized savings" not in txt.lower(), f"Stale 'negative realized savings' in {label}"
+        assert sv500 in txt, f"Missing exact Part C n_local=500 value '{sv500}' in {label}"
         for num in ("65.1", "62.3", "-50.5" if label == "MILESTONE_9" else "−50.5", "33.2", "0.9373"):
             assert num in txt, f"Missing exact JSON number '{num}' in {label}"
     assert "exceeds 90% on all 5 groups" not in readme
@@ -128,5 +178,11 @@ def test_m9_doc_matches_json_exactly() -> None:
 
 def test_fig22_exists() -> None:
     p = FIG_DIR / "fig22_survey_conformal_and_test_budget.png"
+    assert p.exists(), f"Missing {p}"
+    assert p.stat().st_size > 30_000, f"Too small: {p}"
+
+
+def test_fig23_exists() -> None:
+    p = FIG_DIR / "fig23_threshold_stability_and_local_recal.png"
     assert p.exists(), f"Missing {p}"
     assert p.stat().st_size > 30_000, f"Too small: {p}"

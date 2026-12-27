@@ -1,0 +1,5 @@
+matched_to_reference,model,n_splits,cal_target_w_sensitivity_mean,cal_target_w_sensitivity_sd,blind_model_w_sensitivity_mean,blind_model_w_sensitivity_sd,delta_blind_w_sensitivity_mean,delta_blind_w_sensitivity_sd,delta_blind_w_sensitivity_min,delta_blind_w_sensitivity_max,tests_saved_per_1000_mean,tests_saved_per_1000_sd,tests_saved_per_1000_min,tests_saved_per_1000_max,us_millions_tests_saved_mean,us_millions_tests_saved_sd
+Mod_Partial_SCORED_ge_4,Tier_0_ZeroLab_LGBM,10,0.6664,0.033,0.6965,0.0265,0.0092,0.0265,-0.0219,0.0564,53.4,22.1,12.5,80.6,13.55,5.6
+Mod_Partial_SCORED_ge_4,Tier_1B_Common10_LGBM,10,0.6664,0.033,0.7095,0.0157,0.0223,0.0157,-0.0073,0.0495,51.1,17.1,19.2,77.8,12.95,4.33
+KDIGO_Guideline_Rule,Tier_0_ZeroLab_LGBM,10,0.7967,0.0254,0.8244,0.0125,0.0223,0.0125,0.0016,0.0428,7.6,25.0,-40.8,39.9,1.92,6.35
+KDIGO_Guideline_Rule,Tier_1B_Common10_LGBM,10,0.7967,0.0254,0.8325,0.0144,0.0304,0.0144,0.003,0.0484,-2.4,26.1,-50.5,30.4,-0.6,6.62
